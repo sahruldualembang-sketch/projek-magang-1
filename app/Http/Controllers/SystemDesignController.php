@@ -77,8 +77,8 @@ class SystemDesignController extends Controller
                 'catatan' => 'Status pengerjaan dan durasi target masih menjadi pekerjaan Tim 2.',
             ],
             'Invoice' => [
-                'alur' => 'Draft → Terkirim → Terbayar / Jatuh Tempo / Dibatalkan',
-                'catatan' => 'Status Sebagian Dibayar dan tabel transaksi pembayaran invoice masih menjadi pekerjaan Tim 2.',
+                'alur' => 'Draft → Terkirim → Sebagian Dibayar → Lunas / Jatuh Tempo / Dibatalkan',
+                'catatan' => 'Status Lunas dihitung dari transaksi pembayaran tercatat (tabel payments); Terbayar adalah label lama yang masih dikenali laporan.',
             ],
             'Pengeluaran' => [
                 'alur' => 'Draft → Menunggu Persetujuan → Disetujui → Dibayar / Dibatalkan',

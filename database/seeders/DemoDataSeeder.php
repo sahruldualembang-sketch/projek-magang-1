@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Data demonstrasi SIM-LJI.
@@ -130,6 +131,48 @@ class DemoDataSeeder extends Seeder
                     ]
                 );
                 $orderDates[$row['order_number']] = $orderDate;
+                // Item pesanan dibuat di sini (bukan hanya oleh backfill
+                // migrasi), karena pada migrate:fresh --seed pesanan baru
+                // dibuat setelah migrasi berjalan sehingga backfill tidak
+                // melihatnya. Tanpa item ini, rantai produk -> pesanan ->
+                // invoice putus pada database yang di-seed dari nol.
+                $this->upsert('order_items', ['order_id' => $orders[$row['order_number']]], [
+                    'product_id' => null,
+                    'product_name' => $row['description'] !== '' ? Str::limit($row['description'], 180, '') : 'Item pesanan',
+                    'unit' => null,
+                    'quantity' => $quantity > 0 ? $quantity : 1,
+                    'unit_price' => $unitPrice,
+                    'total' => round($quantity * $unitPrice, 2),
+                ]);
+            }
+
+            // 4b. Master produk dari layanan yang dipakai pesanan, supaya modul
+            // Produk terisi dari sumber yang sama dengan Pemesanan dan item
+            // pesanan tertaut ke produk (bukan hanya nama bebas).
+            $productRows = [
+                ['product_code' => 'DEMO-PRD-001', 'order' => 'DEMO-ORD-2026-001', 'name' => 'Pengembangan Website Profil Perusahaan', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 18500000, 'description' => 'Pengembangan website profil perusahaan (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-002', 'order' => 'DEMO-ORD-2026-002', 'name' => 'Pemeliharaan Aplikasi Internal', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 3500000, 'description' => 'Pemeliharaan aplikasi internal dan dukungan teknis (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-003', 'order' => 'DEMO-ORD-2026-003', 'name' => 'Implementasi Dashboard Pemantauan', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 27500000, 'description' => 'Implementasi dashboard pemantauan operasional (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-004', 'order' => 'DEMO-ORD-2026-004', 'name' => 'Pengadaan dan Konfigurasi Perangkat Jaringan', 'category' => 'Perangkat', 'unit' => 'Paket', 'price' => 4200000, 'description' => 'Pengadaan dan konfigurasi perangkat jaringan (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-005', 'order' => 'DEMO-ORD-2026-005', 'name' => 'Pembuatan Modul Laporan dan Ekspor Data', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 7800000, 'description' => 'Pembuatan modul laporan dan ekspor data (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-006', 'order' => 'DEMO-ORD-2026-006', 'name' => 'Analisis Kebutuhan Sistem Informasi', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 9500000, 'description' => 'Analisis kebutuhan sistem informasi koperasi (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-007', 'order' => 'DEMO-ORD-2026-007', 'name' => 'Pembaruan Antarmuka Aplikasi', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 16500000, 'description' => 'Pembaruan antarmuka aplikasi layanan pelanggan (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-008', 'order' => 'DEMO-ORD-2026-008', 'name' => 'Integrasi API dan Sinkronisasi Data', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 6200000, 'description' => 'Integrasi API dan sinkronisasi data (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-009', 'order' => 'DEMO-ORD-2026-009', 'name' => 'Layanan Dukungan Infrastruktur TI', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 12500000, 'description' => 'Layanan dukungan infrastruktur TI bulanan (data demonstrasi).'],
+                ['product_code' => 'DEMO-PRD-010', 'order' => 'DEMO-ORD-2026-010', 'name' => 'Pengembangan Fitur Manajemen Dokumen', 'category' => 'Layanan Digital', 'unit' => 'Paket', 'price' => 22000000, 'description' => 'Pengembangan fitur manajemen dokumen (data demonstrasi).'],
+            ];
+            foreach ($productRows as $row) {
+                $productId = $this->upsert('products', ['product_code' => $row['product_code']], [
+                    'name' => $row['name'],
+                    'category' => $row['category'],
+                    'unit' => $row['unit'],
+                    'price' => $row['price'],
+                    'status' => 'Aktif',
+                    'description' => $row['description'],
+                ]);
+                DB::table('order_items')
+                    ->where('order_id', $orders[$row['order']])
+                    ->update(['product_id' => $productId, 'product_name' => $row['name'], 'updated_at' => now()]);
             }
 
             // 5. Kontrak, termasuk kontrak yang akan segera berakhir untuk kartu dashboard.
@@ -188,19 +231,20 @@ class DemoDataSeeder extends Seeder
 
             // 7. Invoice yang terhubung dengan klien dan pesanan contoh.
             $invoiceRows = [
-                ['invoice_number' => 'DEMO-INV-001/2026', 'order' => 'DEMO-ORD-2026-001', 'client' => 'DEMO-KLN-001', 'months_ago' => 5, 'subtotal' => 18500000, 'tax' => 2035000, 'status' => 'Terbayar'],
-                ['invoice_number' => 'DEMO-INV-002/2026', 'order' => 'DEMO-ORD-2026-002', 'client' => 'DEMO-KLN-002', 'months_ago' => 4, 'subtotal' => 10500000, 'tax' => 1155000, 'status' => 'Terbayar'],
-                ['invoice_number' => 'DEMO-INV-003/2026', 'order' => 'DEMO-ORD-2026-003', 'client' => 'DEMO-KLN-003', 'months_ago' => 4, 'subtotal' => 27500000, 'tax' => 3025000, 'status' => 'Terbayar'],
-                ['invoice_number' => 'DEMO-INV-004/2026', 'order' => 'DEMO-ORD-2026-004', 'client' => 'DEMO-KLN-005', 'months_ago' => 3, 'subtotal' => 21000000, 'tax' => 2310000, 'status' => 'Terbayar'],
+                ['invoice_number' => 'DEMO-INV-001/2026', 'order' => 'DEMO-ORD-2026-001', 'client' => 'DEMO-KLN-001', 'months_ago' => 5, 'subtotal' => 18500000, 'tax' => 2035000, 'status' => 'Lunas'],
+                ['invoice_number' => 'DEMO-INV-002/2026', 'order' => 'DEMO-ORD-2026-002', 'client' => 'DEMO-KLN-002', 'months_ago' => 4, 'subtotal' => 10500000, 'tax' => 1155000, 'status' => 'Lunas'],
+                ['invoice_number' => 'DEMO-INV-003/2026', 'order' => 'DEMO-ORD-2026-003', 'client' => 'DEMO-KLN-003', 'months_ago' => 4, 'subtotal' => 27500000, 'tax' => 3025000, 'status' => 'Lunas'],
+                ['invoice_number' => 'DEMO-INV-004/2026', 'order' => 'DEMO-ORD-2026-004', 'client' => 'DEMO-KLN-005', 'months_ago' => 3, 'subtotal' => 21000000, 'tax' => 2310000, 'status' => 'Lunas'],
                 ['invoice_number' => 'DEMO-INV-005/2026', 'order' => 'DEMO-ORD-2026-005', 'client' => 'DEMO-KLN-001', 'months_ago' => 2, 'subtotal' => 15600000, 'tax' => 1716000, 'status' => 'Jatuh Tempo'],
                 ['invoice_number' => 'DEMO-INV-006/2026', 'order' => 'DEMO-ORD-2026-007', 'client' => 'DEMO-KLN-002', 'months_ago' => 1, 'subtotal' => 16500000, 'tax' => 1815000, 'status' => 'Jatuh Tempo'],
                 ['invoice_number' => 'DEMO-INV-007/2026', 'order' => 'DEMO-ORD-2026-009', 'client' => 'DEMO-KLN-003', 'months_ago' => 0, 'subtotal' => 12500000, 'tax' => 1375000, 'status' => 'Terkirim'],
                 ['invoice_number' => 'DEMO-INV-008/2026', 'order' => 'DEMO-ORD-2026-010', 'client' => 'DEMO-KLN-001', 'months_ago' => 0, 'subtotal' => 22000000, 'tax' => 2420000, 'status' => 'Draft'],
             ];
+            $invoices = [];
             foreach ($invoiceRows as $row) {
                 $issueDate = $this->dateFrom($orderDates[$row['order']], 2);
-                $isPaid = $row['status'] === 'Terbayar';
-                $this->upsert('invoices', ['invoice_number' => $row['invoice_number']], [
+                $isPaid = $row['status'] === 'Lunas';
+                $invoices[$row['invoice_number']] = $this->upsert('invoices', ['invoice_number' => $row['invoice_number']], [
                     'client_id' => $clients[$row['client']],
                     'order_id' => $orders[$row['order']],
                     'issue_date' => $issueDate,
@@ -217,6 +261,78 @@ class DemoDataSeeder extends Seeder
                 ]);
             }
 
+            // 7b. Pembayaran tercatat untuk invoice yang lunas, supaya label
+            // Lunas selalu didukung catatan pembayaran (jumlah terbayar =
+            // total tagihan, sisa 0). Tanpa baris ini, Terbayar/Lunas
+            // tampil Rp 0 di modul Invoice, Pembayaran, dan Piutang.
+            $adminId = DB::table('users')->where('email', 'admin@gmail.com')->value('id');
+            $paidInvoices = DB::table('invoices')
+                ->whereIn('invoice_number', ['DEMO-INV-001/2026', 'DEMO-INV-002/2026', 'DEMO-INV-003/2026', 'DEMO-INV-004/2026'])
+                ->orderBy('invoice_number')
+                ->get(['id', 'invoice_number', 'total_amount', 'paid_at']);
+            foreach ($paidInvoices as $index => $invoice) {
+                $this->upsert('payments', ['payment_number' => sprintf('DEMO-PAY-%03d/2026', $index + 1)], [
+                    'invoice_id' => $invoice->id,
+                    'payment_date' => $invoice->paid_at ?? $today->toDateString(),
+                    'amount' => (float) $invoice->total_amount,
+                    'payment_method' => 'Transfer',
+                    'reference' => 'DEMO-TRF-' . sprintf('%03d', $index + 1),
+                    'notes' => 'Pelunasan demo untuk ' . $invoice->invoice_number . ' (data demonstrasi).',
+                    'recorded_by' => $adminId,
+                    'payment_type' => 'Pelunasan',
+                    'is_dp' => false,
+                ]);
+                DB::table('invoices')->where('id', $invoice->id)->update([
+                    'amount_paid' => (float) $invoice->total_amount,
+                    'status' => 'Lunas',
+                    'paid_at' => $invoice->paid_at,
+                    'updated_at' => now(),
+                ]);
+            }
+
+            // 7c. Rincian invoice dari item pesanan, supaya invoice menampilkan
+            // produk yang sama dengan pesanan asalnya.
+            foreach ($invoices as $invoiceId) {
+                $orderId = DB::table('invoices')->where('id', $invoiceId)->value('order_id');
+                if (! $orderId) {
+                    continue;
+                }
+                foreach (DB::table('order_items')->where('order_id', $orderId)->get() as $item) {
+                    $this->upsert('invoice_items', [
+                        'invoice_id' => $invoiceId,
+                        'product_id' => $item->product_id,
+                        'product_name' => $item->product_name,
+                    ], [
+                        'order_item_id' => $item->id,
+                        'item_type' => 'Produk',
+                        'description' => null,
+                        'unit' => $item->unit,
+                        'quantity' => (float) $item->quantity,
+                        'unit_price' => (float) $item->unit_price,
+                        'discount' => 0,
+                        'total' => (float) $item->total,
+                    ]);
+                }
+            }
+
+            // 8a. Master kategori pengeluaran dari sumber yang sama dengan yang
+            // dipakai modul Pengeluaran, supaya master tidak kosong padahal
+            // pengeluaran menampilkan nama kategori.
+            $categoryRows = [
+                ['name' => 'Operasional Kantor', 'description' => 'Biaya operasional kantor sehari-hari (data demonstrasi).'],
+                ['name' => 'Transportasi', 'description' => 'Biaya transportasi dan perjalanan (data demonstrasi).'],
+                ['name' => 'Infrastruktur TI', 'description' => 'Biaya infrastruktur dan perangkat TI (data demonstrasi).'],
+                ['name' => 'Langganan Software', 'description' => 'Biaya langganan perangkat lunak (data demonstrasi).'],
+                ['name' => 'Pemeliharaan', 'description' => 'Biaya pemeliharaan perangkat dan fasilitas (data demonstrasi).'],
+                ['name' => 'Konsumsi Rapat', 'description' => 'Biaya konsumsi rapat dan koordinasi (data demonstrasi).'],
+                ['name' => 'Perjalanan Dinas', 'description' => 'Biaya perjalanan dinas (data demonstrasi).'],
+                ['name' => 'Pelatihan', 'description' => 'Biaya pelatihan internal (data demonstrasi).'],
+            ];
+            $categories = [];
+            foreach ($categoryRows as $row) {
+                $categories[$row['name']] = $this->upsert('expense_categories', ['name' => $row['name']], $row + ['is_active' => true]);
+            }
+
             // 8. Pengeluaran, termasuk status yang tampil pada dashboard dan laporan.
             $expenseRows = [
                 ['expense_number' => 'DEMO-EXP-001/2026', 'days_ago' => 2, 'category' => 'Operasional Kantor', 'description' => 'Pembelian alat tulis kantor (data demonstrasi).', 'amount' => 1250000, 'payment_method' => 'Transfer', 'status' => 'Menunggu Persetujuan'],
@@ -231,6 +347,7 @@ class DemoDataSeeder extends Seeder
             foreach ($expenseRows as $row) {
                 $this->upsert('expenses', ['expense_number' => $row['expense_number']], [
                     'expense_date' => $today->copy()->subDays($row['days_ago'])->toDateString(),
+                    'expense_category_id' => $categories[$row['category']] ?? null,
                     'category' => $row['category'],
                     'description' => $row['description'],
                     'amount' => $row['amount'],
@@ -323,6 +440,57 @@ class DemoDataSeeder extends Seeder
                     ]);
                 }
             }
+
+            // 12. Hari libur nasional demo (tanggal tetap) supaya daftar hari
+            // libur di Pengaturan tidak kosong dan perhitungan kehadiran
+            // mengenalinya. Form tambah hari libur tetap tersedia untuk
+            // libur tambahan/cuti bersama.
+            foreach ([
+                ['holiday_date' => '2026-01-01', 'description' => 'Tahun Baru Masehi'],
+                ['holiday_date' => '2026-05-01', 'description' => 'Hari Buruh Internasional'],
+                ['holiday_date' => '2026-06-01', 'description' => 'Hari Lahir Pancasila'],
+                ['holiday_date' => '2026-08-17', 'description' => 'Hari Kemerdekaan Republik Indonesia'],
+                ['holiday_date' => '2026-12-25', 'description' => 'Hari Raya Natal'],
+            ] as $holiday) {
+                $this->upsert('company_holidays', ['holiday_date' => $holiday['holiday_date']], $holiday);
+            }
+
+            // 13. Utang demo: satu jatuh tempo (menunjukkan perhitungan status
+            // otomatis dari tanggal jatuh tempo) dan satu dibayar sebagian.
+            // Status 'Jatuh Tempo' di bawah konsisten dengan yang dihasilkan
+            // perintah debts:mark-overdue untuk utang yang lewat jatuh tempo
+            // dan masih bersisa.
+            $this->upsert('money_debts', ['debt_number' => 'DEMO-UTU-001/2026'], [
+                'creditor' => 'CV Dana Bersama (contoh)',
+                'principal' => 12000000,
+                'transaction_date' => $today->copy()->subDays(40)->toDateString(),
+                'due_date' => $today->copy()->subDays(10)->toDateString(),
+                'paid_amount' => 0,
+                'remaining_amount' => 12000000,
+                'status' => 'Jatuh Tempo',
+                'purpose' => 'Pinjaman operasional (data demonstrasi).',
+                'requested_by' => $adminId,
+            ]);
+            $partialDebtId = $this->upsert('money_debts', ['debt_number' => 'DEMO-UTU-002/2026'], [
+                'creditor' => 'Bank Demo Sejahtera (contoh)',
+                'principal' => 20000000,
+                'transaction_date' => $today->copy()->subDays(20)->toDateString(),
+                'due_date' => $today->copy()->addDays(30)->toDateString(),
+                'paid_amount' => 5000000,
+                'remaining_amount' => 15000000,
+                'status' => 'Dibayar Sebagian',
+                'purpose' => 'Pembelian perangkat (data demonstrasi).',
+                'requested_by' => $adminId,
+            ]);
+            $this->upsert('debt_payments', [
+                'money_debt_id' => $partialDebtId,
+                'payment_date' => $today->copy()->subDays(5)->toDateString(),
+                'amount' => 5000000,
+            ], [
+                'method' => 'Transfer',
+                'note' => 'Cicilan pertama (data demonstrasi).',
+                'recorded_by' => $adminId,
+            ]);
 
             $this->command?->info('Data dummy SIM-LJI berhasil dibuat/diperbarui tanpa menghapus data lain.');
         });

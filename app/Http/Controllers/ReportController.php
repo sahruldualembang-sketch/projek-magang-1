@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ProfitLossReportService;
+use App\Services\ReportExportService;
 use App\Support\MenuAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,12 +58,34 @@ class ReportController extends Controller
     {
         abort_unless(MenuAccess::allowsAction($request->user(), 'reports', 'export'), 403, 'Anda tidak memiliki izin mengekspor laporan.');
 
+        $format = $request->validate([
+            'format' => ['nullable', Rule::in(['csv', 'xlsx', 'pdf'])],
+        ])['format'] ?? 'csv';
+
         [$start, $end, $type] = $this->filters($request);
         if ($type === 'ringkasan') {
             $type = 'penjualan';
         }
         $report = $this->build($type, $start, $end);
-        $filename = 'laporan-' . $type . '-' . $start . '-s.d-' . $end . '.csv';
+        $exporter = new ReportExportService();
+        $base = 'laporan-' . $type . '-' . $start . '-s.d-' . $end;
+
+        if ($format === 'xlsx') {
+            abort_unless(ReportExportService::xlsxAvailable(), 422, 'Ekspor Excel belum tersedia: pustaka PhpSpreadsheet belum terinstal.');
+            return response($exporter->toXlsx($report), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="' . $base . '.xlsx"',
+            ]);
+        }
+        if ($format === 'pdf') {
+            abort_unless(ReportExportService::pdfAvailable(), 422, 'Ekspor PDF belum tersedia: pustaka Dompdf belum terinstal.');
+            return response($exporter->toPdf($report), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="' . $base . '.pdf"',
+            ]);
+        }
+
+        $filename = $base . '.csv';
 
         return response()->streamDownload(function () use ($report): void {
             $handle = fopen('php://output', 'w');
@@ -107,13 +130,18 @@ class ReportController extends Controller
             ->where('status', '!=', 'Dibatalkan')
             ->whereBetween('issue_date', [$start, $end])
             ->sum('total_amount');
-        $received = (float) DB::table('invoices')
-            ->where('status', 'Terbayar')
-            ->whereBetween('paid_at', [$start, $end])
-            ->sum('total_amount');
+        // Kas diterima = jumlah transaksi pembayaran tercatat pada periode,
+        // bukan total invoice berstatus lunas (supaya DP/cicilan dihitung
+        // sesuai kas yang benar-benar masuk). 'Lunas' adalah label resmi
+        // (migrasi 2026_12_02); 'Terbayar' diterima sebagai label lama.
+        $received = (float) DB::table('payments')
+            ->whereBetween('payment_date', [$start, $end])
+            ->sum('amount');
         $receivable = (float) DB::table('invoices')
-            ->whereNotIn('status', ['Terbayar', 'Dibatalkan'])
-            ->sum('total_amount');
+            // Sama seperti modul Piutang: invoice Draft belum diterbitkan
+            // ke klien sehingga bukan piutang; Lunas/Terbayar sudah lunas.
+            ->whereNotIn('status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
+            ->sum(DB::raw('total_amount - amount_paid'));
         $expenses = (float) DB::table('expenses')
             ->whereIn('status', ['Disetujui', 'Dibayar'])
             ->whereBetween('expense_date', [$start, $end])
@@ -228,36 +256,45 @@ class ReportController extends Controller
 
     private function receipts(string $start, string $end): array
     {
-        $rows = DB::table('invoices')
+        // Satu baris per transaksi pembayaran tercatat (bukan per invoice),
+        // supaya DP dan cicilan tampil terpisah dengan nominal sebenarnya.
+        $rows = DB::table('payments')
+            ->join('invoices', 'invoices.id', '=', 'payments.invoice_id')
             ->join('clients', 'clients.id', '=', 'invoices.client_id')
-            ->where('invoices.status', 'Terbayar')
-            ->whereBetween('invoices.paid_at', [$start, $end])
+            ->whereBetween('payments.payment_date', [$start, $end])
             ->select([
+                'payments.payment_number',
+                'payments.payment_date',
+                'payments.amount',
+                'payments.payment_method',
                 'invoices.invoice_number',
                 'invoices.issue_date',
-                'invoices.paid_at',
                 'clients.company_name',
-                'invoices.total_amount',
             ])
-            ->orderByDesc('invoices.paid_at')
+            ->orderByDesc('payments.payment_date')
+            ->orderByDesc('payments.id')
             ->limit(300)
             ->get()
             ->map(fn ($row): array => [
                 'invoice' => $row->invoice_number,
+                'pembayaran' => $row->payment_number,
                 'terbit' => $row->issue_date,
                 'klien' => $row->company_name,
-                'dibayar' => $row->paid_at,
-                'total' => (float) $row->total_amount,
+                'dibayar' => $row->payment_date,
+                'metode' => $row->payment_method ?? '—',
+                'total' => (float) $row->amount,
             ])->all();
 
         return [
             'title' => 'Laporan Penerimaan Kas dari Invoice',
-            'note' => 'Diambil dari invoice berstatus Terbayar dan tanggal pembayaran. Tabel transaksi pembayaran invoice terpisah belum tersedia, sehingga DP/cicilan belum dapat dirinci per transaksi (pekerjaan Tim 2).',
+            'note' => 'Diambil dari tabel transaksi pembayaran invoice: setiap DP/cicilan/pelunasan tercatat sebagai satu baris dengan nominal sebenarnya.',
             'columns' => [
                 ['key' => 'invoice', 'label' => 'No. Invoice'],
+                ['key' => 'pembayaran', 'label' => 'No. Pembayaran'],
                 ['key' => 'terbit', 'label' => 'Tanggal Terbit'],
                 ['key' => 'klien', 'label' => 'Klien'],
                 ['key' => 'dibayar', 'label' => 'Tanggal Bayar'],
+                ['key' => 'metode', 'label' => 'Metode'],
                 ['key' => 'total', 'label' => 'Nominal Diterima', 'money' => true],
             ],
             'rows' => $rows,
@@ -268,7 +305,7 @@ class ReportController extends Controller
     {
         $rows = DB::table('invoices')
             ->join('clients', 'clients.id', '=', 'invoices.client_id')
-            ->whereNotIn('invoices.status', ['Terbayar', 'Dibatalkan'])
+            ->whereNotIn('invoices.status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
             ->whereBetween('invoices.issue_date', [$start, $end])
             ->select([
                 'invoices.invoice_number',
@@ -276,6 +313,7 @@ class ReportController extends Controller
                 'invoices.due_date',
                 'clients.company_name',
                 'invoices.total_amount',
+                'invoices.amount_paid',
                 'invoices.status',
             ])
             ->orderBy('invoices.due_date')
@@ -289,14 +327,14 @@ class ReportController extends Controller
                     'terbit' => $row->issue_date,
                     'jatuh_tempo' => $row->due_date,
                     'umur' => $age === null ? '—' : ($age < 0 ? abs($age) . ' hari terlambat' : $age . ' hari lagi'),
-                    'sisa' => (float) $row->total_amount,
+                    'sisa' => (float) $row->total_amount - (float) $row->amount_paid,
                     'status' => $row->status,
                 ];
             })->all();
 
         return [
             'title' => 'Laporan Piutang',
-            'note' => 'Piutang berasal dari invoice yang belum lunas. Tidak ada tabel piutang terpisah agar saldo tidak ganda. Sisa di sini memakai total invoice karena transaksi pembayaran sebagian belum tersedia (Tim 2).',
+            'note' => 'Piutang berasal dari invoice yang belum lunas. Tidak ada tabel piutang terpisah agar saldo tidak ganda. Sisa = total invoice dikurangi pembayaran tercatat (kolom Terbayar). Invoice Draft tidak dihitung karena belum diterbitkan ke klien.',
             'columns' => [
                 ['key' => 'invoice', 'label' => 'No. Invoice'],
                 ['key' => 'klien', 'label' => 'Klien'],

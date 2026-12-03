@@ -12,6 +12,12 @@
         <div class="page-actions">
             @if($canExport)
                 <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end]) }}">⇩ Ekspor CSV</a>
+                @if(\App\Services\ReportExportService::xlsxAvailable())
+                    <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end, 'format' => 'xlsx']) }}">⇩ Ekspor Excel</a>
+                @endif
+                @if(\App\Services\ReportExportService::pdfAvailable())
+                    <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end, 'format' => 'pdf']) }}">⇩ Ekspor PDF</a>
+                @endif
             @endif
         </div>
     </div>
@@ -50,7 +56,7 @@
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Kas Diterima</span><span class="stat-icon green">✓</span></div>
             <strong>Rp {{ number_format($summary['received'], 0, ',', '.') }}</strong>
-            <small>Invoice berstatus Terbayar berdasarkan tanggal bayar.</small>
+            <small>Jumlah pembayaran tercatat pada periode.</small>
         </div>
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Piutang Berjalan</span><span class="stat-icon amber">◷</span></div>
