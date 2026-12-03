@@ -492,6 +492,131 @@ class DemoDataSeeder extends Seeder
                 'recorded_by' => $adminId,
             ]);
 
+            // 14. Jadwal kerja, mitra, dan laporan kunjungan contoh untuk
+            // modul yang sebelumnya kosong: Jadwal Kerja, Persetujuan
+            // Jadwal (membaca tabel yang sama dengan Jadwal Kerja),
+            // Mitra Kerja Sama, dan Laporan Kunjungan. Tanggal memakai
+            // offset dari hari ini supaya kalender bulan berjalan terisi
+            // dan ringkasan menunggu/disetujui cocok dengan datanya.
+            $userIds = [];
+            foreach (['admin@gmail.com', 'direktur@gmail.com', 'hr@gmail.com', 'keuangan@gmail.com', 'operasional@gmail.com', 'staff@gmail.com'] as $email) {
+                $userIds[$email] = DB::table('users')->where('email', $email)->value('id');
+            }
+            $hrUserId = $userIds['hr@gmail.com'];
+            $opsUserId = $userIds['operasional@gmail.com'];
+            $staffUserId = $userIds['staff@gmail.com'];
+            $directorUserId = $userIds['direktur@gmail.com'];
+            $dayDate = fn (int $offset): string => $today->copy()->addDays($offset)->toDateString();
+            $dayTime = fn (int $offset, string $time): string => $today->copy()->addDays($offset)->toDateString().' '.$time;
+
+            $scheduleRows = [
+                ['employee' => 'DEMO-KRY-004', 'offset' => 1, 'start' => '18:00:00', 'end' => '21:00:00', 'kind' => 'request', 'status' => 'Menunggu Persetujuan', 'work_type' => 'Lembur Pengembangan', 'reason' => 'Melanjutkan pengembangan modul dashboard yang tenggatnya awal minggu depan.', 'location' => 'Kantor PT LJI, Makassar', 'responsible' => 'Andi Pratama', 'requested_by' => $staffUserId, 'submitted' => 0, 'approved_by' => null, 'approved' => null, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-005', 'offset' => 4, 'start' => '08:00:00', 'end' => '16:00:00', 'kind' => 'request', 'status' => 'Disetujui', 'work_type' => 'Kunjungan Lapangan', 'reason' => 'Instalasi perangkat jaringan di lokasi PT Bahari Logistik Timur.', 'location' => 'PT Bahari Logistik Timur, Makassar', 'responsible' => 'Andi Pratama', 'requested_by' => $opsUserId, 'submitted' => -1, 'approved_by' => $adminId, 'approved' => 0, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-002', 'offset' => 5, 'start' => '09:00:00', 'end' => '12:00:00', 'kind' => 'admin', 'status' => 'Disetujui', 'work_type' => 'Rapat Koordinasi Proyek', 'reason' => 'Koordinasi mingguan tim proyek dengan klien.', 'location' => 'Ruang Rapat PT LJI', 'responsible' => 'Andi Pratama', 'requested_by' => $hrUserId, 'submitted' => -2, 'approved_by' => $adminId, 'approved' => -1, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-008', 'offset' => -1, 'start' => '08:00:00', 'end' => '17:00:00', 'kind' => 'request', 'status' => 'Selesai', 'work_type' => 'Kerja Remote Desain', 'reason' => 'Penyempurnaan desain antarmuka aplikasi layanan pelanggan.', 'location' => 'Remote (rumah)', 'responsible' => 'Andi Pratama', 'requested_by' => $hrUserId, 'submitted' => -3, 'approved_by' => $adminId, 'approved' => -2, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-007', 'offset' => 6, 'start' => '10:00:00', 'end' => '12:00:00', 'kind' => 'request', 'status' => 'Ditolak', 'work_type' => 'Presentasi Penawaran', 'reason' => 'Presentasi penawaran layanan ke Koperasi Sejahtera Bersama.', 'location' => 'Koperasi Sejahtera Bersama, Gowa', 'responsible' => 'Ahmad Fauzan', 'requested_by' => $opsUserId, 'submitted' => -1, 'approved_by' => null, 'approved' => null, 'reviewed_by' => $adminId, 'reviewed' => 0, 'rejection' => 'Jadwal bentrok dengan kunjungan lapangan tim operasional. Silakan ajukan tanggal lain.', 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-006', 'offset' => 7, 'start' => '13:00:00', 'end' => '17:00:00', 'kind' => 'request', 'status' => 'Draft', 'work_type' => 'Lembur Administrasi', 'reason' => 'Digitalisasi arsip dokumen administrasi.', 'location' => 'Kantor PT LJI, Makassar', 'responsible' => 'Dewi Kartika', 'requested_by' => $hrUserId, 'submitted' => null, 'approved_by' => null, 'approved' => null, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => null, 'cancelled' => null, 'cancel_reason' => null],
+                ['employee' => 'DEMO-KRY-003', 'offset' => 8, 'start' => '08:00:00', 'end' => '17:00:00', 'kind' => 'request', 'status' => 'Dibatalkan', 'work_type' => 'Rekonsiliasi Keuangan', 'reason' => 'Rekonsiliasi invoice dan pengeluaran akhir bulan.', 'location' => 'Kantor PT LJI, Makassar', 'responsible' => 'Nurul Aisyah', 'requested_by' => $hrUserId, 'submitted' => -1, 'approved_by' => null, 'approved' => null, 'reviewed_by' => null, 'reviewed' => null, 'rejection' => null, 'cancelled_by' => $hrUserId, 'cancelled' => 0, 'cancel_reason' => 'Dijadwalkan ulang ke minggu berikutnya karena ada pemeriksaan internal.'],
+            ];
+            foreach ($scheduleRows as $row) {
+                $this->upsert('employee_work_schedules', [
+                    'employee_id' => $employees[$row['employee']],
+                    'schedule_date' => $dayDate($row['offset']),
+                    'start_at' => $dayTime($row['offset'], $row['start']),
+                ], [
+                    'end_at' => $dayTime($row['offset'], $row['end']),
+                    'kind' => $row['kind'],
+                    'status' => $row['status'],
+                    'work_type' => $row['work_type'],
+                    'reason' => $row['reason'],
+                    'location' => $row['location'],
+                    'responsible_person' => $row['responsible'],
+                    'notes' => 'Contoh jadwal kerja demonstrasi.',
+                    'requested_by' => $row['requested_by'],
+                    'submitted_at' => $row['submitted'] === null ? null : $dayTime($row['submitted'], '09:00:00'),
+                    'approved_by' => $row['approved_by'],
+                    'approved_at' => $row['approved'] === null ? null : $dayTime($row['approved'], '10:00:00'),
+                    'reviewed_by' => $row['reviewed_by'],
+                    'reviewed_at' => $row['reviewed'] === null ? null : $dayTime($row['reviewed'], '11:00:00'),
+                    'rejection_reason' => $row['rejection'],
+                    'cancelled_by' => $row['cancelled_by'],
+                    'cancelled_at' => $row['cancelled'] === null ? null : $dayTime($row['cancelled'], '12:00:00'),
+                    'cancel_reason' => $row['cancel_reason'],
+                ]);
+            }
+
+            // 14b. Mitra kerja sama contoh: dua aktif, satu calon mitra,
+            // satu berakhir; satu mitra juga pemasok dan satu tertaut ke
+            // klien yang sudah ada supaya relasi Mitra <-> Klien terisi.
+            $partnerRows = [
+                ['partner_code' => 'DEMO-MTR-001', 'name' => 'PT Solusi Jaringan Nusantara', 'type' => 'Teknologi', 'contact_name' => 'Budi Santoso', 'email' => 'budi@solusi-jaringan-demo.local', 'phone' => '000000000301', 'address' => 'Panakkukang, Makassar, Sulawesi Selatan', 'npwp' => '00.000.000.0-000.000', 'start' => '2026-01-15', 'end' => '2026-12-31', 'internal_pic' => 'Andi Pratama', 'client' => 'DEMO-KLN-001', 'is_vendor' => false, 'is_creditor' => false, 'status' => 'Aktif', 'notes' => 'Mitra teknologi untuk implementasi jaringan (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-002', 'name' => 'CV Karya Bersama Printing', 'type' => 'Jasa', 'contact_name' => 'Siti Aminah', 'email' => 'siti@karya-bersama-demo.local', 'phone' => '000000000302', 'address' => 'Rappocini, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => '2026-03-01', 'end' => '2027-02-28', 'internal_pic' => 'Dewi Kartika', 'client' => null, 'is_vendor' => false, 'is_creditor' => false, 'status' => 'Aktif', 'notes' => 'Mitra jasa percetakan dan kebutuhan kantor (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-003', 'name' => 'Universitas Hasanuddin', 'type' => 'Pendidikan', 'contact_name' => 'Dr. Ahmad Yani', 'email' => 'ahmad.yani@unhas-demo.local', 'phone' => '000000000303', 'address' => 'Tamalanrea, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => null, 'end' => null, 'internal_pic' => 'Siti Rahmawati', 'client' => null, 'is_vendor' => false, 'is_creditor' => false, 'status' => 'Calon Mitra', 'notes' => 'Calon mitra pendidikan; penjajakan kerja sama magang (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-004', 'name' => 'PT Global Sarana Teknologi', 'type' => 'Produk', 'contact_name' => 'Hendra Gunawan', 'email' => 'hendra@global-sarana-demo.local', 'phone' => '000000000304', 'address' => 'Jakarta Selatan, DKI Jakarta', 'npwp' => '00.000.000.0-000.001', 'start' => '2025-06-01', 'end' => '2026-06-30', 'internal_pic' => 'Andi Pratama', 'client' => 'DEMO-KLN-005', 'is_vendor' => true, 'is_creditor' => false, 'status' => 'Berakhir', 'notes' => 'Mitra produk yang masa kerja samanya sudah berakhir; juga pemasok perangkat (data demonstrasi).'],
+            ];
+            foreach ($partnerRows as $row) {
+                $this->upsert('partners', ['partner_code' => $row['partner_code']], [
+                    'name' => $row['name'],
+                    'type' => $row['type'],
+                    'contact_name' => $row['contact_name'],
+                    'email' => $row['email'],
+                    'phone' => $row['phone'],
+                    'address' => $row['address'],
+                    'npwp' => $row['npwp'],
+                    'start_date' => $row['start'],
+                    'end_date' => $row['end'],
+                    'internal_pic' => $row['internal_pic'],
+                    'client_id' => $row['client'] === null ? null : $clients[$row['client']],
+                    'is_vendor' => $row['is_vendor'],
+                    'is_creditor' => $row['is_creditor'],
+                    'status' => $row['status'],
+                    'notes' => $row['notes'],
+                ]);
+            }
+
+            // 14c. Laporan kunjungan contoh ke klien dan mitra yang sudah
+            // ada; status bervariasi (Diajukan, Disetujui, Perlu Revisi,
+            // Ditolak, Draft) supaya ringkasan di halaman terisi. Titik
+            // GPS memakai koordinat sekitar Makassar (data demonstrasi).
+            $visitRows = [
+                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'offset' => -1, 'time' => '10:00:00', 'visited' => 'Rizal Akbar', 'company' => 'PT Cakrawala Digital Nusantara', 'phone' => '000000000201', 'title' => 'Kunjungan koordinasi pengembangan website', 'purpose' => 'Koordinasi lanjutan pengembangan website profil perusahaan.', 'result' => 'Disepakati revisi halaman layanan dan jadwal serah terima.', 'discussion' => 'Klien meminta penambahan halaman portofolio dan perbaikan tampilan di ponsel.', 'follow_up' => 'Kirim draf revisi paling lambat 5 Desember 2026.', 'lat' => -5.1390, 'lng' => 119.4445, 'status' => 'Disetujui', 'reviewed_by' => $opsUserId, 'reviewed' => 0, 'review_note' => null, 'submitted' => -1],
+                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'offset' => 0, 'time' => '09:00:00', 'visited' => 'Arman Saputra', 'company' => 'PT Bahari Logistik Timur', 'phone' => '000000000203', 'title' => 'Survei lokasi instalasi perangkat jaringan', 'purpose' => 'Survei lokasi dan kebutuhan instalasi perangkat jaringan.', 'result' => 'Lokasi siap; dibutuhkan 2 unit switch dan 40 meter kabel.', 'discussion' => 'Ruang server sudah tersedia; jalur kabel melewati plafon lantai satu.', 'follow_up' => 'Siapkan perangkat sebelum kunjungan instalasi 7 Desember 2026.', 'lat' => -5.1523, 'lng' => 119.4210, 'status' => 'Diajukan', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => 0],
+                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-005', 'offset' => -5, 'time' => '13:00:00', 'visited' => 'Maya Salsabila', 'company' => 'CV Sulawesi Karya Mandiri', 'phone' => '000000000202', 'title' => 'Tindak lanjut pemeliharaan aplikasi internal', 'purpose' => 'Menindaklanjuti pemeliharaan aplikasi internal dan dukungan teknis.', 'result' => 'Ditemukan 2 bug minor; dijadwalkan perbaikan minggu depan.', 'discussion' => 'Bug pada ekspor laporan dan tampilan daftar pengguna.', 'follow_up' => 'Perbaiki bug dan uji ulang bersama pengguna.', 'lat' => -5.1612, 'lng' => 119.4350, 'status' => 'Disetujui', 'reviewed_by' => $hrUserId, 'reviewed' => -4, 'review_note' => null, 'submitted' => -5],
+                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-007', 'offset' => -7, 'time' => '10:30:00', 'visited' => 'Indah Permata', 'company' => 'Koperasi Sejahtera Bersama', 'phone' => '000000000204', 'title' => 'Presentasi analisis kebutuhan sistem informasi', 'purpose' => 'Mempresentasikan hasil analisis kebutuhan sistem informasi koperasi.', 'result' => 'Koperasi meminta penawaran tertulis sebelum memutuskan.', 'discussion' => 'Koperasi membutuhkan modul simpan pinjam dan laporan anggota.', 'follow_up' => 'Kirim penawaran tertulis paling lambat 5 Desember 2026.', 'lat' => -5.1310, 'lng' => 119.4100, 'status' => 'Perlu Revisi', 'reviewed_by' => $directorUserId, 'reviewed' => -6, 'review_note' => 'Lengkapi hasil diskusi dan rencana tindak lanjut sebelum diajukan ulang.', 'submitted' => -7],
+                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-006', 'offset' => -8, 'time' => '14:00:00', 'visited' => 'Dimas Kurniawan', 'company' => 'PT Pilar Teknologi Indonesia', 'phone' => '000000000205', 'title' => 'Pengiriman perangkat dan konfigurasi awal', 'purpose' => 'Mengantar perangkat dan melakukan konfigurasi awal di lokasi klien.', 'result' => 'Perangkat terpasang; konfigurasi belum selesai karena akses jaringan belum siap.', 'discussion' => 'Akses jaringan dari pihak klien dijadwalkan minggu depan.', 'follow_up' => 'Jadwalkan kunjungan lanjutan setelah akses jaringan siap.', 'lat' => -5.1488, 'lng' => 119.4500, 'status' => 'Ditolak', 'reviewed_by' => $opsUserId, 'reviewed' => -7, 'review_note' => 'Laporan tidak sesuai format kunjungan; mohon ajukan ulang dengan foto lokasi.', 'submitted' => -8],
+                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-008', 'offset' => -2, 'time' => '11:00:00', 'visited' => 'Budi Santoso', 'company' => 'PT Solusi Jaringan Nusantara', 'phone' => '000000000301', 'title' => 'Koordinasi jadwal implementasi dashboard', 'purpose' => 'Koordinasi jadwal implementasi dashboard pemantauan operasional.', 'result' => 'Jadwal implementasi disepakati mulai 8 Desember 2026.', 'discussion' => 'Mitra menyiapkan tim dan akses ke lingkungan pengujian.', 'follow_up' => 'Konfirmasi ulang jadwal sehari sebelum pelaksanaan.', 'lat' => -5.1555, 'lng' => 119.4280, 'status' => 'Draft', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => null],
+            ];
+            foreach ($visitRows as $row) {
+                $this->upsert('activity_reports', [
+                    'user_id' => $row['user'],
+                    'report_date' => $dayDate($row['offset']),
+                    'visited_name' => $row['visited'],
+                ], [
+                    'employee_id' => $employees[$row['employee']],
+                    'activity_id' => null,
+                    'report_type' => 'kunjungan',
+                    'title' => $row['title'],
+                    'visit_time' => $row['time'],
+                    'company_name' => $row['company'],
+                    'phone' => $row['phone'],
+                    'purpose' => $row['purpose'],
+                    'result' => $row['result'],
+                    'discussion' => $row['discussion'],
+                    'follow_up' => $row['follow_up'],
+                    'notes' => 'Laporan kunjungan contoh (data demonstrasi).',
+                    'latitude' => $row['lat'],
+                    'longitude' => $row['lng'],
+                    'location_accuracy_m' => 15,
+                    'location_recorded_at' => $dayTime($row['offset'], $row['time']),
+                    'location_source' => 'gps',
+                    'status' => $row['status'],
+                    'reviewed_by' => $row['reviewed_by'],
+                    'reviewed_at' => $row['reviewed'] === null ? null : $dayTime($row['reviewed'], '14:00:00'),
+                    'review_note' => $row['review_note'],
+                    'submitted_at' => $row['submitted'] === null ? null : $dayTime($row['submitted'], '16:00:00'),
+                ]);
+            }
+
             $this->command?->info('Data dummy SIM-LJI berhasil dibuat/diperbarui tanpa menghapus data lain.');
         });
     }
