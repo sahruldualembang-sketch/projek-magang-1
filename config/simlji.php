@@ -114,7 +114,7 @@ return [
             ['name'=>'partner_id','label'=>'Mitra Kerja Sama terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners'],
             ['name'=>'description','label'=>'Deskripsi Pesanan','type'=>'textarea','rules'=>'nullable|string|max:2000'],
             ['name'=>'total_amount','label'=>'Total','type'=>'number','rules'=>'nullable|numeric|min:0','calculated'=>true],
-            ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Penawaran,Menunggu,Disetujui,Diproses,Selesai,Dibatalkan','options'=>['Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan']],
+            ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Pesanan Baru,Penawaran,Menunggu,Disetujui,Diproses,Selesai,Dibatalkan','options'=>['Pesanan Baru','Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan']],
             ['name'=>'progress','label'=>'Progres (%)','type'=>'number','rules'=>'nullable|integer|min:0|max:100'],
             ['name'=>'start_date','label'=>'Mulai','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'target_end_date','label'=>'Target Selesai','type'=>'date','rules'=>'nullable|date'],

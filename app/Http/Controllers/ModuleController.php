@@ -153,7 +153,7 @@ private function definition(string $module, string $ability = 'read'): array
                  'nama_klien' => ['label' => 'Nama Klien', 'type' => 'relation_text', 'relation' => $clientName],
                  'tanggal_mulai' => ['label' => 'Tanggal Pesanan Dari', 'type' => 'date', 'column' => 'order_date', 'operator' => '>='],
                  'tanggal_akhir' => ['label' => 'Tanggal Pesanan Sampai', 'type' => 'date', 'column' => 'order_date', 'operator' => '<='],
-                 'status' => ['label' => 'Status Pesanan', 'type' => 'select', 'column' => 'status', 'options' => ['Penawaran', 'Menunggu', 'Disetujui', 'Diproses', 'Selesai', 'Dibatalkan'], 'empty_label' => 'Semua Status'],
+                 'status' => ['label' => 'Status Pesanan', 'type' => 'select', 'column' => 'status', 'options' => ['Pesanan Baru', 'Penawaran', 'Menunggu', 'Disetujui', 'Diproses', 'Selesai', 'Dibatalkan'], 'empty_label' => 'Semua Status'],
              ],
              'ranges' => [['start' => 'tanggal_mulai', 'end' => 'tanggal_akhir']],
              'search_columns' => ['order_number', 'description'],
@@ -1263,7 +1263,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
 
  private function validatedOrder(Request $r, ?int $id): array
  {
-     $statuses = ['Penawaran', 'Menunggu', 'Disetujui', 'Diproses', 'Selesai', 'Dibatalkan'];
+     $statuses = ['Pesanan Baru', 'Penawaran', 'Menunggu', 'Disetujui', 'Diproses', 'Selesai', 'Dibatalkan'];
      $unique = \Illuminate\Validation\Rule::unique('orders', 'order_number');
      if ($id) {
          $unique->ignore($id);

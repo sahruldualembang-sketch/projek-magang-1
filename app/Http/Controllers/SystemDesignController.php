@@ -371,8 +371,8 @@ class SystemDesignController extends Controller
                 'catatan' => 'Disetujui bukan berarti sudah dibayar. Persetujuan Direktur dilakukan pada modul Penggajian.',
             ],
             'Pesanan' => [
-                'alur' => 'Penawaran → Menunggu → Disetujui → Diproses → Selesai / Dibatalkan',
-                'catatan' => 'Status pengerjaan dan durasi target belum tersedia.',
+                'alur' => 'Pesanan Baru / Penawaran → Menunggu → Disetujui → Diproses → Selesai / Dibatalkan',
+                'catatan' => 'Pesanan Baru: klien langsung memesan. Penawaran: kita mengajukan penawaran harga dulu ke calon klien. Progres pengerjaan 0–100% dicatat beserta riwayat perubahan status.',
             ],
             'Invoice' => [
                 'alur' => 'Draft → Terkirim → Sebagian Dibayar → Lunas / Jatuh Tempo / Dibatalkan',

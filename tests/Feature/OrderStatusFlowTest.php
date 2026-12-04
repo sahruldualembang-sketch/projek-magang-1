@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\DemoDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * Pesanan bisa masuk dari dua arah: klien langsung memesan
+ * (Pesanan Baru) atau kita mengajukan penawaran dulu ke calon
+ * klien (Penawaran). Keduanya bertemu di alur yang sama:
+ * Menunggu → Disetujui → Diproses → Selesai / Dibatalkan.
+ */
+class OrderStatusFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        (new DemoDataSeeder())->run();
+    }
+
+    private function admin(): User
+    {
+        return User::create([
+            'name' => 'Admin Uji',
+            'email' => 'admin-uji-pesanan@test.local',
+            'password' => bcrypt('rahasia12345'),
+            'role' => 'super_admin',
+            'is_active' => true,
+        ]);
+    }
+
+    private function clientId(): int
+    {
+        return DB::table('clients')->insertGetId([
+            'client_code' => 'CL-UJI-001',
+            'company_name' => 'Klien Uji Pesanan',
+            'status' => 'Aktif',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function payload(string $number, string $status): array
+    {
+        return [
+            'order_number' => $number,
+            'client_id' => $this->clientId(),
+            'order_date' => now()->toDateString(),
+            'description' => 'Pesanan uji alur status.',
+            'quantity' => 1,
+            'unit_price' => 1000000,
+            'status' => $status,
+        ];
+    }
+
+    public function test_form_tambah_pesanan_menampilkan_kedua_status_awal(): void
+    {
+        $this->actingAs($this->admin())
+            ->get('/modul/orders/buat')
+            ->assertOk()
+            ->assertSee('Pesanan Baru')
+            ->assertSee('Penawaran');
+    }
+
+    public function test_membuat_pesanan_dari_klien_langsung(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/modul/orders', $this->payload('ORD-UJI-001', 'Pesanan Baru'))
+            ->assertRedirect(route('modules.index', 'orders'));
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-UJI-001',
+            'status' => 'Pesanan Baru',
+        ]);
+    }
+
+    public function test_membuat_pesanan_dari_penawaran_tetap_bisa(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/modul/orders', $this->payload('ORD-UJI-002', 'Penawaran'))
+            ->assertRedirect(route('modules.index', 'orders'));
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-UJI-002',
+            'status' => 'Penawaran',
+        ]);
+    }
+
+    public function test_status_tidak_valid_ditolak(): void
+    {
+        $this->actingAs($this->admin())
+            ->from('/modul/orders/buat')
+            ->post('/modul/orders', $this->payload('ORD-UJI-003', 'Ngawur'))
+            ->assertSessionHasErrors('status');
+    }
+
+    public function test_filter_status_pesanan_baru(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post('/modul/orders', $this->payload('ORD-UJI-004', 'Pesanan Baru'));
+
+        $this->actingAs($admin)
+            ->get('/modul/orders?status=Pesanan%20Baru')
+            ->assertOk()
+            ->assertSee('ORD-UJI-004');
+    }
+}

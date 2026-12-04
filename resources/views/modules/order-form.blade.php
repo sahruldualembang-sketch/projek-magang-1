@@ -6,8 +6,8 @@
     @php
         $clients = $relations['client_id'] ?? collect();
         $selectedClient = (string) old('client_id', $row->client_id ?? '');
-        $selectedStatus = (string) old('status', $row->status ?? 'Penawaran');
-        $statuses = ['Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan'];
+        $selectedStatus = (string) old('status', $row->status ?? 'Pesanan Baru');
+        $statuses = ['Pesanan Baru','Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan'];
         $orderNumber = old('order_number', $row->order_number ?? ($defaults['order_number'] ?? ''));
         $orderDate = old('order_date', $row->order_date ?? now()->toDateString());
         $description = old('description', $row->description ?? '');
