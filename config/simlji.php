@@ -143,7 +143,7 @@ return [
         'fields' => [
             ['name'=>'asset_code','label'=>'Kode Aset','type'=>'text','rules'=>'nullable|string|max:40|unique:assets,asset_code','auto'=>true],
             ['name'=>'name','label'=>'Nama Aset','type'=>'text','rules'=>'required|string|max:180'],
-            ['name'=>'category','label'=>'Kategori (terisi otomatis dari kategori yang dikelola)','type'=>'text','rules'=>'nullable|string|max:100'],
+            ['name'=>'category','label'=>'Kategori','type'=>'text','rules'=>'nullable|string|max:100'],
             ['name'=>'acquisition_date','label'=>'Tanggal Perolehan','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'acquisition_cost','label'=>'Nilai Perolehan','type'=>'number','rules'=>'nullable|numeric|min:0'],
             ['name'=>'asset_condition','label'=>'Kondisi','type'=>'select','rules'=>'required|in:Baik,Perlu Perbaikan,Rusak','options'=>['Baik','Perlu Perbaikan','Rusak']],
