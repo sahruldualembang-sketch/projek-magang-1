@@ -63,7 +63,9 @@
             <div class="field"><label for="partner_id">Mitra Kerja Sama terkait</label><select id="partner_id" name="partner_id"><option value="">— tidak ada —</option>@foreach(($partners ?? []) as $p)<option value="{{ $p->id }}" @selected((string)old('partner_id', $row->partner_id ?? '')===(string)$p->id)>{{ $p->name }}</option>@endforeach</select></div>
             <div class="field"><label for="order_date">Tanggal Pesanan <em>*</em></label><input id="order_date" type="date" name="order_date" value="{{ $orderDate }}" required>@error('order_date')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="field"><label for="status">Status <em>*</em></label><select id="status" name="status" required>@foreach($statuses as $s)<option value="{{ $s }}" @selected($selectedStatus === $s)>{{ $s }}</option>@endforeach</select></div>
+            @if($row)
             <div class="field"><label for="progress">Progres Pengerjaan (%)</label><input id="progress" type="number" min="0" max="100" name="progress" value="{{ $progress }}"></div>
+            @endif
             <div class="field"><label for="start_date">Tanggal Mulai Pengerjaan</label><input id="start_date" type="date" name="start_date" value="{{ $startDate }}"></div>
             <div class="field"><label for="target_end_date">Target Selesai</label><input id="target_end_date" type="date" name="target_end_date" value="{{ $targetEndDate }}"></div>
             <div class="field"><label for="actual_end_date">Tanggal Selesai Aktual</label><input id="actual_end_date" type="date" name="actual_end_date" value="{{ $actualEndDate }}"></div>

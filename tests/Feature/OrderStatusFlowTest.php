@@ -77,7 +77,33 @@ class OrderStatusFlowTest extends TestCase
         $this->assertDatabaseHas('orders', [
             'order_number' => 'ORD-UJI-001',
             'status' => 'Pesanan Baru',
+            'progress' => 0,
         ]);
+    }
+
+    public function test_form_tambah_pesanan_tidak_menampilkan_progres(): void
+    {
+        // Progres itu urusan karyawan saat pengerjaan berjalan,
+        // bukan sesuatu yang diisi waktu pesanan baru dibuat.
+        $this->actingAs($this->admin())
+            ->get('/modul/orders/buat')
+            ->assertOk()
+            ->assertDontSee('Progres Pengerjaan');
+    }
+
+    public function test_form_ubah_pesanan_tetap_menampilkan_progres(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post('/modul/orders', $this->payload('ORD-UJI-005', 'Diproses'));
+
+        $orderId = DB::table('orders')->where('order_number', 'ORD-UJI-005')->value('id');
+
+        $this->actingAs($admin)
+            ->get("/modul/orders/{$orderId}/ubah")
+            ->assertOk()
+            ->assertSee('Progres Pengerjaan');
     }
 
     public function test_membuat_pesanan_dari_penawaran_tetap_bisa(): void
