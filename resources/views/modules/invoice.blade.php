@@ -13,6 +13,7 @@
     </div>
 
     <section class="panel" style="margin-bottom:16px">
+        <div class="panel-body">
         <div class="form-grid">
             <div class="field"><label>Klien</label><div>{{ $client->company_name ?? '—' }}</div></div>
             <div class="field"><label>Nomor Pesanan</label><div>{{ $order->order_number ?? '—' }}</div></div>
@@ -20,6 +21,7 @@
             <div class="field"><label>Jatuh Tempo</label><div>{{ $invoice->due_date ? \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') : '—' }}</div></div>
             <div class="field"><label>Status</label><span class="status {{ \Illuminate\Support\Str::slug($invoice->status) }}">{{ $invoice->status }}</span></div>
             <div class="field"><label>Skema Pembayaran</label><div>{{ $invoice->payment_scheme }}{{ $invoice->payment_terms ? ' · '.$invoice->payment_terms : '' }}</div></div>
+        </div>
         </div>
     </section>
 
@@ -39,12 +41,14 @@
 
     <section class="panel" style="margin-bottom:16px">
         <div class="panel-head"><div><h2>Ringkasan</h2></div></div>
+        <div class="panel-body">
         <div class="form-grid">
             <div class="field"><label>Subtotal</label><div>Rp {{ number_format($invoice->subtotal,0,',','.') }}</div></div>
             <div class="field"><label>Pajak</label><div>Rp {{ number_format($invoice->tax_amount,0,',','.') }}</div></div>
             <div class="field"><label>Total Tagihan</label><div class="strong">Rp {{ number_format($total,0,',','.') }}</div></div>
             <div class="field"><label>Total Pembayaran</label><div class="strong">Rp {{ number_format($paid,0,',','.') }}</div></div>
             <div class="field"><label>Sisa Piutang</label><div class="strong" style="color:#b91c1c">Rp {{ number_format($outstanding,0,',','.') }}</div></div>
+        </div>
         </div>
     </section>
 

@@ -1369,3 +1369,33 @@ body.is-navigating .main::before {
 .followup-form input, .followup-form textarea, .match-form select, .followup-form select { width: 100%; padding: 6px 8px; border: 1px solid var(--line, #e2e8f0); border-radius: 8px; font-size: 12px; }
 .followup-form .form-actions, .match-form .form-actions { justify-content: flex-end; margin: 0; }
 .stat-icon.red { background: var(--red-soft, #fee2e2); color: var(--red, #b91c1c); }
+
+/* =========================================
+   Perbaikan jarak/spasi UI (Des 2026)
+   Teks/kotak yang menempel ke border panel.
+   ========================================= */
+
+/* Kotak .notice yang langsung di dalam .panel (tanpa .panel-body):
+   beri jarak kiri-kanan seperti .panel-body (19px). */
+.panel:not(.form-panel) > .notice { margin: 17px 19px; }
+
+/* Judul kelompok katalog di Dokumentasi Rancangan Sistem
+   (.auth-group.compact .panel-head tadinya padding kiri-kanan 0). */
+.auth-group.compact .panel-head { padding-left: 18px; padding-right: 18px; }
+
+/* Deretan .role-tag (mis. peran default di Dokumentasi, pengguna
+   berakses di detail Perancangan): beri jarak antar tag. */
+.role-tag + .role-tag { margin-left: 6px; }
+
+/* Tombol aksi di sel tabel (mis. Pratinjau/Unduh/Hapus di detail
+   Perancangan): beri jarak antar tombol. */
+.table-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Partial Laba/Rugi saat tampil di dalam panel Laporan Terpadu
+   (di halaman mandiri /laporan-laba-rugi partial ini bukan anak .panel,
+   jadi aturan ini tidak mengubah halaman mandiri). */
+.panel > .report-period { padding-left: 19px; padding-right: 19px; }
+.panel .report-section-heading { padding-left: 19px; padding-right: 19px; }
+.panel .report-section > .stat-grid { margin-left: 19px; margin-right: 19px; }
+.panel .report-section > .notice { margin-left: 19px; margin-right: 19px; }
+.panel .report-section > .panel { margin: 0 19px 19px; }

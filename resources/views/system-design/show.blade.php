@@ -93,6 +93,7 @@
                                 <td>{{ $file->uploader?->name ?? '—' }}</td>
                                 <td>{{ $file->created_at->format('d M Y H:i') }}</td>
                                 <td style="white-space:nowrap;">
+                                    <span class="table-actions">
                                     @if($file->isPreviewable())
                                         <a class="btn btn-sm secondary" href="{{ route('system-design.file.preview', $file) }}" target="_blank">Pratinjau</a>
                                     @endif
@@ -101,6 +102,7 @@
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm ghost" type="submit">Hapus</button>
                                     </form>
+                                    </span>
                                 </td>
                             </tr>
                         @endforeach
@@ -155,11 +157,13 @@
                                 <td>{{ $file->uploader?->name ?? '—' }}</td>
                                 <td>{{ $file->created_at->format('d M Y H:i') }}</td>
                                 <td style="white-space:nowrap;">
+                                    <span class="table-actions">
                                     <a class="btn btn-sm secondary" href="{{ route('system-design.file.download', $file) }}">Unduh</a>
                                     <form method="POST" action="{{ route('system-design.file.destroy', $file) }}" style="display:inline;" onsubmit="return confirm('Hapus file ini?')">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm ghost" type="submit">Hapus</button>
                                     </form>
+                                    </span>
                                 </td>
                             </tr>
                         @endforeach
