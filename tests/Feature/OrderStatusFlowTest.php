@@ -138,4 +138,45 @@ class OrderStatusFlowTest extends TestCase
             ->assertOk()
             ->assertSee('ORD-UJI-004');
     }
+
+    public function test_tanggal_selesai_aktual_terisi_otomatis_saat_status_selesai(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/modul/orders', $this->payload('ORD-UJI-006', 'Selesai'))
+            ->assertRedirect(route('modules.index', 'orders'));
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-UJI-006',
+            'status' => 'Selesai',
+            'progress' => 100,
+            'actual_end_date' => now()->toDateString(),
+        ]);
+    }
+
+    public function test_tanggal_selesai_manual_tidak_ditimpa(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/modul/orders', array_merge(
+                $this->payload('ORD-UJI-007', 'Selesai'),
+                ['actual_end_date' => '2026-12-01']
+            ))
+            ->assertRedirect(route('modules.index', 'orders'));
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-UJI-007',
+            'actual_end_date' => '2026-12-01',
+        ]);
+    }
+
+    public function test_tanggal_selesai_tetap_kosong_bila_belum_selesai(): void
+    {
+        $this->actingAs($this->admin())
+            ->post('/modul/orders', $this->payload('ORD-UJI-008', 'Diproses'))
+            ->assertRedirect(route('modules.index', 'orders'));
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ORD-UJI-008',
+            'actual_end_date' => null,
+        ]);
+    }
 }

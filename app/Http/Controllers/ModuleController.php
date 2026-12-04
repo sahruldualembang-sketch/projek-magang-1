@@ -1381,6 +1381,13 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $progress = 100;
      }
 
+     // Tanggal selesai aktual terisi otomatis (hari ini) begitu status
+     // menjadi Selesai, kecuali sudah diisi manual.
+     $actualEndDate = $validated['actual_end_date'] ?? null;
+     if ($validated['status'] === 'Selesai' && empty($actualEndDate)) {
+         $actualEndDate = now()->toDateString();
+     }
+
      return [
          'order_number' => $orderNumber,
          'client_id' => (int) $validated['client_id'],
@@ -1399,7 +1406,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'additional_fee' => round($additionalFee, 2),
          'start_date' => $validated['start_date'] ?? null,
          'target_end_date' => $validated['target_end_date'] ?? null,
-         'actual_end_date' => $validated['actual_end_date'] ?? null,
+         'actual_end_date' => $actualEndDate,
          'status_note' => $validated['status_note'] ?? null,
          'items' => $items->all(),
          'quantity_total' => $qtyTotal,
