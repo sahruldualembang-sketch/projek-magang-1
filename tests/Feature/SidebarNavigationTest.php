@@ -52,9 +52,10 @@ class SidebarNavigationTest extends TestCase
                 }
             }
 
-            if ($role === 'super_admin') {
-                $expectedCaptions[] = 'PENGELOLAAN SISTEM';
-            }
+            // PRD Modul Perancang Sistem: menu Rancangan Sistem kini
+            // diberikan ke semua peran, sehingga seksi PENGELOLAAN SISTEM
+            // selalu tampil (paling tidak berisi menu itu).
+            $expectedCaptions[] = 'PENGELOLAAN SISTEM';
             if (in_array($role, ['super_admin', 'director', 'finance'], true)) {
                 $expectedCaptions[] = 'ANALISIS & LAPORAN';
             }

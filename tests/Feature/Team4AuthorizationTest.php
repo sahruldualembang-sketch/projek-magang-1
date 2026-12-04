@@ -74,6 +74,14 @@ class Team4AuthorizationTest extends TestCase
         $admin = $this->user('super_admin');
         $finance = $this->user('finance');
 
+        // PRD Modul Perancang Sistem: menu Rancangan Sistem kini diberikan
+        // ke semua peran secara default, jadi cabut dulu izinnya agar
+        // skenario pemberian izin tetap dapat diuji.
+        MenuAccess::sync($finance, array_values(array_diff(
+            MenuAccess::permissions($finance),
+            ['menu:system_design']
+        )), $admin->id);
+
         $this->actingAs($finance)->get('/rancangan-sistem')->assertForbidden();
 
         $this->actingAs($admin)
@@ -207,7 +215,13 @@ class Team4AuthorizationTest extends TestCase
         $this->actingAs($admin)->get(route('reports.export', ['type' => 'pengeluaran']))->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
+        // PRD Modul Perancang Sistem: index kini daftar proyek perancangan,
+        // dokumentasi hidup pindah ke sub-halaman /rancangan-sistem/dokumentasi.
         $this->actingAs($admin)->get(route('system-design.index'))->assertOk()
+            ->assertSee('Perancangan Sistem')
+            ->assertSee('Daftar Perancangan');
+
+        $this->actingAs($admin)->get(route('system-design.docs'))->assertOk()
             ->assertSee('Rancangan Sistem SIM-LJI')
             ->assertSee('user_permissions');
 

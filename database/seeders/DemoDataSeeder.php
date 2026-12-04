@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -616,6 +617,149 @@ class DemoDataSeeder extends Seeder
                     'submitted_at' => $row['submitted'] === null ? null : $dayTime($row['submitted'], '16:00:00'),
                 ]);
             }
+
+            // 15. Perancangan sistem contoh (PRD Modul Perancang Sistem):
+            // 5 proyek dengan penugasan akses mengikuti skenario PRD —
+            // User A (staff@gmail.com) mengakses Perancangan 1, 2, 3;
+            // User B (operasional@gmail.com) mengakses Perancangan 3, 4, 5;
+            // keduanya berkolaborasi pada Perancangan 3. Super Admin
+            // melihat semuanya. Sertakan contoh file desain dan backup.
+            $designRows = [
+                ['title' => 'Aplikasi Layanan Pelanggan PT Cakrawala Digital', 'client' => 'PT Cakrawala Digital Nusantara — Rizal Akbar', 'modules' => [
+                    ['name' => 'Manajemen Tiket Layanan', 'description' => 'Buat, lacak, dan tutup tiket keluhan pelanggan.'],
+                    ['name' => 'Basis Pengetahuan', 'description' => 'Artikel bantuan yang dapat dicari pelanggan.'],
+                    ['name' => 'Laporan Kepuasan', 'description' => 'Survei kepuasan dan rekap bulanan.'],
+                ], 'spec' => 'Aplikasi web layanan pelanggan: pelanggan membuat tiket, tim support menindaklanjuti, dan manajemen memantau SLA. Teknologi: Laravel + MySQL.'],
+                ['title' => 'Sistem Inventaris Gudang CV Sulawesi Karya Mandiri', 'client' => 'CV Sulawesi Karya Mandiri — Maya Salsabila', 'modules' => [
+                    ['name' => 'Stok Barang', 'description' => 'Pencatatan stok masuk, keluar, dan opname.'],
+                    ['name' => 'Peringatan Stok Minimum', 'description' => 'Notifikasi saat stok di bawah batas.'],
+                ], 'spec' => 'Sistem inventaris gudang dengan pencatatan stok real-time dan laporan opname bulanan.'],
+                ['title' => 'Aplikasi Kasir & Stok Koperasi Sejahtera Bersama', 'client' => 'Koperasi Sejahtera Bersama — Indah Permata', 'modules' => [
+                    ['name' => 'Kasir', 'description' => 'Transaksi penjualan dan cetak struk.'],
+                    ['name' => 'Simpan Pinjam', 'description' => 'Pencatatan simpanan dan pinjaman anggota.'],
+                    ['name' => 'Laporan Anggota', 'description' => 'Laporan transaksi dan SHU per anggota.'],
+                ], 'spec' => 'Aplikasi kasir dan stok untuk koperasi, termasuk modul simpan pinjam anggota.'],
+                ['title' => 'Portal Pendaftaran Pelatihan PT Pilar Teknologi', 'client' => 'PT Pilar Teknologi Indonesia — Dimas Kurniawan', 'modules' => [
+                    ['name' => 'Katalog Pelatihan', 'description' => 'Daftar pelatihan, jadwal, dan kuota peserta.'],
+                    ['name' => 'Pendaftaran & Pembayaran', 'description' => 'Pendaftaran peserta dan konfirmasi pembayaran.'],
+                    ['name' => 'Sertifikat', 'description' => 'Penerbitan sertifikat digital setelah pelatihan.'],
+                ], 'spec' => 'Portal pendaftaran pelatihan daring dengan pembayaran dan sertifikat digital.'],
+                ['title' => 'Sistem Penjadwalan Teknisi PT Bahari Logistik Timur', 'client' => 'PT Bahari Logistik Timur — Arman Saputra', 'modules' => [
+                    ['name' => 'Jadwal Teknisi', 'description' => 'Penjadwalan kunjungan teknisi ke lokasi klien.'],
+                    ['name' => 'Pelacakan Kunjungan', 'description' => 'Check-in lokasi dan laporan hasil kunjungan.'],
+                ], 'spec' => 'Sistem penjadwalan teknisi lapangan dengan pelacakan kunjungan dan laporan hasil.'],
+            ];
+            $designIds = [];
+            foreach ($designRows as $i => $row) {
+                $designIds[$i + 1] = $this->upsert('system_designs', [
+                    'title' => $row['title'],
+                ], [
+                    'client_info' => $row['client'],
+                    'modules' => json_encode($row['modules']),
+                    'specifications' => $row['spec'],
+                    'created_by' => $adminId,
+                ]);
+            }
+            $designAssignments = [
+                1 => [$staffUserId],
+                2 => [$staffUserId],
+                3 => [$staffUserId, $opsUserId],
+                4 => [$opsUserId],
+                5 => [$opsUserId],
+            ];
+            foreach ($designAssignments as $number => $ids) {
+                $ids[] = $adminId;
+                foreach (array_unique(array_filter($ids)) as $userId) {
+                    DB::table('system_design_user')->insertOrIgnore([
+                        'system_design_id' => $designIds[$number],
+                        'user_id' => $userId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+            $seedDesignFile = function (int $designId, string $kind, array $values) use ($now): void {
+                $identity = ['system_design_id' => $designId, 'kind' => $kind];
+                if (! empty($values['original_name'])) {
+                    $identity['original_name'] = $values['original_name'];
+                } elseif (! empty($values['external_url'])) {
+                    $identity['external_url'] = $values['external_url'];
+                }
+                $exists = DB::table('system_design_files')->where($identity)->exists();
+                if (! $exists) {
+                    DB::table('system_design_files')->insert($identity + $values + [
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            };
+            // Contoh aset Perancangan 1: tautan Figma, satu file PDF contoh,
+            // dan backup berupa tautan repositori Git berversi.
+            $seedDesignFile($designIds[1], 'design', [
+                'file_path' => null,
+                'original_name' => null,
+                'mime' => null,
+                'size' => null,
+                'external_url' => 'https://www.figma.com/design/demo-layanan-pelanggan',
+                'version' => null,
+                'release_notes' => null,
+                'uploaded_by' => $staffUserId,
+            ]);
+            $demoPdfPath = 'system-designs/' . $designIds[1] . '/contoh-desain-layanan-pelanggan.pdf';
+            if (! Storage::disk('local')->exists($demoPdfPath)) {
+                Storage::disk('local')->put($demoPdfPath, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 24 Tf 100 700 Td (Contoh Desain) Tj ET\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+            }
+            $seedDesignFile($designIds[1], 'design', [
+                'file_path' => $demoPdfPath,
+                'original_name' => 'contoh-desain-layanan-pelanggan.pdf',
+                'mime' => 'application/pdf',
+                'size' => Storage::disk('local')->size($demoPdfPath),
+                'external_url' => null,
+                'version' => null,
+                'release_notes' => null,
+                'uploaded_by' => $staffUserId,
+            ]);
+            $seedDesignFile($designIds[1], 'backup', [
+                'file_path' => null,
+                'original_name' => null,
+                'mime' => null,
+                'size' => null,
+                'external_url' => 'https://github.com/demo/layanan-pelanggan',
+                'version' => 'v1.0.0',
+                'release_notes' => 'Rilis awal — modul tiket layanan dan basis pengetahuan selesai.',
+                'uploaded_by' => $opsUserId,
+            ]);
+            // Contoh aset Perancangan 3: tautan Figma dan satu arsip zip contoh.
+            $seedDesignFile($designIds[3], 'design', [
+                'file_path' => null,
+                'original_name' => null,
+                'mime' => null,
+                'size' => null,
+                'external_url' => 'https://www.figma.com/design/demo-kasir-koperasi',
+                'version' => null,
+                'release_notes' => null,
+                'uploaded_by' => $opsUserId,
+            ]);
+            $demoZipPath = 'system-designs/' . $designIds[3] . '/contoh-source-code-kasir.zip';
+            if (! Storage::disk('local')->exists($demoZipPath)) {
+                $tmpZip = tempnam(sys_get_temp_dir(), 'demo-zip');
+                $zip = new \ZipArchive();
+                $zip->open($tmpZip, \ZipArchive::OVERWRITE);
+                $zip->addFromString('README.txt', "Contoh arsip source code (data demonstrasi).\n");
+                $zip->close();
+                Storage::disk('local')->put($demoZipPath, file_get_contents($tmpZip));
+                @unlink($tmpZip);
+            }
+            $seedDesignFile($designIds[3], 'backup', [
+                'file_path' => $demoZipPath,
+                'original_name' => 'contoh-source-code-kasir.zip',
+                'mime' => 'application/zip',
+                'size' => Storage::disk('local')->size($demoZipPath),
+                'external_url' => null,
+                'version' => 'v0.9.0',
+                'release_notes' => 'Paket demo — modul kasir dan simpan pinjam.',
+                'uploaded_by' => $staffUserId,
+            ]);
 
             $this->command?->info('Data dummy SIM-LJI berhasil dibuat/diperbarui tanpa menghapus data lain.');
         });

@@ -53,10 +53,26 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('menu.access:final_report')
         ->name('reports.final');
 
-    // Tim 4 — dokumentasi hidup rancangan sistem.
-    Route::get('/rancangan-sistem', [SystemDesignController::class, 'index'])
-        ->middleware('menu.access:system_design')
-        ->name('system-design.index');
+    // Tim 4 + PRD Modul Perancang Sistem — proyek perancangan pesanan
+    // klien (hak akses per proyek, desain UI/UX, arsip source code)
+    // beserta dokumentasi hidup rancangan sistem di sub-halaman.
+    Route::middleware('menu.access:system_design')->prefix('rancangan-sistem')->name('system-design.')->group(function (): void {
+        Route::get('/', [SystemDesignController::class, 'index'])->name('index');
+        Route::get('/dokumentasi', [SystemDesignController::class, 'docs'])->name('docs');
+        Route::get('/buat', [SystemDesignController::class, 'create'])->name('create');
+        Route::post('/', [SystemDesignController::class, 'store'])->name('store');
+        Route::get('/{design}', [SystemDesignController::class, 'show'])->whereNumber('design')->name('show');
+        Route::get('/{design}/ubah', [SystemDesignController::class, 'edit'])->whereNumber('design')->name('edit');
+        Route::put('/{design}', [SystemDesignController::class, 'update'])->whereNumber('design')->name('update');
+        Route::delete('/{design}', [SystemDesignController::class, 'destroy'])->whereNumber('design')->name('destroy');
+        Route::get('/{design}/akses', [SystemDesignController::class, 'editAccess'])->whereNumber('design')->name('access.edit');
+        Route::put('/{design}/akses', [SystemDesignController::class, 'updateAccess'])->whereNumber('design')->name('access.update');
+        Route::post('/{design}/desain', [SystemDesignController::class, 'storeDesign'])->whereNumber('design')->name('design.store');
+        Route::post('/{design}/backup', [SystemDesignController::class, 'storeBackup'])->whereNumber('design')->name('backup.store');
+        Route::get('/file/{file}/unduh', [SystemDesignController::class, 'download'])->whereNumber('file')->name('file.download');
+        Route::get('/file/{file}/pratinjau', [SystemDesignController::class, 'preview'])->whereNumber('file')->name('file.preview');
+        Route::delete('/file/{file}', [SystemDesignController::class, 'destroyFile'])->whereNumber('file')->name('file.destroy');
+    });
 
     // Tim 4 — Manajemen Otorisasi per akun. Hanya Super Admin.
     Route::middleware(['role:super_admin', 'menu.access:authorization'])

@@ -104,7 +104,10 @@ return [
             'route' => 'system-design.index',
             'active' => 'system-design.*',
             'icon' => '⌘',
-            'roles' => ['super_admin'],
+            // PRD Modul Perancang Sistem: analis, UI/UX, dan programmer
+            // ikut memakai menu ini; isolasi per proyek diatur di dalam
+            // modul (tabel system_design_user), bukan di sini.
+            'roles' => ['super_admin', 'director', 'hr', 'finance', 'operations', 'staff'],
         ],
         'authorization' => [
             'label' => 'Manajemen Otorisasi',
