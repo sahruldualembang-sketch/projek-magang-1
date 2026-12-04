@@ -82,14 +82,9 @@ return [
             'icon' => '◎',
             'roles' => ['super_admin', 'director', 'finance'],
         ],
-        'profit-loss' => [
-            'label' => 'Laporan Laba/Rugi',
-            'group' => 'laporan',
-            'route' => 'profit-loss',
-            'active' => 'profit-loss',
-            'icon' => '◫',
-            'roles' => ['super_admin', 'director', 'finance'],
-        ],
+        // Menu 'profit-loss' sudah dihapus: halaman mandiri /laporan-laba-rugi
+        // kini dialihkan ke tab Laba/Rugi di Pusat Laporan Terpadu.
+        // Pemegang hak lama tetap dilayani lewat padanan di MenuAccess.
         // Daftar piutang klien beserta aging dan tindak lanjut.
         'piutang' => [
             'label' => 'Piutang',

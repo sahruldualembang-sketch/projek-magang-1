@@ -74,7 +74,9 @@ class AuthorizationController extends Controller
     public function edit(User $user)
     {
         $catalog = MenuAccess::catalog();
-        $selected = MenuAccess::permissions($user);
+        // effectiveKeys(): izin lama yang sudah digabung ke menu pengganti ikut
+        // ditampilkan tercentang agar menyimpan halaman ini tidak mencabut akses.
+        $selected = MenuAccess::effectiveKeys($user);
         $selectedLookup = array_fill_keys($selected, true);
         $summary = MenuAccess::summary($user);
         $defaultKeys = MenuAccess::defaultKeysForRole($user->role);

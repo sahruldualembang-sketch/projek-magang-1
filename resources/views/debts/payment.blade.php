@@ -8,9 +8,8 @@
             <h1>Catat Pembayaran {{ $info['label'] }}</h1>
             <p>Setiap cicilan atau pelunasan dicatat sebagai transaksi terpisah dan mengubah sisa kewajiban secara otomatis.</p>
         </div>
-        @php($fromUtang = request('from') === 'utang' || old('from') === 'utang')
-        @php($backUrl = $fromUtang ? route('debts.index') : route('modules.index', $module))
-        <a class="btn secondary" href="{{ $backUrl }}">← Kembali</a>
+        {{-- Halaman daftar utang lama sudah tidak ada; kembali selalu ke Pusat Utang. --}}
+        <a class="btn secondary" href="{{ route('debts.index', ['jenis' => $module]) }}">← Kembali</a>
     </div>
 
     <section class="panel form-panel">
@@ -31,7 +30,6 @@
 
         <form method="POST" action="{{ route('debts.payment.store', [$module, $row->id]) }}" enctype="multipart/form-data" class="form-grid">
             @csrf
-            @if($fromUtang) <input type="hidden" name="from" value="utang"> @endif
             <div class="field">
                 <label for="amount">Nominal Pembayaran</label>
                 <input id="amount" name="amount" type="number" min="0.01" max="{{ $row->remaining_amount }}" step="0.01" value="{{ old('amount') }}" required>
@@ -61,7 +59,7 @@
                 <input id="attachment" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png">
             </div>
             <div class="form-actions wide">
-                <a class="btn secondary" href="{{ $backUrl }}">Batal</a>
+                <a class="btn secondary" href="{{ route('debts.index', ['jenis' => $module]) }}">Batal</a>
                 <button class="btn primary" type="submit">Simpan Pembayaran</button>
             </div>
         </form>

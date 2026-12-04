@@ -37,7 +37,12 @@ class ModuleAccessTest extends TestCase
    ->assertOk()
    ->assertSee('Laporan stok Rina');
 
+  // Payroll hanya punya satu daftar: /penggajian. Pencarian nama karyawan
+  // tetap bekerja karena parameter lama diteruskan sebagai q.
   $this->get('/modul/payrolls?q='.urlencode('Rina Puspita'))
+   ->assertRedirect(route('tim1.payroll.index', ['q' => 'Rina Puspita']));
+
+  $this->get(route('tim1.payroll.index', ['q' => 'Rina Puspita']))
    ->assertOk()
    ->assertSee('2026-11');
 
@@ -46,10 +51,7 @@ class ModuleAccessTest extends TestCase
    'periode_dari'=>'2026-01',
    'periode_sampai'=>'2026-06',
   ]))
-   ->assertOk()
-   ->assertSee('2026-01')
-   ->assertSee('2026-06')
-   ->assertDontSee('2026-07');
+   ->assertRedirect(route('tim1.payroll.index', ['q' => 'Rina Puspita']));
 
   $this->get('/modul/attendances?tanggal_mulai=2026-11-10&tanggal_akhir=2026-11-01')
    ->assertRedirect(route('modules.index', 'attendances'))
@@ -165,8 +167,13 @@ class ModuleAccessTest extends TestCase
    ['employee_id'=>$draftEmployee,'payroll_period'=>'2026-01','basic_salary'=>900000,'allowance'=>0,'deduction'=>0,'net_salary'=>900000,'status'=>'Draft','created_at'=>now(),'updated_at'=>now()],
   ]);
 
+  // /laporan-laba-rugi kini dialihkan ke tab Laba/Rugi di Laporan Terpadu.
   $this->actingAs($user)
    ->get('/laporan-laba-rugi?start=2026-01-15&end=2026-02-14')
+   ->assertRedirect(route('reports.index', ['type' => 'laba-rugi', 'start' => '2026-01-15', 'end' => '2026-02-14']));
+
+  $this->actingAs($user)
+   ->get(route('reports.index', ['type' => 'laba-rugi', 'start' => '2026-01-15', 'end' => '2026-02-14']))
    ->assertOk()
    ->assertSee('Rp 1.500.000')
    ->assertSee('Rp 150.000')
@@ -243,7 +250,7 @@ class ModuleAccessTest extends TestCase
   }
 
   $this->actingAs($user)
-   ->get('/laporan-laba-rugi?start=2026-01-01&end=2026-11-30')
+   ->get(route('reports.index', ['type' => 'laba-rugi', 'start' => '2026-01-01', 'end' => '2026-11-30']))
    ->assertOk()
    ->assertSee('income_page=2')
    ->assertSee('expense_page=2')
@@ -251,7 +258,7 @@ class ModuleAccessTest extends TestCase
    ->assertSee('2026-01-01')
    ->assertSee('2026-11-30');
 
-  $this->get('/laporan-laba-rugi?start=2026-01-01&end=2026-11-30&print=1')
+  $this->get(route('reports.index', ['type' => 'laba-rugi', 'start' => '2026-01-01', 'end' => '2026-11-30', 'print' => 1]))
    ->assertOk()
    ->assertSee('ORD-REPORT-PAGE-1')
    ->assertSee('EXP-REPORT-PAGE-1')
@@ -326,8 +333,21 @@ class ModuleAccessTest extends TestCase
   $user=User::create(['name'=>'Admin','email'=>'module-smoke-admin@example.test','password'=>'LongPassphrase!2026','role'=>'super_admin','is_active'=>true]);
   $this->actingAs($user);
 
+  // Modul yang sudah digabung ke halaman lain tidak lagi punya daftar/form
+  // sendiri. URL lama tetap hidup sebagai pengalihan, bukan 404.
+  $mergedIndex = [
+   'payrolls' => route('tim1.payroll.index'),
+   'money_debts' => route('debts.index', ['jenis' => 'money_debts']),
+   'goods_debts' => route('debts.index', ['jenis' => 'goods_debts']),
+  ];
+
   foreach (array_keys(config('simlji')) as $module) {
    if ($module === 'profit-loss') {
+    continue;
+   }
+
+   if (isset($mergedIndex[$module])) {
+    $this->get(route('modules.index', $module))->assertRedirect($mergedIndex[$module]);
     continue;
    }
 
@@ -335,7 +355,12 @@ class ModuleAccessTest extends TestCase
    $this->get(route('modules.create', $module))->assertOk();
   }
 
-  $this->get(route('profit-loss'))->assertOk();
+  // Halaman mandiri sudah digabung: /laporan-laba-rugi mengalihkan ke tab.
+  $this->get(route('profit-loss'))->assertRedirect(route('reports.index', [
+   'type' => 'laba-rugi',
+   'start' => now()->startOfMonth()->toDateString(),
+   'end' => now()->endOfMonth()->toDateString(),
+  ]));
  }
  public function test_order_total_is_calculated_on_the_server(): void { $user=User::create(['name'=>'Admin','email'=>'sales@example.test','password'=>'LongPassphrase!2026','role'=>'super_admin','is_active'=>true]); $client=DB::table('clients')->insertGetId(['client_code'=>'CL-001','company_name'=>'Klien Uji','status'=>'Aktif','created_at'=>now(),'updated_at'=>now()]); $this->actingAs($user)->post('/modul/orders',['order_number'=>'ORD-001','client_id'=>$client,'order_date'=>now()->toDateString(),'description'=>'Paket layanan uji','quantity'=>3,'unit_price'=>125000,'status'=>'Menunggu'])->assertRedirect('/modul/orders'); $this->assertDatabaseHas('orders',['order_number'=>'ORD-001','total_amount'=>'375000.00']); }
 

@@ -124,7 +124,7 @@
 
     <div class="notice">
         <strong>Catatan keamanan</strong>
-        <p>Hak menu tidak menggantikan aturan peran bisnis. Contoh: akun dapat diberi akses melihat menu Data Gaji, tetapi hanya checker payroll yang dapat menyetujui atau menandai pembayaran. Setiap perubahan disimpan pada <code>audit_logs</code> (modul <code>authorization</code>) berisi daftar izin sebelum, sesudah, serta izin yang ditambah/dihapus.</p>
+        <p>Hak menu tidak menggantikan aturan peran bisnis. Contoh: akun dapat diberi akses melihat menu Penggajian, tetapi hanya Direktur yang dapat menyetujui dan hanya Finance yang dapat menandai pembayaran. Setiap perubahan disimpan pada <code>audit_logs</code> (modul <code>authorization</code>) berisi daftar izin sebelum, sesudah, serta izin yang ditambah/dihapus.</p>
     </div>
 
     <script>

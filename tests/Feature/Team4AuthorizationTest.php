@@ -241,4 +241,83 @@ class Team4AuthorizationTest extends TestCase
 
         $this->actingAs($director)->get(route('reports.index'))->assertForbidden();
     }
+
+    /**
+     * Regresi konsolidasi menu: menghapus duplikat tidak boleh mencabut akses
+     * akun yang masih memegang izin lama (payrolls / profit-loss).
+     */
+    public function test_saving_authorization_keeps_legacy_permissions_while_successor_is_granted(): void
+    {
+        $admin = $this->user('super_admin');
+        $hr = $this->user('hr');
+
+        // Simulasikan akun lama: hanya punya izin menu/aksi versi lama.
+        DB::table('user_permissions')->where('user_id', $hr->id)->delete();
+        foreach (['menu:payrolls', 'action:payrolls.create', 'menu:profit-loss'] as $legacy) {
+            DB::table('user_permissions')->insert([
+                'user_id' => $hr->id, 'permission' => $legacy,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        MenuAccess::forget($hr);
+
+        // Hak lama tetap berlaku walau menunya sudah tidak ada di katalog.
+        $this->assertTrue(MenuAccess::allowsMenu($hr->fresh(), 'tim1_payroll'));
+        $this->assertTrue(MenuAccess::allowsAction($hr->fresh(), 'tim1_payroll', 'create'));
+        $this->assertTrue(MenuAccess::allowsMenu($hr->fresh(), 'reports'));
+
+        // Admin menyimpan otorisasi dengan izin pengganti dicentang.
+        $this->actingAs($admin)->put(route('authorization.update', $hr), [
+            'permissions' => ['menu:tim1_payroll', 'action:tim1_payroll.create', 'menu:reports'],
+        ])->assertRedirect();
+
+        $after = DB::table('user_permissions')->where('user_id', $hr->id)->pluck('permission')->all();
+        $this->assertContains('menu:payrolls', $after, 'Izin lama hilang saat menyimpan otorisasi.');
+        $this->assertContains('action:payrolls.create', $after);
+        $this->assertContains('menu:profit-loss', $after);
+
+        // Bila penggantinya dicabut, izin lama juga harus ikut tercabut.
+        $this->actingAs($admin)->put(route('authorization.update', $hr->fresh()), [
+            'permissions' => ['menu:reports'],
+        ])->assertRedirect();
+
+        $after = DB::table('user_permissions')->where('user_id', $hr->id)->pluck('permission')->all();
+        $this->assertNotContains('menu:payrolls', $after);
+        $this->assertNotContains('action:payrolls.create', $after);
+        $this->assertFalse(MenuAccess::allowsMenu($hr->fresh(), 'tim1_payroll'));
+    }
+
+    /**
+     * Halaman otorisasi harus menampilkan centang pada menu pengganti bila akun
+     * masih memegang izin lama. Kalau tidak, admin yang menekan Simpan tanpa
+     * mengubah apa pun akan mencabut akses akun tersebut.
+     */
+    public function test_authorization_form_shows_successor_checked_for_legacy_only_account(): void
+    {
+        $admin = $this->user('super_admin');
+        $hr = $this->user('hr');
+
+        DB::table('user_permissions')->where('user_id', $hr->id)->delete();
+        foreach (['menu:payrolls', 'menu:profit-loss'] as $legacy) {
+            DB::table('user_permissions')->insert([
+                'user_id' => $hr->id, 'permission' => $legacy,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        MenuAccess::forget($hr);
+
+        $this->assertContains('menu:tim1_payroll', MenuAccess::effectiveKeys($hr->fresh()));
+        $this->assertContains('menu:reports', MenuAccess::effectiveKeys($hr->fresh()));
+
+        // Simpan tanpa perubahan apa pun: akses tetap utuh.
+        $keys = MenuAccess::effectiveKeys($hr->fresh());
+        $this->actingAs($admin)->put(route('authorization.update', $hr), [
+            'permissions' => $keys,
+        ])->assertRedirect();
+
+        $after = DB::table('user_permissions')->where('user_id', $hr->id)->pluck('permission')->all();
+        $this->assertTrue(MenuAccess::allowsMenu($hr->fresh(), 'tim1_payroll'));
+        $this->assertTrue(MenuAccess::allowsMenu($hr->fresh(), 'reports'));
+        $this->assertContains('menu:payrolls', $after);
+    }
 }

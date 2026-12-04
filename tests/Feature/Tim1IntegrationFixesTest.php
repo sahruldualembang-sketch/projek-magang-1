@@ -182,7 +182,7 @@ class Tim1IntegrationFixesTest extends TestCase
             'transaction_date' => '2026-12-01',
             'status' => 'Belum Dibayar',
             'purpose' => 'Modal kerja terpadu',
-        ])->assertRedirect(route('debts.index'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'money_debts']));
 
         // Buat Utang Barang melalui form terpadu.
         $this->actingAs($finance)->post(route('debts.store'), [
@@ -194,7 +194,7 @@ class Tim1IntegrationFixesTest extends TestCase
             'received_date' => '2026-12-02',
             'receipt_status' => 'Diterima',
             'payment_status' => 'Belum Dibayar',
-        ])->assertRedirect(route('debts.index'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'goods_debts']));
 
         $moneyDebt = DB::table('money_debts')->where('creditor', 'Bank Terpadu')->first();
         $goodsDebt = DB::table('goods_debts')->where('supplier', 'Supplier Terpadu')->first();
@@ -225,7 +225,7 @@ class Tim1IntegrationFixesTest extends TestCase
             'amount' => 400000,
             'payment_date' => '2026-12-02',
             'method' => 'Transfer',
-        ])->assertRedirect(route('debts.index'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'money_debts']));
 
         $this->assertDatabaseHas('money_debts', [
             'id' => $moneyDebt->id,
@@ -277,8 +277,10 @@ class Tim1IntegrationFixesTest extends TestCase
         $this->assertNotNull($payrollId);
 
         // Sebelum disetujui Direktur, Finance tidak bisa membayar dari rute mana pun.
+        // Rute lama modules.pay kini menjadi adaptor ke alur Tim 1, sehingga
+        // otorisasi statusnya sama (403 dari PayrollPolicy), bukan logika kedua.
         $this->actingAs($finance)->post(route('tim1.payroll.pay', $payrollId))->assertForbidden();
-        $this->actingAs($finance)->post(route('modules.pay', ['payrolls', $payrollId]))->assertStatus(409);
+        $this->actingAs($finance)->post(route('modules.pay', ['payrolls', $payrollId]))->assertForbidden();
 
         // Ajukan ke Direktur.
         $this->actingAs($hr)->post(route('tim1.payroll.submit', $payrollId))->assertRedirect();

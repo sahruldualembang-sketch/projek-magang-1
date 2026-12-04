@@ -136,8 +136,8 @@
         @endif
 
         @if(auth()->user()->hasRole(['super_admin', 'director', 'finance']))
-            @php($profitLossUrl = \App\Support\MenuAccess::allowsMenu(auth()->user(), 'reports') ? route('reports.index', ['type' => 'laba-rugi']) : route('profit-loss'))
-            <a class="notice notice-link" href="{{ $profitLossUrl }}">
+            {{-- Laba/Rugi hanya punya satu tempat: tab di Pusat Laporan Terpadu. --}}
+            <a class="notice notice-link" href="{{ route('reports.index', ['type' => 'laba-rugi']) }}">
                 <strong>Catatan laporan keuangan <span class="notice-link-arrow">→</span></strong>
                 <p>Laporan laba/rugi saat ini merupakan ringkasan manajerial berdasarkan pesanan berstatus Selesai serta pengeluaran dan penggajian yang disetujui atau dibayar. Angka ini belum menggantikan laporan akuntansi formal berbasis jurnal berpasangan.</p>
                 <small class="notice-link-hint">Klik untuk membuka Laporan Laba/Rugi</small>

@@ -26,6 +26,46 @@ class MenuAccess
         'contracts', 'legal_documents', 'invoices', 'expenses', 'money_debts', 'goods_debts',
     ];
 
+    /**
+     * Menu lama yang sudah digabung ke menu lain.
+     *
+     * Setelah duplikasi dihapus, hak menu lama tetap diterima sebagai padanan
+     * agar akun yang sudah ada tidak kehilangan akses. Katalog tetap hanya
+     * memuat menu pengganti, sehingga tidak ada dua centang untuk satu fungsi.
+     *
+     * - payrolls     -> tim1_payroll  (Data Gaji lama vs Penggajian Tim 1)
+     * - profit-loss  -> reports       (halaman mandiri vs tab Laporan Terpadu)
+     * - money_debts  -> utang         (Utang Uang lama vs Pusat Utang Terpadu)
+     * - goods_debts  -> utang         (Utang Barang lama vs Pusat Utang Terpadu)
+     */
+    private const MENU_ALIASES = [
+        'tim1_payroll' => ['payrolls'],
+        'payrolls' => ['tim1_payroll'],
+        'reports' => ['profit-loss'],
+        'profit-loss' => ['reports'],
+        'utang' => ['money_debts', 'goods_debts'],
+    ];
+
+    /**
+     * Padanan izin lama -> izin resmi pengganti.
+     *
+     * Dipakai saat menyimpan otorisasi: izin lama yang masih dipegang akun
+     * dipertahankan selama izin penggantinya juga diberikan, dan ikut dicabut
+     * bila admin mencabut izin penggantinya. Dengan begitu tidak ada akun yang
+     * kehilangan akses secara senyap hanya karena menunya dirapikan.
+     */
+    private const LEGACY_PERMISSION_MAP = [
+        'menu:payrolls' => 'menu:tim1_payroll',
+        'action:payrolls.create' => 'action:tim1_payroll.create',
+        'action:payrolls.update' => 'action:tim1_payroll.update',
+        'action:payrolls.submit' => 'action:tim1_payroll.submit',
+        'action:payrolls.approve' => 'action:tim1_payroll.approve',
+        'action:payrolls.reject' => 'action:tim1_payroll.reject',
+        'action:payrolls.return' => 'action:tim1_payroll.return',
+        'action:payrolls.pay' => 'action:tim1_payroll.pay',
+        'menu:profit-loss' => 'menu:reports',
+    ];
+
     private static ?array $catalogCache = null;
 
     public static function isSuper(?User $user): bool
@@ -44,12 +84,22 @@ class MenuAccess
 
         $items = [];
 
+        // Modul yang sudah digantikan menu lain tidak lagi muncul di katalog
+        // otorisasi, supaya tidak ada dua centang hak untuk satu fungsi.
+        // - payrolls    : digantikan menu sistem tim1_payroll
+        // - profit-loss : digantikan menu sistem reports
+        //
+        // money_debts & goods_debts SENGAJA tetap ada: keduanya bukan menu
+        // terpisah, melainkan komponen Pusat Utang (/utang) yang memakai izin
+        // tindakan granular sendiri (mis. action:money_debts.pay).
+        $mergedModules = ['payrolls', 'profit-loss'];
+
         foreach (config('simlji', []) as $key => $definition) {
             $key = (string) $key;
             if (! is_array($definition) || empty($definition['title']) || empty($definition['table'])) {
                 continue;
             }
-            if ($key === 'profit-loss') {
+            if (in_array($key, $mergedModules, true)) {
                 continue;
             }
 
@@ -273,7 +323,19 @@ class MenuAccess
             return true;
         }
 
-        return in_array(self::PERMISSION_MENU_PREFIX . $menuKey, self::permissions($user), true);
+        $permissions = self::permissions($user);
+        if (in_array(self::PERMISSION_MENU_PREFIX . $menuKey, $permissions, true)) {
+            return true;
+        }
+
+        // Hormati hak menu lama yang sudah digabung ke menu ini.
+        foreach (self::MENU_ALIASES[$menuKey] ?? [] as $alias) {
+            if (in_array(self::PERMISSION_MENU_PREFIX . $alias, $permissions, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function allowsAction(User $user, string $menuKey, string $action): bool
@@ -293,16 +355,49 @@ class MenuAccess
             return false;
         }
 
-        return in_array(
-            self::PERMISSION_ACTION_PREFIX . $menuKey . '.' . $action,
-            self::permissions($user),
-            true
-        );
+        $actionPermission = self::PERMISSION_ACTION_PREFIX . $menuKey . '.' . $action;
+        $permissions = self::permissions($user);
+
+        if (in_array($actionPermission, $permissions, true)) {
+            return true;
+        }
+
+        // Hormati izin tindakan lama yang sudah digabung ke menu ini
+        // (mis. action:payrolls.create untuk action:tim1_payroll.create).
+        foreach (self::LEGACY_PERMISSION_MAP as $legacy => $canonical) {
+            if ($canonical === $actionPermission && in_array($legacy, $permissions, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function hasMenuPermission(User $user, string $permission): bool
     {
         return in_array($permission, self::permissions($user), true);
+    }
+
+    /**
+     * Daftar izin yang harus tampil tercentang pada halaman otorisasi.
+     *
+     * Akun lama bisa hanya memegang izin versi lama (mis. menu:payrolls).
+     * Izin penggantinya (menu:tim1_payroll) ditambahkan di sini agar kotak
+     * centangnya tidak tampil kosong. Tanpa ini, admin yang membuka halaman
+     * lalu menekan Simpan akan mencabut akses akun tanpa sadar.
+     */
+    public static function effectiveKeys(User $user): array
+    {
+        $keys = self::permissions($user);
+        $lookup = array_fill_keys($keys, true);
+
+        foreach (self::LEGACY_PERMISSION_MAP as $legacy => $canonical) {
+            if (isset($lookup[$legacy])) {
+                $lookup[$canonical] = true;
+            }
+        }
+
+        return array_keys($lookup);
     }
 
     /**
@@ -317,6 +412,19 @@ class MenuAccess
             array_values(array_unique(array_filter($keys, 'is_string'))),
             $allowed
         ));
+
+        // Izin lama yang sudah digabung ke menu lain: pertahankan bila izin
+        // penggantinya masih diberikan, cabut bila admin mencabut penggantinya.
+        // Ini mencegah pencabutan akses senyap saat katalog dirapikan.
+        $afterLookup = array_fill_keys($after, true);
+        foreach ($before as $legacy) {
+            $canonical = self::LEGACY_PERMISSION_MAP[$legacy] ?? null;
+            if ($canonical !== null && isset($afterLookup[$canonical])) {
+                $after[] = $legacy;
+            }
+        }
+
+        $after = array_values(array_unique($after));
         sort($after);
 
         DB::transaction(function () use ($user, $after, $actorId): void {

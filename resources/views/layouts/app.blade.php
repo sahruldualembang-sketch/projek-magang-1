@@ -56,7 +56,7 @@
         ['label' => 'ANALISIS & LAPORAN', 'items' => array_values(array_filter([
             $canMenu('reports')
                 ? ['label' => 'Laporan Terpadu', 'icon' => '◫', 'active' => request()->routeIs('reports.index') || request()->routeIs('profit-loss'), 'url' => route('reports.index')]
-                : ($canMenu('profit-loss') ? ['label' => 'Laporan Laba/Rugi', 'icon' => '◫', 'active' => request()->routeIs('profit-loss'), 'url' => route('profit-loss')] : null),
+                : null,
             $canMenu('final_report') ? ['label' => 'Laporan Akhir', 'icon' => '◎', 'active' => request()->routeIs('reports.final'), 'url' => route('reports.final')] : null,
         ]))],
     ];

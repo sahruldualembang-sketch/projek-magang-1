@@ -31,16 +31,31 @@ class ReportController extends Controller
         'pengeluaran' => 'Laporan Pengeluaran',
         'utang' => 'Laporan Utang',
         'penggajian' => 'Laporan Penggajian',
-        'karyawan' => 'Laporan Karyawan & Aktivitas',
         'mitra' => 'Laporan Mitra Kerja Sama',
+    ];
+
+    /**
+     * Jenis laporan lama yang sudah dipindahkan ke halaman khusus.
+     * URL lama tetap diterima lalu dialihkan agar tautan/bookmark tidak rusak.
+     * "karyawan" digantikan oleh /laporan-akhir yang memuat kolom lebih lengkap.
+     */
+    private const MOVED_TYPES = [
+        'karyawan' => 'reports.final',
     ];
 
     public function index(Request $request)
     {
         [$start, $end, $type] = $this->filters($request);
+
+        if (isset(self::MOVED_TYPES[$type])) {
+            return redirect()->route(self::MOVED_TYPES[$type], ['start' => $start, 'end' => $end]);
+        }
+
+        $isPrint = $request->boolean('print');
+
         $report = $this->build($type, $start, $end);
         $summary = $this->summary($start, $end);
-        $profitLoss = $type === 'laba-rugi' ? $this->profitLossService->build($start, $end, false) : null;
+        $profitLoss = $type === 'laba-rugi' ? $this->profitLossService->build($start, $end, $isPrint) : null;
         $types = self::TYPES;
 
         return view('reports.index', compact(
@@ -50,7 +65,8 @@ class ReportController extends Controller
             'types',
             'report',
             'summary',
-            'profitLoss'
+            'profitLoss',
+            'isPrint'
         ));
     }
 
@@ -65,6 +81,10 @@ class ReportController extends Controller
         [$start, $end, $type] = $this->filters($request);
         if ($type === 'ringkasan') {
             $type = 'penjualan';
+        }
+        // Jenis yang sudah dipindah ke halaman khusus tidak punya ekspor di sini.
+        if (isset(self::MOVED_TYPES[$type])) {
+            return redirect()->route(self::MOVED_TYPES[$type], ['start' => $start, 'end' => $end]);
         }
         $report = $this->build($type, $start, $end);
         $exporter = new ReportExportService();
@@ -107,7 +127,7 @@ class ReportController extends Controller
         $validated = $request->validate([
             'start' => ['nullable', 'date_format:Y-m-d'],
             'end' => ['nullable', 'date_format:Y-m-d'],
-            'type' => ['nullable', Rule::in(array_keys(self::TYPES))],
+            'type' => ['nullable', Rule::in(array_merge(array_keys(self::TYPES), array_keys(self::MOVED_TYPES)))],
         ]);
 
         $start = $validated['start'] ?? now()->startOfMonth()->toDateString();
@@ -157,6 +177,15 @@ class ReportController extends Controller
             ->whereNotIn('payment_status', ['Lunas', 'Dibatalkan'])
             ->sum('remaining_amount');
 
+        // Laba/rugi manajerial: pendapatan dari pesanan Selesai (definisi
+        // ProfitLossReportService) dikurangi beban operasional dan payroll.
+        // totals() hanya menjumlahkan, tanpa memuat baris rincian.
+        $pl = $this->profitLossService->totals($start, $end);
+
+        $orderValue = (float) DB::table('orders')
+            ->whereBetween('order_date', [$start, $end])
+            ->sum('total_amount');
+
         return [
             'invoiced' => $invoiced,
             'received' => $received,
@@ -165,6 +194,9 @@ class ReportController extends Controller
             'payroll' => $payroll,
             'debts' => $moneyDebt + $goodsDebt,
             'orders' => (int) DB::table('orders')->whereBetween('order_date', [$start, $end])->count(),
+            'orderValue' => $orderValue,
+            'revenue' => $pl['revenue'],
+            'surplus' => $pl['surplus'],
             'period' => $periodStart . ' s.d. ' . $periodEnd,
         ];
     }
@@ -190,7 +222,6 @@ class ReportController extends Controller
             'pengeluaran' => $this->expenses($start, $end),
             'utang' => $this->debts($start, $end),
             'penggajian' => $this->payrolls($start, $end),
-            'karyawan' => $this->employees($start, $end),
             'mitra' => $this->partners(),
             default => $this->overview($start, $end),
         };
@@ -568,90 +599,6 @@ class ReportController extends Controller
         ];
     }
 
-    private function employees(string $start, string $end): array
-    {
-        // Agregat dihitung per tabel secara terpisah, bukan lewat satu JOIN
-        // bertingkat: menggabungkan absensi × aktivitas dalam satu JOIN akan
-        // melipatgandakan baris dan membuat angka Hadir/Izin/Alpha membengkak
-        // pada karyawan yang punya lebih dari satu aktivitas.
-        $employees = DB::table('employees')
-            ->select('id', 'name', 'department', 'position')
-            ->orderBy('name')
-            ->get();
-
-        $attendance = DB::table('attendances')
-            ->whereBetween('attendance_date', [$start, $end])
-            ->select(
-                'employee_id',
-                DB::raw("SUM(CASE WHEN status = 'Hadir' THEN 1 ELSE 0 END) as hadir"),
-                DB::raw("SUM(CASE WHEN status IN ('Izin', 'Sakit') THEN 1 ELSE 0 END) as izin_sakit"),
-                DB::raw("SUM(CASE WHEN status = 'Alpha' THEN 1 ELSE 0 END) as alpha"),
-            )
-            ->groupBy('employee_id')
-            ->get()
-            ->keyBy('employee_id');
-
-        $activities = DB::table('activities')
-            ->whereBetween('activity_date', [$start, $end])
-            ->select(
-                'employee_id',
-                DB::raw('COUNT(*) as aktivitas'),
-                DB::raw('COALESCE(ROUND(AVG(progress), 1), 0) as rata_progres'),
-            )
-            ->groupBy('employee_id')
-            ->get()
-            ->keyBy('employee_id');
-
-        $rows = $employees->map(function ($employee) use ($attendance, $activities): array {
-            $att = $attendance->get($employee->id);
-            $act = $activities->get($employee->id);
-
-            return [
-                'karyawan' => $employee->name,
-                'departemen' => $employee->department ?: '—',
-                'jabatan' => $employee->position ?: '—',
-                'hadir' => (int) ($att->hadir ?? 0),
-                'izin_sakit' => (int) ($att->izin_sakit ?? 0),
-                'alpha' => (int) ($att->alpha ?? 0),
-                'aktivitas' => (int) ($act->aktivitas ?? 0),
-                'rata_progres' => (float) ($act->rata_progres ?? 0) . '%',
-            ];
-        })->take(300)->values()->all();
-
-        $totalKaryawan = (int) DB::table('employees')->count();
-        $totalHadir = (int) DB::table('attendances')
-            ->where('status', 'Hadir')
-            ->whereBetween('attendance_date', [$start, $end])
-            ->count();
-        $totalAktivitas = (int) DB::table('activities')
-            ->whereBetween('activity_date', [$start, $end])
-            ->count();
-        $rataProgres = (float) DB::table('activities')
-            ->whereBetween('activity_date', [$start, $end])
-            ->avg('progress');
-
-        return [
-            'title' => 'Laporan Karyawan, Absensi & Aktivitas',
-            'note' => 'Angka kehadiran dihitung dari tanggal absensi pada periode. Foto dan koordinat kunjungan dapat dilihat pada menu Laporan Kunjungan.',
-            'columns' => [
-                ['key' => 'karyawan', 'label' => 'Karyawan'],
-                ['key' => 'departemen', 'label' => 'Departemen'],
-                ['key' => 'jabatan', 'label' => 'Jabatan'],
-                ['key' => 'hadir', 'label' => 'Hadir'],
-                ['key' => 'izin_sakit', 'label' => 'Izin/Sakit'],
-                ['key' => 'alpha', 'label' => 'Alpha'],
-                ['key' => 'aktivitas', 'label' => 'Aktivitas'],
-                ['key' => 'rata_progres', 'label' => 'Rata-rata Progres'],
-            ],
-            'rows' => $rows,
-            'totals' => [
-                $this->totalCard('Total Karyawan', (string) $totalKaryawan, 'Karyawan terdaftar.'),
-                $this->totalCard('Total Hari Hadir', (string) $totalHadir, 'Jumlah hari Hadir pada periode.'),
-                $this->totalCard('Total Aktivitas', (string) $totalAktivitas, 'Aktivitas tercatat pada periode.'),
-                $this->totalCard('Rata-rata Progres', number_format($rataProgres, 1, ',', '.') . '%', 'Rata-rata progres seluruh aktivitas.'),
-            ],
-        ];
-    }
 
     private function partners(): array
     {

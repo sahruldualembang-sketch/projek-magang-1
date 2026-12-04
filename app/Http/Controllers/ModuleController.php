@@ -248,6 +248,39 @@ private function definition(string $module, string $ability = 'read'): array
          return app(AttendanceController::class)->index($r);
      }
 
+     // Payroll lama sudah digabung ke /penggajian (Tim 1). Modul generik
+     // tidak lagi merender daftar payroll sendiri agar tidak ada dua UI.
+     // Parameter filter yang setara (kata kunci, periode, status) diteruskan
+     // supaya tautan lama tetap menampilkan data yang dimaksud.
+     if ($module === 'payrolls') {
+         $legacy = $r->query();
+         $query = array_filter([
+             'q' => $legacy['q'] ?? $legacy['nama'] ?? null,
+             'periode' => $legacy['periode'] ?? null,
+             'status' => $legacy['status'] ?? null,
+         ], fn ($value) => $value !== null && $value !== '');
+
+         return redirect()->route('tim1.payroll.index', $query);
+     }
+
+     // Utang Uang & Utang Barang bukan dua menu terpisah, melainkan dua jenis
+     // pada Pusat Utang (/utang). Daftar lama dialihkan ke sana; hak akses
+     // tetap diperiksa lebih dulu agar tidak membocorkan data ke peran lain.
+     if (in_array($module, ['money_debts', 'goods_debts'], true)) {
+         abort_unless(\App\Support\MenuAccess::allowsMenu(auth()->user(), $module), 403);
+
+         $legacy = $r->query();
+         $query = array_filter([
+             'jenis' => $module,
+             'q' => $legacy['q'] ?? null,
+             'status' => $legacy['status'] ?? null,
+             'tanggal_mulai' => $legacy['tanggal_mulai'] ?? null,
+             'tanggal_akhir' => $legacy['tanggal_akhir'] ?? null,
+         ], fn ($value) => $value !== null && $value !== '');
+
+         return redirect()->route('debts.index', $query);
+     }
+
      if (auth()->user()->role === 'staff' && $module === 'employees') {
          $d['fields'] = array_values(array_filter(
              $d['fields'],
@@ -421,6 +454,18 @@ private function definition(string $module, string $ability = 'read'): array
      $this->ensureMaker($d);
      $this->ensureAction($module, 'create');
 
+     // Form payroll lama tidak dipakai lagi; satu-satunya form adalah
+     // /penggajian/buat yang memakai komponen tunjangan/insentif/potongan.
+     if ($module === 'payrolls') {
+         return redirect()->route('tim1.payroll.create');
+     }
+
+     // Utang Uang/Barang dibuat dari satu form terpadu di /utang/buat agar
+     // nomor otomatis, validasi, dan pemilihan jenis hanya ada di satu tempat.
+     if (in_array($module, ['money_debts', 'goods_debts'], true)) {
+         return redirect()->route('debts.create', ['jenis' => $module]);
+     }
+
      if ($module === 'orders') {
          return $this->orderForm($d, null);
      }
@@ -437,11 +482,7 @@ private function definition(string $module, string $ability = 'read'): array
              $defaults[$this->numberField($module)] = $autoNumber;
          }
      }
-     $employeeSalaries = $module === 'payrolls'
-         ? DB::table('employees')->pluck('base_salary', 'id')
-         : collect();
-
-     return view('modules.form', compact('module', 'd', 'row', 'relations', 'defaults', 'employeeSalaries'));
+     return view('modules.form', compact('module', 'd', 'row', 'relations', 'defaults'));
  }
 
  public function store(Request $r, string $module)
@@ -450,6 +491,9 @@ private function definition(string $module, string $ability = 'read'): array
      abort_if(auth()->user()->role === 'staff', 403);
      $this->ensureMaker($d);
      $this->ensureAction($module, 'create');
+
+     // Tidak ada jalur tulis payroll kedua: pembuatan gaji lewat /penggajian.
+     abort_if($module === 'payrolls', 403, 'Pembuatan gaji dilakukan melalui menu Penggajian.');
 
      if ($module === 'orders') {
          return $this->storeOrder($r, $d);
@@ -537,8 +581,10 @@ if (! empty($d['track_actors'])) {
          $message .= ' Namun akun login gagal dibuat; hubungi Super Admin.';
      }
 
-     $redirectRoute = (in_array($module, ['money_debts', 'goods_debts'], true) && $r->input('from') === 'utang')
-         ? route('debts.index')
+     // Utang Uang/Barang kini hanya punya satu halaman daftar: Pusat Utang.
+     // Redirect langsung ke sana agar tidak ada lompatan ganda lewat modules.index.
+     $redirectRoute = in_array($module, ['money_debts', 'goods_debts'], true)
+         ? route('debts.index', ['jenis' => $module])
          : route('modules.index', $module);
      $redirect = redirect($redirectRoute)->with('success', $message);
 
@@ -560,6 +606,14 @@ if (! empty($d['track_actors'])) {
 
      $row = $this->scopedQuery($module, $d)->where('id', $id)->first();
      abort_unless($row, 404);
+
+     // Tautan lama ke form ubah gaji dialihkan ke halaman rincian Tim 1.
+     // Dialihkan sebelum pemeriksaan status agar tautan lama tetap sampai ke
+     // halaman yang benar, bukan berhenti pada 403.
+     if ($module === 'payrolls') {
+         return redirect()->route('tim1.payroll.items.edit', $id);
+     }
+
      $this->ensureEditable($d, $row);
 
      if ($module === 'orders') {
@@ -578,6 +632,9 @@ if (! empty($d['track_actors'])) {
      // Staff hanya boleh memperbarui aktivitas miliknya sendiri.
      abort_if(auth()->user()->role === 'staff' && $module !== 'activities', 403);
      $this->ensureMaker($d);
+
+     // Tidak ada jalur tulis payroll kedua: semua perubahan lewat /penggajian.
+     abort_if($module === 'payrolls', 403, 'Perubahan gaji dilakukan melalui menu Penggajian.');
      $this->ensureAction($module, 'update');
 
      $before = $this->scopedQuery($module, $d)->where('id', $id)->first();
@@ -658,8 +715,8 @@ if (! empty($d['track_actors'])) {
          $this->recalcInvoice($id);
      }
 
-     $redirectRoute = (in_array($module, ['money_debts', 'goods_debts'], true) && $r->input('from') === 'utang')
-         ? route('debts.index')
+     $redirectRoute = in_array($module, ['money_debts', 'goods_debts'], true)
+         ? route('debts.index', ['jenis' => $module])
          : route('modules.index', $module);
 
      return redirect($redirectRoute)->with('success', $d['singular'] . ' berhasil diperbarui.');
@@ -707,6 +764,13 @@ if (! empty($d['track_actors'])) {
 
  public function submit(Request $r, string $module, int $id)
  {
+     // Payroll hanya punya satu alur bisnis: Tim 1 (PayrollService).
+     // Rute lama tetap hidup sebagai adaptor agar tautan/form lama tidak rusak.
+     if ($module === 'payrolls') {
+         return app(\App\Http\Controllers\Tim1\PayrollController::class)
+             ->submit($r, \App\Models\Payroll::findOrFail($id));
+     }
+
      $d = $this->definition($module);
      $w = $this->workflow($d);
      abort_unless($w && $w['pending_status'], 403, 'Modul ini tidak menggunakan tahap pengajuan.');
@@ -725,15 +789,16 @@ if (! empty($d['track_actors'])) {
 
  public function approve(Request $r, string $module, int $id)
  {
+     if ($module === 'payrolls') {
+         return app(\App\Http\Controllers\Tim1\PayrollController::class)
+             ->approve($r, \App\Models\Payroll::findOrFail($id));
+     }
+
      $d = $this->definition($module);
      $w = $this->workflow($d);
      abort_unless($w, 403);
-     if ($module === 'payrolls') {
-         abort_unless(auth()->user()->hasRole(config('tim1.payroll.approver_roles', ['director'])), 403, 'Hanya Direktur yang dapat menyetujui slip gaji.');
-     } else {
-         abort_unless(auth()->user()->hasRole($w['checker_roles']), 403, 'Anda tidak berwenang menyetujui data ini.');
-         $this->ensureAction($module, 'approve');
-     }
+     abort_unless(auth()->user()->hasRole($w['checker_roles']), 403, 'Anda tidak berwenang menyetujui data ini.');
+     $this->ensureAction($module, 'approve');
 
      $row = $this->scopedQuery($module, $d)->where('id', $id)->first();
      abort_unless($row, 404);
@@ -762,15 +827,17 @@ if (! empty($d['track_actors'])) {
 
  public function pay(Request $r, string $module, int $id)
  {
+     // Payroll hanya punya satu alur bisnis: Tim 1 (PayrollService).
+     if ($module === 'payrolls') {
+         return app(\App\Http\Controllers\Tim1\PayrollController::class)
+             ->pay($r, \App\Models\Payroll::findOrFail($id));
+     }
+
      $d = $this->definition($module);
      $w = $this->workflow($d);
      abort_unless($w, 403);
-     if ($module === 'payrolls') {
-         abort_unless(auth()->user()->hasRole(config('tim1.payroll.payer_roles', ['finance'])), 403, 'Hanya Finance yang dapat mencatat pembayaran gaji.');
-     } else {
-         abort_unless(auth()->user()->hasRole($w['checker_roles']), 403, 'Anda tidak berwenang menandai pembayaran.');
-         $this->ensureAction($module, 'pay');
-     }
+     abort_unless(auth()->user()->hasRole($w['checker_roles']), 403, 'Anda tidak berwenang menandai pembayaran.');
+     $this->ensureAction($module, 'pay');
 
      $row = $this->scopedQuery($module, $d)->where('id', $id)->first();
      abort_unless($row, 404);
@@ -939,6 +1006,12 @@ if (! empty($d['track_actors'])) {
 
  public function returnToDraft(Request $r, string $module, int $id)
  {
+     // Payroll hanya punya satu alur bisnis: Tim 1 (PayrollService).
+     if ($module === 'payrolls') {
+         return app(\App\Http\Controllers\Tim1\PayrollController::class)
+             ->returnToDraft($r, \App\Models\Payroll::findOrFail($id));
+     }
+
      $d = $this->definition($module);
      $w = $this->workflow($d);
      abort_unless($w, 403);
@@ -1845,56 +1918,21 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
 
      return $data;
  }
+  /**
+   * Slip gaji lama (route payrolls.slip) dialihkan ke implementasi Tim 1
+   * supaya hanya ada satu logika hak akses dan satu tampilan slip.
+   * Nama route dan URL dipertahankan agar tautan lama tetap bekerja.
+   */
   public function payslip(int $id)
   {
-      $payroll = DB::table('payrolls')
-          ->leftJoin('users as approver', 'approver.id', '=', 'payrolls.approved_by')
-          ->leftJoin('users as payer', 'payer.id', '=', 'payrolls.paid_by')
-          ->join('employees', 'employees.id', '=', 'payrolls.employee_id')
-          ->select(
-              'payrolls.*',
-              'employees.name as employee_name',
-              'employees.employee_code',
-              'employees.department',
-              'employees.position',
-              'employees.employment_status',
-              'approver.name as approver_user_name',
-              'payer.name as payer_user_name'
-          )
-          ->where('payrolls.id', $id)
-          ->first();
-
-      abort_unless($payroll, 404);
-
-      $user = auth()->user();
-      if ($user->role === 'staff') {
-          $released = array_values(array_unique(array_filter([
-              config('tim1.payroll.approved_status'),
-              config('tim1.payroll.paid_status'),
-              config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])[0] ?? null,
-          ])));
-          abort_unless(in_array($payroll->status, $released, true), 403, 'Slip gaji belum disetujui Direktur.');
-          abort_unless($user->employee_id === $payroll->employee_id, 403, 'Anda hanya dapat melihat slip gaji milik sendiri.');
-      } else {
-          abort_unless($user->hasRole(['super_admin', 'director', 'hr', 'finance']), 403);
-      }
-
-      $items = DB::table('payroll_items')
-          ->where('payroll_id', $id)
-          ->orderBy('sort_order')
-          ->orderBy('id')
-          ->get();
-      $approvals = DB::table('payroll_approvals')
-          ->leftJoin('users', 'users.id', '=', 'payroll_approvals.approver_id')
-          ->select('payroll_approvals.*', 'users.name as user_name')
-          ->where('payroll_id', $id)
-          ->orderByDesc('decided_at')
-          ->orderByDesc('id')
-          ->get();
-
-      return view('modules.payrolls.slip', compact('payroll', 'items', 'approvals'));
+      return app(\App\Http\Controllers\Tim1\PayrollController::class)
+          ->slip(\App\Models\Payroll::findOrFail($id));
   }
 
+  /**
+   * Generate massal lama (route payrolls.generate-batch) dialihkan ke
+   * PayrollService Tim 1 agar aturan bisnis hanya hidup di satu tempat.
+   */
   public function generateBatchPayroll(Request $r)
   {
       $d = $this->definition('payrolls');
@@ -1903,53 +1941,17 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
       $validated = $r->validate([
           'period' => ['required', 'date_format:Y-m'],
       ]);
-      $period = $validated['period'];
 
-      $activeEmployees = DB::table('employees')
-          ->where('employment_status', '!=', 'Nonaktif')
-          ->whereNotExists(function ($query) use ($period) {
-              $query->selectRaw('1')
-                  ->from('payrolls')
-                  ->whereColumn('payrolls.employee_id', 'employees.id')
-                  ->where('payrolls.payroll_period', $period);
-          })
-          ->get();
+      $count = app(\App\Services\Tim1\PayrollService::class)
+          ->generateBatch($validated['period'], $r->user(), $r->ip());
 
-      if ($activeEmployees->isEmpty()) {
-          return redirect()->route('modules.index', 'payrolls')
-              ->with('info', "Semua karyawan aktif sudah memiliki draf gaji untuk periode {$period}.");
-      }
-
-      $createdCount = 0;
-      DB::transaction(function () use ($activeEmployees, $period, &$createdCount) {
-          foreach ($activeEmployees as $emp) {
-              $basic = (float) ($emp->base_salary ?? 0);
-              $id = DB::table('payrolls')->insertGetId([
-                  'employee_id' => $emp->id,
-                  'payroll_period' => $period,
-                  'basic_salary' => $basic,
-                  'allowance' => 0,
-                  'total_incentive' => 0,
-                  'deduction' => 0,
-                  'gross_salary' => $basic,
-                  'net_salary' => $basic,
-                  'currency' => config('tim1.payroll.currency', 'IDR'),
-                  'status' => 'Draft',
-                  'created_at' => now(),
-                  'updated_at' => now(),
-              ]);
-              $this->audit('payrolls', 'created', $id, null, [
-                  'employee_id' => $emp->id,
-                  'payroll_period' => $period,
-                  'basic_salary' => $basic,
-                  'status' => 'Draft',
-              ]);
-              $createdCount++;
-          }
-      });
-
-      return redirect()->route('modules.index', 'payrolls')
-          ->with('success', "Berhasil membuat {$createdCount} draf gaji untuk periode {$period}.");
+      return redirect()->route('tim1.payroll.index', ['periode' => $validated['period']])
+          ->with(
+              $count > 0 ? 'success' : 'info',
+              $count > 0
+                  ? "Berhasil membuat {$count} draft payroll untuk periode {$validated['period']}."
+                  : "Semua karyawan aktif sudah memiliki payroll untuk periode {$validated['period']}."
+          );
   }
 
   public function download(string $module,int $id){$d=$this->definition($module);$this->ensureAction($module,'download');abort_unless(in_array($module,['contracts','legal_documents','invoices','expenses','money_debts','goods_debts']),404);$row=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($row && $row->file_path && Storage::disk('local')->exists($row->file_path),404);return Storage::disk('local')->download($row->file_path,$row->file_name ?: basename($row->file_path));}

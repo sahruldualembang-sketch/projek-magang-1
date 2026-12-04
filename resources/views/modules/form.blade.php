@@ -18,7 +18,7 @@
             </p>
         </div>
         @php($fromUtang = in_array($module, ['money_debts', 'goods_debts'], true) && (request('from') === 'utang' || old('from') === 'utang'))
-        @php($backUrl = $fromUtang ? route('debts.index') : route('modules.index', $module))
+        @php($backUrl = $fromUtang ? route('debts.index', ['jenis' => $module]) : route('modules.index', $module))
         <a class="btn secondary" href="{{ $backUrl }}">← Kembali ke daftar</a>
     </div>
 
@@ -107,14 +107,12 @@
             @endif
         </div>
 
-        @if(in_array($module, ['orders', 'invoices', 'payrolls']))
+        @if(in_array($module, ['orders', 'invoices']))
             <p class="form-hint">
                 @if($module === 'orders')
                     Total pesanan dihitung otomatis dari jumlah dikalikan harga satuan.
-                @elseif($module === 'invoices')
-                    Total invoice dihitung otomatis dari subtotal ditambah pajak.
                 @else
-                    Gaji bersih dihitung otomatis dari gaji pokok ditambah tunjangan dikurangi potongan. Gaji pokok terisi otomatis dari Data Karyawan saat memilih karyawan.
+                    Total invoice dihitung otomatis dari subtotal ditambah pajak.
                 @endif
             </p>
         @endif
@@ -131,11 +129,7 @@
         @if(isset($d['workflow']))
             <p class="form-hint workflow-hint">
                 <strong>Status tidak diisi manual.</strong>
-                @if($module === 'payrolls')
-                    Data baru disimpan sebagai Draft oleh HR, diajukan untuk persetujuan Direktur, lalu Finance menandai pembayaran setelah disetujui Direktur.
-                @else
-                    Data baru disimpan sebagai Draft oleh Operations. Ajukan dari daftar data, lalu Finance akan menyetujui dan menandai pembayaran.
-                @endif
+                Data baru disimpan sebagai Draft oleh Operations. Ajukan dari daftar data, lalu Finance akan menyetujui dan menandai pembayaran.
                 Data yang sudah diajukan atau disetujui tidak dapat diubah.
             </p>
         @endif
@@ -145,24 +139,6 @@
             <button class="btn primary" type="submit">{{ $row ? 'Simpan Perubahan' : 'Simpan Data' }}</button>
         </div>
     </form>
-
-    @if($module === 'payrolls' && isset($employeeSalaries))
-        <script>
-            (function () {
-                const salaries = @json($employeeSalaries);
-                const employeeSelect = document.getElementById('employee_id');
-                const basicSalaryInput = document.getElementById('basic_salary');
-                if (!employeeSelect || !basicSalaryInput) return;
-
-                employeeSelect.addEventListener('change', function () {
-                    const salary = salaries[this.value];
-                    if (salary !== undefined && salary !== null && Number(salary) > 0) {
-                        basicSalaryInput.value = Number(salary);
-                    }
-                });
-            })();
-        </script>
-    @endif
 
     @if($module === 'activities')
         <script>

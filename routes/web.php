@@ -24,8 +24,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
 
+    // Alias lama: /laporan-laba-rugi kini dialihkan ke tab Laba/Rugi di
+    // Pusat Laporan Terpadu agar hanya ada satu halaman dan satu filter.
     Route::get('/laporan-laba-rugi', [ProfitLossController::class, 'index'])
-        ->middleware('menu.access:profit-loss')
+        ->middleware('menu.access:reports')
         ->name('profit-loss');
 
     // Tim 2 — piutang klien (aging + tindak lanjut penagihan).

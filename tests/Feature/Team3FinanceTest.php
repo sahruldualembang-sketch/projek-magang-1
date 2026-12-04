@@ -193,13 +193,14 @@ class Team3FinanceTest extends TestCase
             'due_date' => '2026-12-31',
             'purpose' => 'Modal kerja',
             'status' => 'Belum Dibayar',
-        ])->assertRedirect(route('modules.index', 'money_debts'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'money_debts']));
 
         $row = DB::table('money_debts')->first();
         $this->assertStringStartsWith('UTU-', $row->debt_number);
         $this->assertEquals(5000000, (float) $row->remaining_amount);
         $this->assertEquals($finance->id, $row->requested_by);
 
+        // URL lama tetap ada sebagai adaptor: menolak peran tanpa hak, bukan 404.
         $this->actingAs($this->user('operations'))
             ->get(route('modules.index', 'money_debts'))
             ->assertForbidden();
@@ -215,7 +216,7 @@ class Team3FinanceTest extends TestCase
             'payment_date' => '2026-12-05',
             'method' => 'Transfer',
             'reference' => 'TRF-001',
-        ])->assertRedirect(route('modules.index', 'money_debts'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'money_debts']));
 
         $this->assertDatabaseHas('debt_payments', [
             'money_debt_id' => $id,
@@ -271,7 +272,7 @@ class Team3FinanceTest extends TestCase
             'received_date' => '2026-12-01',
             'receipt_status' => 'Diterima',
             'payment_status' => 'Belum Dibayar',
-        ])->assertRedirect(route('modules.index', 'goods_debts'));
+        ])->assertRedirect(route('debts.index', ['jenis' => 'goods_debts']));
 
         $row = DB::table('goods_debts')->first();
         $this->assertStringStartsWith('UTB-', $row->debt_number);

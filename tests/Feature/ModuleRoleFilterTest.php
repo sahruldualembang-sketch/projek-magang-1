@@ -48,18 +48,23 @@ class ModuleRoleFilterTest extends TestCase
             ->assertSee('Karyawan Staff Uji')
             ->assertDontSee('Karyawan Lain Uji');
 
-        $this->get('/modul/payrolls?'.http_build_query([
-            'nama' => 'Karyawan Lain',
-            'employee_id' => $otherEmployee,
-            'periode_dari' => '2026-11',
-            'periode_sampai' => '2026-11',
+        // Payroll kini satu halaman: /penggajian. Staff hanya melihat slip
+        // miliknya sendiri, dan filter nama tidak bisa dipakai mengintip
+        // data karyawan lain.
+        $this->get(route('tim1.payroll.index', [
+            'q' => 'Karyawan Lain',
+            'periode' => '2026-11',
             'status' => 'Dibayar',
         ]))
             ->assertOk()
-            ->assertSee('Periode Gaji Dari')
-            ->assertSee('Status Pembayaran')
-            ->assertDontSee('Nama Karyawan')
+            ->assertSee('Cari Karyawan')
+            ->assertDontSee('Karyawan Lain Uji');
+
+        // Tanpa filter nama, staff tetap melihat slip miliknya sendiri.
+        $this->get(route('tim1.payroll.index', ['periode' => '2026-11']))
+            ->assertOk()
             ->assertSee('2026-11')
+            ->assertSee('Karyawan Staff Uji')
             ->assertDontSee('Karyawan Lain Uji');
     }
 
@@ -69,23 +74,34 @@ class ModuleRoleFilterTest extends TestCase
         $this->createEmployeeRecords($staffEmployee, $otherEmployee);
 
         $roleModules = [
-            'hr' => ['activities', 'attendances', 'payrolls'],
-            'super_admin' => ['activities', 'attendances', 'payrolls'],
-            'director' => ['activities', 'attendances', 'payrolls'],
-            'finance' => ['payrolls'],
+            'hr' => ['activities', 'attendances'],
+            'super_admin' => ['activities', 'attendances'],
+            'director' => ['activities', 'attendances'],
             'operations' => ['activities'],
         ];
 
-        foreach ($roleModules as $role => $modules) {
-            $user = $this->createUser($role);
+        $users = [];
+        foreach (array_merge(array_keys($roleModules), ['finance']) as $role) {
+            $users[$role] = $this->createUser($role);
+        }
 
+        foreach ($roleModules as $role => $modules) {
             foreach ($modules as $module) {
-                $this->actingAs($user)
+                $this->actingAs($users[$role])
                     ->get('/modul/'.$module.'?nama='.urlencode('Karyawan Lain'))
                     ->assertOk()
                     ->assertSee('Nama Karyawan')
                     ->assertSee('Karyawan Lain Uji');
             }
+        }
+
+        // Payroll memakai satu halaman dengan parameter q, bukan filter nama modul.
+        foreach (['hr', 'super_admin', 'director', 'finance'] as $role) {
+            $this->actingAs($users[$role])
+                ->get(route('tim1.payroll.index', ['q' => 'Karyawan Lain']))
+                ->assertOk()
+                ->assertSee('Cari Karyawan')
+                ->assertSee('Karyawan Lain Uji');
         }
     }
 

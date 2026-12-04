@@ -3,7 +3,7 @@
     <span>Periode penggajian: {{ $payrollPeriodStart }} – {{ $payrollPeriodEnd }} (YYYY-MM)</span>
     @unless($isPrint)
         <a class="btn secondary print-button" style="margin-left: auto;"
-           href="{{ route('profit-loss', ['start' => $start, 'end' => $end, 'print' => 1]) }}"
+           href="{{ route('reports.index', ['type' => 'laba-rugi', 'start' => $start, 'end' => $end, 'print' => 1]) }}"
            target="_blank" rel="noopener">Cetak / Simpan PDF</a>
     @endunless
 </p>

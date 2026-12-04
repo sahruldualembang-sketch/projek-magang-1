@@ -23,8 +23,7 @@
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="btn primary" type="button" onclick="window.print()">🖶 Cetak / Simpan PDF</button>
-        <a class="btn secondary" href="{{ route('tim1.payroll.index') }}">← Penggajian</a>
-        <a class="btn ghost" href="{{ route('modules.index', 'payrolls') }}">Daftar Data Gaji</a>
+        <a class="btn secondary" href="{{ route('tim1.payroll.index') }}">← Daftar Penggajian</a>
     </div>
 </div>
 

@@ -44,7 +44,6 @@ class ReportTotalsAndFinalActivityTest extends TestCase
             'pengeluaran' => 'Total Pengeluaran',
             'utang' => 'Total Sisa Utang',
             'penggajian' => 'Total Gaji Bersih',
-            'karyawan' => 'Total Hari Hadir',
             'mitra' => 'Jumlah Mitra',
         ];
 
@@ -107,8 +106,12 @@ class ReportTotalsAndFinalActivityTest extends TestCase
 
         $this->actingAs($admin)->get(route('reports.index', ['type' => 'penggajian']))->assertOk()
             ->assertDontSee('Tim 1');
-        $this->actingAs($admin)->get(route('reports.index', ['type' => 'karyawan']))->assertOk()
-            ->assertDontSee('Tim 1');
+        // Tab Karyawan sudah dipindah ke Laporan Akhir; URL lama dialihkan.
+        $this->actingAs($admin)->get(route('reports.index', ['type' => 'karyawan']))
+            ->assertRedirect(route('reports.final', [
+                'start' => now()->startOfMonth()->toDateString(),
+                'end' => now()->endOfMonth()->toDateString(),
+            ]));
         $this->actingAs($admin)->get(route('system-design.docs'))->assertOk()
             ->assertDontSee('Tim 1')
             ->assertDontSee('Tim 2')

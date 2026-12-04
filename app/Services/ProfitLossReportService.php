@@ -178,6 +178,34 @@ class ProfitLossReportService
         return $rows;
     }
 
+    /**
+     * Angka ringkas laba/rugi untuk kartu KPI, tanpa memuat baris rincian.
+     * Rumusnya identik dengan build() agar angka kartu dan tabel tidak beda.
+     *
+     * @return array{revenue:float, expenses:float, payroll:float, surplus:float}
+     */
+    public function totals(string $start, string $end): array
+    {
+        $revenue = (float) DB::table('orders')
+            ->where('status', 'Selesai')
+            ->whereBetween('order_date', [$start, $end])
+            ->sum('total_amount');
+
+        $expenses = (float) $this->operatingExpensesQuery($start, $end)->sum('amount');
+
+        $payroll = (float) DB::table('payrolls')
+            ->whereIn('status', ['Disetujui', 'Disetujui Direktur', 'Dibayar'])
+            ->whereBetween('payroll_period', [substr($start, 0, 7), substr($end, 0, 7)])
+            ->sum('net_salary');
+
+        return [
+            'revenue' => $revenue,
+            'expenses' => $expenses,
+            'payroll' => $payroll,
+            'surplus' => $revenue - $expenses - $payroll,
+        ];
+    }
+
     private function operatingExpensesQuery(string $start, string $end): Builder
     {
         return $this->eligibleExpensesQuery($start, $end)

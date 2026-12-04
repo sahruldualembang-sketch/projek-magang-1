@@ -284,7 +284,7 @@ class ProductionReadinessAuditTest extends TestCase
             'period' => '2026-12',
         ]);
 
-        $response->assertRedirect(route('modules.index', 'payrolls'))
+        $response->assertRedirect(route('tim1.payroll.index', ['periode' => '2026-12']))
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('payrolls', [

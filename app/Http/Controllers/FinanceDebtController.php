@@ -125,9 +125,9 @@ class FinanceDebtController extends Controller
             ]);
         });
 
-        $redirectUrl = $request->input('from') === 'utang'
-            ? route('debts.index')
-            : route('modules.index', $module);
+        // Halaman daftar utang lama sudah tidak ada; selalu kembali ke Pusat Utang
+        // dengan filter jenis yang sesuai agar pengguna tidak kehilangan konteks.
+        $redirectUrl = route('debts.index', ['jenis' => $module]);
 
         return redirect($redirectUrl)
             ->with('success', 'Pembayaran ' . strtolower($info['label']) . ' berhasil dicatat.');

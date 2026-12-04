@@ -1172,6 +1172,7 @@ a.sim-page-link:hover {
 @media print {
     @page { margin: 12mm; }
     body { background: #fff; color: #111; font-size: 10pt; }
+    .no-print,
     .sidebar, .topbar, .footer, .sidebar-backdrop, .report-filter, .report-tabs,
     .print-button, .print-actions, .pagination, .module-filter-form, .filter-actions,
     .attendance-self-panel, .leave-request-panel, .attendance-requests-panel,
@@ -1191,6 +1192,10 @@ a.sim-page-link:hover {
     .panel { break-inside: auto; box-shadow: none; border: none; padding: 0; }
     .panel-head { display: none !important; }
     .report-section { margin-top: 14px; }
+    /* Panel kehilangan padding saat cetak; margin negatif bawaan layar akan
+       menumpuk teks periode ke kartu di atasnya. Dinormalkan di media cetak. */
+    .report-period { margin: 0 0 10px; }
+    .report-meta { margin-bottom: 10px; padding: 0 0 8px; border: 0; border-bottom: 1px solid #cbd5e1; border-radius: 0; background: transparent; }
     .report-panel { overflow: visible; }
     .table-wrap { overflow: visible; }
     table { white-space: normal; font-size: 8pt; width: 100%; border-collapse: collapse; }
@@ -1255,7 +1260,7 @@ body.is-navigating .main::before {
 .btn.danger:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ===== Tim 4: otorisasi, laporan, rancangan ===== */
-.page-actions { display: flex; gap: 8px; align-items: center; }
+.page-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .stat-icon.blue { background: var(--blue-soft); color: var(--blue); }
 .text-right { text-align: right; }
 
@@ -1410,3 +1415,11 @@ body.is-navigating .main::before {
 .panel .report-section > .stat-grid { margin-left: 19px; margin-right: 19px; }
 .panel .report-section > .notice { margin-left: 19px; margin-right: 19px; }
 .panel .report-section > .panel { margin: 0 19px 19px; }
+
+/* Laporan Terpadu: pada layar sempit judul dan tombol ekspor ditumpuk,
+   bukan dihimpit berdampingan, agar tidak ada tombol yang keluar layar. */
+@media (max-width: 760px) {
+    .page-intro { flex-direction: column; align-items: stretch; }
+    .page-actions { width: 100%; }
+    .page-actions .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
+}

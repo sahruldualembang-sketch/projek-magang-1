@@ -26,10 +26,13 @@ class PayrollActionLabelTest extends TestCase
             ]);
         }
 
-        $content = $this->actingAs($user)->get('/modul/payrolls')->assertOk()->getContent();
+        // Satu halaman penggajian: label status mengikuti alur Tim 1
+        // (Draft -> Menunggu Persetujuan Direktur -> Disetujui -> Dibayar),
+        // bukan label pembayaran generik milik modul lama.
+        $content = $this->actingAs($user)->get(route('tim1.payroll.index'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Menunggu Pembayaran', $content);
-        $this->assertStringContainsString('Sudah Dibayar', $content);
+        $this->assertStringContainsString('Menunggu Persetujuan Direktur', $content);
+        $this->assertStringContainsString('Dibayar', $content);
         $this->assertStringNotContainsString('Menunggu Finance', $content);
     }
 

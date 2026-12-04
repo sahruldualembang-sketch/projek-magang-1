@@ -4,7 +4,8 @@
 
 @section('content')
     @php($canExport = \App\Support\MenuAccess::allowsAction(auth()->user(), 'reports', 'export'))
-    <div class="page-intro">
+    @php($isPrint = $isPrint ?? false)
+    <div class="page-intro no-print">
         <div>
             <h1>Pusat Laporan Terpadu</h1>
             <p>Laporan operasional dan keuangan dengan sumber data yang dipisahkan agar tidak terjadi penghitungan ganda.</p>
@@ -19,10 +20,15 @@
                     <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end, 'format' => 'pdf']) }}">⇩ Ekspor PDF</a>
                 @endif
             @endif
+            @if($type === 'laba-rugi')
+                <a class="btn primary print-button"
+                   href="{{ route('reports.index', ['type' => $type, 'start' => $start, 'end' => $end, 'print' => 1]) }}"
+                   target="_blank" rel="noopener">Cetak / Simpan PDF</a>
+            @endif
         </div>
     </div>
 
-    <section class="panel">
+    <section class="panel no-print">
         <form class="toolbar module-filter-form" method="GET" action="{{ route('reports.index') }}">
             <label class="search-field">
                 <span>Jenis Laporan</span>
@@ -47,7 +53,7 @@
         </form>
     </section>
 
-    <div class="stat-grid report-summary">
+    <div class="stat-grid report-summary no-print">
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Nilai Ditagihkan (Invoice)</span><span class="stat-icon blue">▧</span></div>
             <strong>Rp {{ number_format($summary['invoiced'], 0, ',', '.') }}</strong>
@@ -67,6 +73,40 @@
             <div class="stat-card-top"><span class="stat-card-label">Sisa Utang</span><span class="stat-icon red">⇤</span></div>
             <strong>Rp {{ number_format($summary['debts'], 0, ',', '.') }}</strong>
             <small>Utang uang + utang barang yang belum lunas.</small>
+        </div>
+    </div>
+
+    <div class="stat-grid report-summary-secondary no-print">
+        <div class="stat-card">
+            <div class="stat-card-top"><span class="stat-card-label">Laba/Rugi Manajerial</span><span class="stat-icon {{ $summary['surplus'] < 0 ? 'red' : 'green' }}">₪</span></div>
+            <strong>Rp {{ number_format($summary['surplus'], 0, ',', '.') }}</strong>
+            <small>Pendapatan Selesai − beban operasional − payroll.</small>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-top"><span class="stat-card-label">Nilai Penjualan</span><span class="stat-icon blue">▤</span></div>
+            <strong>Rp {{ number_format($summary['orderValue'], 0, ',', '.') }}</strong>
+            <small>{{ number_format($summary['orders'], 0, ',', '.') }} dokumen pesanan pada periode.</small>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-top"><span class="stat-card-label">Pengeluaran Diakui</span><span class="stat-icon amber">↗</span></div>
+            <strong>Rp {{ number_format($summary['expenses'], 0, ',', '.') }}</strong>
+            <small>Pengeluaran disetujui/dibayar pada periode.</small>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-top"><span class="stat-card-label">Gaji Disetujui/Dibayar</span><span class="stat-icon green">Rp</span></div>
+            <strong>Rp {{ number_format($summary['payroll'], 0, ',', '.') }}</strong>
+            <small>Periode {{ $summary['period'] }}. Disetujui belum berarti dibayar.</small>
+        </div>
+    </div>
+
+    {{-- Header khusus cetak: tampil hanya pada media print agar hasil PDF
+         memiliki identitas dokumen, bukan hanya tabel tanpa judul. --}}
+    <div class="print-header">
+        <h2>PT LINY JAYA INFORMATIKA</h2>
+        <p>{{ strtoupper($report['title']) }}</p>
+        <div class="print-meta">
+            <span>Periode: {{ \Carbon\Carbon::parse($start)->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($end)->format('d/m/Y') }}</span>
+            <span>Dicetak: {{ now()->translatedFormat('d F Y H:i') }}</span>
         </div>
     </div>
 
@@ -112,28 +152,6 @@
         @endif
 
         @if($type === 'ringkasan')
-            <div class="report-overview">
-                <div class="report-overview-card">
-                    <small>Pesanan pada periode</small>
-                    <strong>{{ number_format($summary['orders'], 0, ',', '.') }}</strong>
-                    <span>Jumlah dokumen pesanan, bukan nilai kas.</span>
-                </div>
-                <div class="report-overview-card">
-                    <small>Total pengeluaran diakui</small>
-                    <strong>Rp {{ number_format($summary['expenses'], 0, ',', '.') }}</strong>
-                    <span>Status Disetujui/Dibayar; pengeluaran Diutang tidak dihitung kas keluar.</span>
-                </div>
-                <div class="report-overview-card">
-                    <small>Total gaji disetujui/dibayar</small>
-                    <strong>Rp {{ number_format($summary['payroll'], 0, ',', '.') }}</strong>
-                    <span>Periode {{ $summary['period'] }}. Status Disetujui belum berarti dibayar.</span>
-                </div>
-                <div class="report-overview-card">
-                    <small>Selisih kas sederhana</small>
-                    <strong>Rp {{ number_format($summary['received'] - $summary['expenses'] - $summary['payroll'], 0, ',', '.') }}</strong>
-                    <span>Kas diterima − pengeluaran diakui − gaji diakui. Bukan laporan laba/rugi final.</span>
-                </div>
-            </div>
             <div class="notice">
                 <strong>Cara membaca angka</strong>
                 <p>Nilai ditagihkan, kas diterima, piutang, biaya diakui, dan utang adalah lima hal berbeda. Jangan menjumlahkannya bersamaan. Untuk laba/rugi resmi, buka tab <a href="{{ route('reports.index', ['type' => 'laba-rugi', 'start' => $start, 'end' => $end]) }}">Laporan Laba/Rugi</a> yang sudah memiliki definisi biaya operasional dan payroll.</p>
@@ -173,8 +191,12 @@
         @endif
     </section>
 
-    <div class="notice">
+    <div class="notice no-print">
         <strong>Status ketersediaan data</strong>
         <p>Laporan ini hanya menampilkan data yang benar-benar tercatat pada periode yang dipilih; rincian yang belum ada tidak ditampilkan sebagai angka.</p>
     </div>
+
+    @if($isPrint)
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
 @endsection

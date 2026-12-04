@@ -19,18 +19,8 @@
             @if(in_array($module, ['utang', 'money_debts', 'goods_debts'], true))
                 <a class="btn secondary" href="{{ route('debts.index') }}">← Daftar Utang Terpadu</a>
             @endif
-            @if($module === 'payrolls')
-                <a class="btn primary" href="{{ route('tim1.payroll.index') }}">Buka Penggajian (Alur Direktur) →</a>
-            @endif
             @if(auth()->user()->role !== 'staff' && (! $workflow || auth()->user()->hasRole($workflow['maker_roles'])))
-                @if($module === 'payrolls')
-                    <form method="POST" action="{{ route('payrolls.generate-batch') }}" style="display: inline-flex; gap: 6px; align-items: center;" onsubmit="return confirm('Generate draf gaji untuk semua karyawan aktif pada periode terpilih?')">
-                        @csrf
-                        <input type="month" name="period" value="{{ now()->format('Y-m') }}" required style="padding: 6px 10px; font-size: 11px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff;">
-                        <button class="btn secondary" type="submit">⚡ Buat Draf Massal</button>
-                    </form>
-                @endif
-                <a class="btn {{ $module === 'payrolls' ? 'secondary' : 'primary' }}" href="{{ route('modules.create', $module) }}">＋ Tambah {{ $d['singular'] }}</a>
+                <a class="btn primary" href="{{ route('modules.create', $module) }}">＋ Tambah {{ $d['singular'] }}</a>
             @endif
         </div>
     </div>
@@ -66,17 +56,12 @@
     @if($workflow)
         <p class="form-hint workflow-hint">
             <strong>Alur persetujuan:</strong>
-            @if($module === 'payrolls')
-                HR input Draft → diajukan (Menunggu Persetujuan Direktur) → <strong>Direktur setujui</strong> (Disetujui Direktur) → Finance tandai Dibayar.
-                Gunakan halaman <a class="table-link" href="{{ route('tim1.payroll.index') }}">Penggajian</a> untuk rincian komponen &amp; persetujuan Direktur.
-            @else
-                Operations input Draft
-                @if($workflow['pending_status'])
-                    → diajukan ({{ $workflow['pending_status'] }})
-                @endif
-                → Finance setujui ({{ $workflow['approved_status'] }})
-                → Finance tandai {{ $workflow['paid_status'] }}.
+            Operations input Draft
+            @if($workflow['pending_status'])
+                → diajukan ({{ $workflow['pending_status'] }})
             @endif
+            → Finance setujui ({{ $workflow['approved_status'] }})
+            → Finance tandai {{ $workflow['paid_status'] }}.
             Data yang sudah diajukan/disetujui terkunci dari perubahan.
         </p>
     @endif
@@ -185,21 +170,15 @@
                                     $status = $row->status ?? null;
                                     $isMaker = $workflow && auth()->user()->hasRole($workflow['maker_roles']);
                                     $isChecker = $workflow && auth()->user()->hasRole($workflow['checker_roles']);
-                                    $isApprover = $module === 'payrolls'
-                                        ? auth()->user()->hasRole(config('tim1.payroll.approver_roles', ['director']))
-                                        : $isChecker;
+                                    $isApprover = $isChecker;
                                     $canEdit = auth()->user()->role !== 'staff'
                                         && (! $workflow || ($isMaker && in_array($status, $workflow['editable_statuses'], true)));
                                     $approvalFrom = $workflow
                                         ? ($workflow['pending_status'] ? [$workflow['pending_status']] : [$workflow['draft_status']])
                                         : [];
-                                    $approvedStatuses = $workflow
-                                        ? ($module === 'payrolls'
-                                            ? array_values(array_unique(array_filter(array_merge([$workflow['approved_status']], config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])))))
-                                            : [$workflow['approved_status']])
-                                        : [];
+                                    $approvedStatuses = $workflow ? [$workflow['approved_status']] : [];
                                     $returnable = $workflow
-                                        ? array_values(array_unique(array_filter(array_merge([$workflow['pending_status'], $workflow['approved_status']], $module === 'payrolls' ? config('tim1.payroll.legacy_approved_statuses', ['Disetujui']) : []))))
+                                        ? array_values(array_unique(array_filter([$workflow['pending_status'], $workflow['approved_status']])))
                                         : [];
                                     $canSubmit = $workflow && $isMaker && $workflow['pending_status'] && in_array($status, $workflow['editable_statuses'], true);
                                     $canEditOwnActivity = auth()->user()->role === 'staff' && $module === 'activities';
@@ -314,11 +293,6 @@
                                         </form>
                                     @endif
 
-                                    @if($module === 'payrolls')
-                                        <a class="table-link" href="{{ route('tim1.payroll.show', $row->id) }}">Detail & Alur</a>
-                                        <a class="table-link" href="{{ route('payrolls.slip', $row->id) }}" target="_blank">📄 Slip Gaji</a>
-                                    @endif
-
                                     @if(auth()->user()->role === 'staff' && ! $canEditOwnActivity)
                                         <span class="muted">Hanya lihat</span>
                                     @elseif($workflow && ! $canEdit && ! $isMaker && ! $isChecker)
@@ -328,8 +302,6 @@
                                             <span class="muted">Sudah Dibayar</span>
                                         @elseif(in_array($status, $approvedStatuses, true))
                                             <span class="muted">Menunggu Pembayaran</span>
-                                        @elseif($module === 'payrolls')
-                                            <span class="muted">Menunggu Persetujuan Direktur</span>
                                         @else
                                             <span class="muted">Menunggu Finance</span>
                                         @endif

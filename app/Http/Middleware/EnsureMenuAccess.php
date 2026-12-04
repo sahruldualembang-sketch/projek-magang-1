@@ -13,6 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Pemakaian:
  *   ->middleware('menu.access')                 // ambil {module} dari route
  *   ->middleware('menu.access:reports')         // menu sistem eksplisit
+ *
+ * Padanan hak menu lama (mis. menu:profit-loss untuk menu:reports) ditangani
+ * terpusat di MenuAccess::allowsMenu(), bukan di middleware ini.
  */
 class EnsureMenuAccess
 {
