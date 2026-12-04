@@ -65,7 +65,7 @@ private function definition(string $module, string $ability = 'read'): array
      );
  }
  private function scopedQuery(string $module,array $d){$q=DB::table($d['table']);$u=auth()->user(); if($u->role==='staff'){abort_unless($u->employee_id && $u->employee()->exists(),403,'Akun karyawan belum ditautkan ke data karyawan. Hubungi HRD.'); if($module==='employees')$q->where('id',$u->employee_id); elseif(in_array($module,['attendances','activities','payrolls']))$q->where('employee_id',$u->employee_id); else abort(403);} return $q;}
- private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
+ private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
  private function listingConfiguration(string $module): array
  {
      $employeeName = [
@@ -1823,6 +1823,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      if ($module === 'expenses') {
          $category = ! empty($data['expense_category_id'])
              ? DB::table('expense_categories')->where('id', $data['expense_category_id'])->value('name')
+             : null;
+         $data['category'] = $category ?: ($data['category'] ?? 'Lainnya');
+     }
+     if ($module === 'assets') {
+         $category = ! empty($data['asset_category_id'])
+             ? DB::table('asset_categories')->where('id', $data['asset_category_id'])->value('name')
              : null;
          $data['category'] = $category ?: ($data['category'] ?? 'Lainnya');
      }

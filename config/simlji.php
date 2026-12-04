@@ -143,12 +143,19 @@ return [
         'fields' => [
             ['name'=>'asset_code','label'=>'Kode Aset','type'=>'text','rules'=>'nullable|string|max:40|unique:assets,asset_code','auto'=>true],
             ['name'=>'name','label'=>'Nama Aset','type'=>'text','rules'=>'required|string|max:180'],
-            ['name'=>'category','label'=>'Kategori','type'=>'text','rules'=>'nullable|string|max:100'],
+            ['name'=>'asset_category_id','label'=>'Kategori','type'=>'relation','rules'=>'nullable|exists:asset_categories,id','relation'=>'asset_categories'],
             ['name'=>'acquisition_date','label'=>'Tanggal Perolehan','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'acquisition_cost','label'=>'Nilai Perolehan','type'=>'number','rules'=>'nullable|numeric|min:0'],
             ['name'=>'asset_condition','label'=>'Kondisi','type'=>'select','rules'=>'required|in:Baik,Perlu Perbaikan,Rusak','options'=>['Baik','Perlu Perbaikan','Rusak']],
             ['name'=>'assigned_to','label'=>'Penanggung Jawab','type'=>'text','rules'=>'nullable|string|max:150'],
             ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Tersedia,Dipakai,Dihapuskan','options'=>['Tersedia','Dipakai','Dihapuskan']],
+        ],
+    ],
+    'asset_categories' => [
+        'title' => 'Kategori Aset', 'singular' => 'Kategori Aset', 'table' => 'asset_categories', 'roles' => ['super_admin', 'director', 'operations'],
+        'fields' => [
+            ['name'=>'name','label'=>'Nama Kategori','type'=>'text','rules'=>'required|string|max:100|unique:asset_categories,name'],
+            ['name'=>'description','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:1000'],
         ],
     ],
     'legal_documents' => [

@@ -68,11 +68,15 @@ class AutoCodeGenerationTest extends TestCase
     {
         $this->actingAs($this->admin());
         $year = now()->format('Y');
+        $categoryId = DB::table('asset_categories')->insertGetId([
+            'name' => 'Elektronik', 'description' => null, 'is_active' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         $this->post('/modul/assets', [
             'asset_code' => 'AST-'.$year.'-001',
             'name' => 'Laptop Uji 1',
-            'category' => 'Elektronik',
+            'asset_category_id' => $categoryId,
             'asset_condition' => 'Baik',
             'status' => 'Tersedia',
         ])->assertRedirect(route('modules.index', 'assets'));
@@ -81,7 +85,7 @@ class AutoCodeGenerationTest extends TestCase
         $this->post('/modul/assets', [
             'asset_code' => '',
             'name' => 'Laptop Uji 2',
-            'category' => 'Elektronik',
+            'asset_category_id' => $categoryId,
             'asset_condition' => 'Baik',
             'status' => 'Tersedia',
         ])->assertRedirect(route('modules.index', 'assets'));
@@ -90,6 +94,8 @@ class AutoCodeGenerationTest extends TestCase
             ['AST-'.$year.'-001', 'AST-'.$year.'-002'],
             DB::table('assets')->orderBy('id')->pluck('asset_code')->all()
         );
+        // Nama kategori tersinkron ke kolom teks lama.
+        $this->assertSame('Elektronik', DB::table('assets')->where('asset_code', 'AST-'.$year.'-001')->value('category'));
     }
 
     public function test_client_and_employee_codes_are_generated(): void
@@ -116,11 +122,15 @@ class AutoCodeGenerationTest extends TestCase
     public function test_manual_code_is_respected_and_duplicate_is_rejected(): void
     {
         $this->actingAs($this->admin());
+        $categoryId = DB::table('asset_categories')->insertGetId([
+            'name' => 'Lainnya', 'description' => null, 'is_active' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         $this->post('/modul/assets', [
             'asset_code' => 'ASET-CUSTOM-01',
             'name' => 'Aset Manual',
-            'category' => 'Lainnya',
+            'asset_category_id' => $categoryId,
             'asset_condition' => 'Baik',
             'status' => 'Tersedia',
         ])->assertRedirect(route('modules.index', 'assets'));
@@ -130,7 +140,7 @@ class AutoCodeGenerationTest extends TestCase
         $this->from('/modul/assets/buat')->post('/modul/assets', [
             'asset_code' => 'ASET-CUSTOM-01',
             'name' => 'Aset Duplikat',
-            'category' => 'Lainnya',
+            'asset_category_id' => $categoryId,
             'asset_condition' => 'Baik',
             'status' => 'Tersedia',
         ])->assertSessionHasErrors('asset_code');

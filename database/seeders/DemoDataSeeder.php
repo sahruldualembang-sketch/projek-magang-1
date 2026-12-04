@@ -202,6 +202,19 @@ class DemoDataSeeder extends Seeder
             }
 
             // 6. Inventaris dan legalitas.
+            // Master Kategori Aset dipakai dropdown form aset, supaya
+            // kategori tidak lagi diketik bebas.
+            $assetCategoryRows = [
+                ['name' => 'Perangkat IT', 'description' => 'Laptop, komputer, dan perangkat TI lainnya (data demonstrasi).'],
+                ['name' => 'Peralatan Kantor', 'description' => 'Printer, proyektor, dan peralatan kantor (data demonstrasi).'],
+                ['name' => 'Jaringan', 'description' => 'Router, switch, dan perangkat jaringan (data demonstrasi).'],
+                ['name' => 'Furnitur', 'description' => 'Meja, kursi, dan furnitur kantor (data demonstrasi).'],
+            ];
+            $assetCategories = [];
+            foreach ($assetCategoryRows as $row) {
+                $assetCategories[$row['name']] = $this->upsert('asset_categories', ['name' => $row['name']], $row + ['is_active' => true]);
+            }
+
             $assetRows = [
                 ['asset_code' => 'DEMO-AST-001', 'name' => 'Laptop Operasional 01', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-02-12', 'acquisition_cost' => 12500000, 'asset_condition' => 'Baik', 'assigned_to' => 'Fajar Ramadhan', 'status' => 'Dipakai'],
                 ['asset_code' => 'DEMO-AST-002', 'name' => 'Laptop Operasional 02', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-04-18', 'acquisition_cost' => 11800000, 'asset_condition' => 'Baik', 'assigned_to' => 'Rina Puspita', 'status' => 'Dipakai'],
@@ -212,7 +225,9 @@ class DemoDataSeeder extends Seeder
                 ['asset_code' => 'DEMO-AST-007', 'name' => 'Kursi Kerja Ergonomis', 'category' => 'Furnitur', 'acquisition_date' => '2022-11-01', 'acquisition_cost' => 1750000, 'asset_condition' => 'Rusak', 'assigned_to' => null, 'status' => 'Dihapuskan'],
             ];
             foreach ($assetRows as $row) {
-                $this->upsert('assets', ['asset_code' => $row['asset_code']], $row);
+                $this->upsert('assets', ['asset_code' => $row['asset_code']], $row + [
+                    'asset_category_id' => $assetCategories[$row['category']] ?? null,
+                ]);
             }
 
             $legalRows = [

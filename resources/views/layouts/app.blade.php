@@ -27,6 +27,7 @@
         ['label' => 'OPERASIONAL & BISNIS', 'items' => [
             ['slug' => 'activities', 'label' => 'Aktivitas Karyawan', 'icon' => '☷', 'group' => 'OPERASIONAL'],
             ['slug' => 'assets', 'label' => 'Inventaris Perusahaan', 'icon' => '▦', 'group' => 'OPERASIONAL'],
+            ['slug' => 'asset_categories', 'label' => 'Kategori Aset', 'icon' => '▦', 'group' => 'OPERASIONAL'],
             ['slug' => 'partners', 'label' => 'Mitra Kerja Sama', 'icon' => 'M', 'group' => 'BISNIS'],
             ['slug' => 'clients', 'label' => 'Data Klien', 'icon' => '♧', 'group' => 'BISNIS'],
             ['slug' => 'products', 'label' => 'Produk', 'icon' => 'P', 'group' => 'BISNIS'],

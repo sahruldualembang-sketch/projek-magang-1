@@ -52,6 +52,7 @@ return [
         'money_debts' => ['group' => 'keuangan', 'icon' => '⇤'],
         'goods_debts' => ['group' => 'keuangan', 'icon' => '▣'],
         'assets' => ['group' => 'operasional', 'icon' => '▦'],
+        'asset_categories' => ['group' => 'operasional', 'icon' => '▦'],
         'legal_documents' => ['group' => 'operasional', 'icon' => '⌑'],
     ],
 
