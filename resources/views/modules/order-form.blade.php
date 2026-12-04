@@ -75,7 +75,7 @@
             <div class="field wide"><label for="description">Deskripsi Pesanan</label><textarea id="description" name="description" rows="2">{{ $description }}</textarea></div>
         </div>
 
-        <div class="panel-head form-panel-head" style="margin-top:16px"><div><h2>Item Produk / Jasa</h2><p>Baris kosong diabaikan.</p></div><button class="btn secondary" type="button" @click="addItem()">+ Tambah item</button></div>
+        <div class="panel-head form-panel-head"><div><h2>Item Produk / Jasa</h2><p>Baris kosong diabaikan.</p></div><button class="btn secondary" type="button" @click="addItem()">+ Tambah item</button></div>
 
         <div class="table-wrap"><table>
             <thead><tr><th style="min-width:150px">Produk</th><th style="min-width:150px">Nama</th><th style="min-width:90px">Jenis</th><th style="min-width:150px">Deskripsi</th><th style="min-width:70px">Satuan</th><th style="min-width:80px">Qty</th><th style="min-width:110px">Harga</th><th style="min-width:90px">Diskon</th><th style="min-width:100px">Subtotal</th><th></th></tr></thead>

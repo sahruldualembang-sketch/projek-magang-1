@@ -789,7 +789,12 @@ tbody tr:hover { background: #fafbfd; }
 .search-field span, .report-filter label span { color: #66758a; font-size: 10px; font-weight: 700; }
 .table-link { display: inline-flex; align-items: center; min-height: 24px; color: var(--blue); font-size: 10px; font-weight: 700; }
 .table-link:hover { text-decoration: underline; }
-.form-panel-head { margin: -21px -21px 20px; padding: 16px 21px; }
+.form-panel-head { margin: 6px -21px 20px; padding: 16px 21px; }
+/* Hanya header pertama yang boleh menempel ke tepi atas panel
+   (margin atas negatif). Header bagian ke-2 dan seterusnya harus
+   punya jarak dari isi di atasnya, kalau tidak judul bagiannya
+   menempel ke input/textarea sebelumnya. */
+.form-panel > .form-panel-head:first-child { margin-top: -21px; }
 .form-panel-head p em, .required-mark { color: var(--red); font-style: normal; }
 .report-filter { align-items: end; }
 .report-filter label { display: flex; flex-direction: column; gap: 5px; min-width: 180px; }
@@ -847,7 +852,8 @@ tbody tr:hover { background: #fafbfd; }
 .report-warning { border-left-color: var(--amber); background: var(--amber-soft); }
 .report-method { margin-top: 22px; }
 @media (max-width: 520px) {
-    .form-panel-head { margin: -15px -15px 17px; padding: 14px 15px; }
+    .form-panel-head { margin: 6px -15px 17px; padding: 14px 15px; }
+    .form-panel > .form-panel-head:first-child { margin-top: -15px; }
     .search-field { min-width: 100%; }
     .report-filter label, .report-filter input { min-width: 100%; }
     .report-tabs a { flex: 1 1 calc(50% - 5px); text-align: center; }
