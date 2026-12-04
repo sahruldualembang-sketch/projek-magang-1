@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * desain UI/UX, dan arsip source code / backup, dengan isolasi hak
  * akses per proyek di sisi server (bukan sekadar menyembunyikan menu).
  *
- * Dokumentasi hidup rancangan sistem (Tim 4) tetap tersedia di
+ * Dokumentasi hidup rancangan sistem tetap tersedia di
  * halaman /rancangan-sistem/dokumentasi.
  */
 class SystemDesignController extends Controller
@@ -307,7 +307,7 @@ class SystemDesignController extends Controller
     }
 
     // ------------------------------------------------------------------
-    // Dokumentasi hidup rancangan sistem (Tim 4, halaman lama)
+    // Dokumentasi hidup rancangan sistem (halaman lama)
     // ------------------------------------------------------------------
 
     public function docs()
@@ -368,11 +368,11 @@ class SystemDesignController extends Controller
         $statusFlows = [
             'Penggajian' => [
                 'alur' => 'Draft → (pengajuan) → Disetujui → Dibayar',
-                'catatan' => 'Disetujui bukan berarti sudah dibayar. Persetujuan Direktur masih menjadi pekerjaan Tim 1.',
+                'catatan' => 'Disetujui bukan berarti sudah dibayar. Persetujuan Direktur dilakukan pada modul Penggajian.',
             ],
             'Pesanan' => [
                 'alur' => 'Penawaran → Menunggu → Disetujui → Diproses → Selesai / Dibatalkan',
-                'catatan' => 'Status pengerjaan dan durasi target masih menjadi pekerjaan Tim 2.',
+                'catatan' => 'Status pengerjaan dan durasi target belum tersedia.',
             ],
             'Invoice' => [
                 'alur' => 'Draft → Terkirim → Sebagian Dibayar → Lunas / Jatuh Tempo / Dibatalkan',
@@ -393,8 +393,8 @@ class SystemDesignController extends Controller
         ];
 
         $revisionHistory = [
-            ['tanggal' => '2026-12-01', 'versi' => 'Tim 3', 'pembuat' => 'Tim 3', 'perubahan' => 'Pengeluaran, kategori, utang uang/barang, pembayaran utang, audit dan pembatalan.', 'status' => 'Selesai diimplementasikan'],
-            ['tanggal' => '2026-12-02', 'versi' => 'Tim 4', 'pembuat' => 'Tim 4', 'perubahan' => 'Katalog otorisasi per akun, middleware backend, audit hak akses, Rancangan Sistem, Laporan Terpadu, Laporan Akhir, integrasi Tim 3.', 'status' => 'Selesai diimplementasikan'],
+            ['tanggal' => '2026-12-01', 'versi' => '1.0', 'pembuat' => 'Pengembang', 'perubahan' => 'Pengeluaran, kategori, utang uang/barang, pembayaran utang, audit dan pembatalan.', 'status' => 'Selesai diimplementasikan'],
+            ['tanggal' => '2026-12-02', 'versi' => '1.1', 'pembuat' => 'Pengembang', 'perubahan' => 'Katalog otorisasi per akun, middleware backend, audit hak akses, Rancangan Sistem, Laporan Terpadu, Laporan Akhir, integrasi modul keuangan.', 'status' => 'Selesai diimplementasikan'],
             ['tanggal' => '2026-12-04', 'versi' => 'PRD 1.0', 'pembuat' => 'Modul Perancang Sistem', 'perubahan' => 'Perancangan proyek pesanan klien dengan hak akses per proyek, desain UI/UX, dan arsip source code / backup.', 'status' => 'Selesai diimplementasikan'],
         ];
 

@@ -197,7 +197,7 @@
     <footer class="payslip-signatures" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: center; font-size: 11px; color: #475569; margin-top: 40px; padding-top: 20px; border-top: 1px dashed #cbd5e1;">
         <div>
             <p style="margin-bottom: 44px;">Disiapkan oleh,<br><strong>Human Resources (HRD)</strong></p>
-            <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">Tim HRD</p>
+            <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">HRD</p>
         </div>
         <div>
             <p style="margin-bottom: 44px;">Disetujui oleh,<br><strong>Direktur</strong></p>

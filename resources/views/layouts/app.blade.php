@@ -64,7 +64,7 @@
             if (! is_array($item)) {
                 return false;
             }
-            // Menu modul mengikuti hak menu per akun (Tim 4). Menu sistem yang
+            // Menu modul mengikuti hak menu per akun. Menu sistem yang
             // membawa daftar roles juga harus cocok dengan peran bisnis (mis. Piutang).
             if (isset($item['slug']) && ! $canMenu($item['slug'])) {
                 return false;

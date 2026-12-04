@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Katalog dan pemeriksaan otorisasi terpusat (Tim 4).
+ * Katalog dan pemeriksaan otorisasi terpusat.
  *
  * Sumber kebenaran katalog ada di config/simlji.php (daftar modul) dan
  * config/otorisasi.php (kelompok, menu sistem, dan label tindakan).
@@ -121,7 +121,7 @@ class MenuAccess
             }
         }
 
-        // Tim 3: pembayaran utang uang/barang dicatat pada modul terkait.
+        // Pembayaran utang uang/barang dicatat pada modul terkait.
         if (in_array($key, ['money_debts', 'goods_debts'], true)) {
             $actionDefinitions['pay'] = ['super_admin', 'finance'];
         }

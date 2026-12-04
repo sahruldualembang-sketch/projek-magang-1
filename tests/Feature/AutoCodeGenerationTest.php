@@ -32,7 +32,7 @@ class AutoCodeGenerationTest extends TestCase
         $this->actingAs($this->admin());
 
         $this->get('/modul/assets/buat')->assertOk()->assertSee($this->prefix('AST').'001');
-        // Klien memakai format Tim 2 (CL-YYYY-0001) lewat storeClient/generateClientCode.
+        // Klien memakai format (CL-YYYY-0001) lewat storeClient/generateClientCode.
         $this->get('/modul/clients/buat')->assertOk()->assertSee($this->prefix('CL').'0001');
         $this->get('/modul/employees/buat')->assertOk()->assertSee($this->prefix('KRY').'001');
         $this->get('/modul/utang/buat')->assertOk()->assertSee($this->prefix('UTG').'001');

@@ -45,8 +45,8 @@ private function definition(string $module, string $ability = 'read'): array
  {
      $d = config("simlji.$module");
      abort_unless($d && $module !== 'profit-loss', 404);
-     // Tim 2 menambahkan izin granular read/write/delete; modul lama tetap
-     // memakai daftar roles sebagai fallback (perilaku Tim 3/4).
+     // Izin granular read/write/delete; modul lama tetap
+     // memakai daftar roles sebagai fallback.
      $roles = match ($ability) {
          'write' => $d['write_roles'] ?? config("simlji_permissions.{$module}.write") ?? $d['roles'],
          'delete' => $d['delete_roles'] ?? config("simlji_permissions.{$module}.delete") ?? $d['write_roles'] ?? config("simlji_permissions.{$module}.write") ?? $d['roles'],

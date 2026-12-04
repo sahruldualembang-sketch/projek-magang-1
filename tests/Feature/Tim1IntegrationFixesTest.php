@@ -81,7 +81,7 @@ class Tim1IntegrationFixesTest extends TestCase
             ->assertSee('Persetujuan Jadwal')
             ->assertSee('Laporan Kunjungan');
 
-        // Cabut izin menu Tim 1 untuk akun ini -> tautan harus hilang dari sidebar.
+        // Cabut izin menu HR untuk akun ini -> tautan harus hilang dari sidebar.
         MenuAccess::sync($operations, ['menu:clients']);
 
         $this->actingAs($operations)

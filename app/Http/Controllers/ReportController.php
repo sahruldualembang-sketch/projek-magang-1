@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Pusat Laporan Terpadu (Tim 4).
+ * Pusat Laporan Terpadu.
  *
  * Laporan hanya membaca data yang sudah ada. Tidak ada tabel saldo baru,
  * sehingga angka tidak tercatat ganda. Definisi tiap laporan dijelaskan pada
@@ -169,6 +169,17 @@ class ReportController extends Controller
         ];
     }
 
+    /** Satu kartu total untuk tab laporan: label, nilai tampil, catatan. */
+    private function totalCard(string $label, string $display, string $note = ''): array
+    {
+        return ['label' => $label, 'display' => $display, 'note' => $note];
+    }
+
+    private function rupiah(float $value): string
+    {
+        return 'Rp ' . number_format($value, 0, ',', '.');
+    }
+
     private function build(string $type, string $start, string $end): array
     {
         return match ($type) {
@@ -239,6 +250,12 @@ class ReportController extends Controller
                 'status' => $row->status,
             ])->all();
 
+        // Total dihitung dari seluruh pesanan pada periode (tanpa batas 300 baris).
+        $totals = DB::table('orders')
+            ->whereBetween('order_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(total_amount), 0) as total, COALESCE(SUM(CASE WHEN status = ? THEN total_amount ELSE 0 END), 0) as selesai', ['Selesai'])
+            ->first();
+
         return [
             'title' => 'Laporan Penjualan / Pesanan',
             'note' => 'Nilai pesanan berasal dari total pesanan. Status "Selesai" belum tentu sudah dibayar; lihat Laporan Penerimaan dan Piutang untuk kas.',
@@ -251,6 +268,11 @@ class ReportController extends Controller
                 ['key' => 'status', 'label' => 'Status'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Nilai Pesanan', $this->rupiah((float) $totals->total), 'Seluruh pesanan pada periode.'),
+                $this->totalCard('Jumlah Pesanan', (string) $totals->jumlah, 'Dokumen pesanan pada periode.'),
+                $this->totalCard('Nilai Pesanan Selesai', $this->rupiah((float) $totals->selesai), 'Status Selesai belum tentu sudah dibayar.'),
+            ],
         ];
     }
 
@@ -285,6 +307,11 @@ class ReportController extends Controller
                 'total' => (float) $row->amount,
             ])->all();
 
+        $totals = DB::table('payments')
+            ->whereBetween('payment_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(amount), 0) as total, COALESCE(AVG(amount), 0) as rata')
+            ->first();
+
         return [
             'title' => 'Laporan Penerimaan Kas dari Invoice',
             'note' => 'Diambil dari tabel transaksi pembayaran invoice: setiap DP/cicilan/pelunasan tercatat sebagai satu baris dengan nominal sebenarnya.',
@@ -298,6 +325,11 @@ class ReportController extends Controller
                 ['key' => 'total', 'label' => 'Nominal Diterima', 'money' => true],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Kas Diterima', $this->rupiah((float) $totals->total), 'Seluruh pembayaran tercatat pada periode.'),
+                $this->totalCard('Jumlah Transaksi', (string) $totals->jumlah, 'DP, cicilan, dan pelunasan.'),
+                $this->totalCard('Rata-rata per Transaksi', $this->rupiah((float) $totals->rata), 'Total dibagi jumlah transaksi.'),
+            ],
         ];
     }
 
@@ -332,6 +364,13 @@ class ReportController extends Controller
                 ];
             })->all();
 
+        $base = DB::table('invoices')
+            ->whereNotIn('status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
+            ->whereBetween('issue_date', [$start, $end]);
+        $sisa = (float) (clone $base)->sum(DB::raw('total_amount - amount_paid'));
+        $jumlah = (int) (clone $base)->count();
+        $terlambat = (float) (clone $base)->whereDate('due_date', '<', now()->toDateString())->sum(DB::raw('total_amount - amount_paid'));
+
         return [
             'title' => 'Laporan Piutang',
             'note' => 'Piutang berasal dari invoice yang belum lunas. Tidak ada tabel piutang terpisah agar saldo tidak ganda. Sisa = total invoice dikurangi pembayaran tercatat (kolom Terbayar). Invoice Draft tidak dihitung karena belum diterbitkan ke klien.',
@@ -345,6 +384,11 @@ class ReportController extends Controller
                 ['key' => 'status', 'label' => 'Status'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Sisa Piutang', $this->rupiah($sisa), 'Invoice belum lunas pada periode.'),
+                $this->totalCard('Jumlah Invoice', (string) $jumlah, 'Invoice belum lunas.'),
+                $this->totalCard('Piutang Terlambat', $this->rupiah($terlambat), 'Sisa piutang yang sudah lewat jatuh tempo.'),
+            ],
         ];
     }
 
@@ -374,6 +418,11 @@ class ReportController extends Controller
                 'pembayaran' => $row->payment_status ?: '—',
             ])->all();
 
+        $totals = DB::table('expenses')
+            ->whereBetween('expense_date', [$start, $end])
+            ->selectRaw("COUNT(*) as jumlah, COALESCE(SUM(amount), 0) as total, COALESCE(SUM(CASE WHEN status IN ('Disetujui', 'Dibayar') THEN amount ELSE 0 END), 0) as diakui, COALESCE(SUM(CASE WHEN obligation_status = 'Diutang' THEN amount ELSE 0 END), 0) as diutang")
+            ->first();
+
         return [
             'title' => 'Laporan Pengeluaran Perusahaan',
             'note' => 'Status persetujuan terpisah dari status pembayaran. Pengeluaran Diutang tidak dihitung sebagai kas keluar; lihat Laporan Utang.',
@@ -391,6 +440,11 @@ class ReportController extends Controller
                 ['key' => 'pembayaran', 'label' => 'Pembayaran'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Pengeluaran', $this->rupiah((float) $totals->total), 'Seluruh pengeluaran pada periode.'),
+                $this->totalCard('Disetujui / Dibayar', $this->rupiah((float) $totals->diakui), 'Diakui sebagai biaya pada periode.'),
+                $this->totalCard('Diutang', $this->rupiah((float) $totals->diutang), 'Belum kas keluar; lihat Laporan Utang.'),
+            ],
         ];
     }
 
@@ -428,6 +482,15 @@ class ReportController extends Controller
 
         $rows = $money->concat($goods)->sortByDesc('tanggal')->take(300)->values()->all();
 
+        $moneyTotals = DB::table('money_debts')
+            ->whereBetween('transaction_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(principal), 0) as nilai, COALESCE(SUM(paid_amount), 0) as dibayar, COALESCE(SUM(remaining_amount), 0) as sisa')
+            ->first();
+        $goodsTotals = DB::table('goods_debts')
+            ->whereBetween('received_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(total_value), 0) as nilai, COALESCE(SUM(paid_amount), 0) as dibayar, COALESCE(SUM(remaining_amount), 0) as sisa')
+            ->first();
+
         return [
             'title' => 'Laporan Utang Uang & Utang Barang',
             'note' => 'Utang barang diterima tetapi belum dibayar dicatat sebagai kewajiban, bukan pengeluaran tunai. Setiap cicilan tersimpan pada tabel pembayaran terpisah.',
@@ -443,6 +506,12 @@ class ReportController extends Controller
                 ['key' => 'status', 'label' => 'Status'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Nilai Utang', $this->rupiah((float) $moneyTotals->nilai + (float) $goodsTotals->nilai), 'Utang uang + utang barang pada periode.'),
+                $this->totalCard('Total Dibayar', $this->rupiah((float) $moneyTotals->dibayar + (float) $goodsTotals->dibayar), 'Cicilan yang sudah dibayar.'),
+                $this->totalCard('Total Sisa Utang', $this->rupiah((float) $moneyTotals->sisa + (float) $goodsTotals->sisa), 'Kewajiban yang belum lunas.'),
+                $this->totalCard('Jumlah Utang', (string) ((int) $moneyTotals->jumlah + (int) $goodsTotals->jumlah), 'Catatan utang pada periode.'),
+            ],
         ];
     }
 
@@ -471,9 +540,14 @@ class ReportController extends Controller
                 'dibayar' => $row->paid_at ?: '—',
             ])->all();
 
+        $totals = DB::table('payrolls')
+            ->whereBetween('payroll_period', [substr($start, 0, 7), substr($end, 0, 7)])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(net_salary), 0) as bersih, COALESCE(SUM(basic_salary), 0) as pokok, COALESCE(SUM(allowance), 0) as tunjangan, COALESCE(SUM(deduction), 0) as potongan')
+            ->first();
+
         return [
             'title' => 'Laporan Penggajian',
-            'note' => 'Status Disetujui bukan bukti gaji sudah dibayar. Rincian komponen tunjangan/insentif per alasan belum tersedia karena masih menjadi pekerjaan Tim 1.',
+            'note' => 'Status Disetujui bukan bukti gaji sudah dibayar. Rincian komponen tunjangan/insentif per alasan belum tersedia.',
             'columns' => [
                 ['key' => 'periode', 'label' => 'Periode'],
                 ['key' => 'karyawan', 'label' => 'Karyawan'],
@@ -485,48 +559,80 @@ class ReportController extends Controller
                 ['key' => 'dibayar', 'label' => 'Tanggal Dibayar'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Gaji Bersih', $this->rupiah((float) $totals->bersih), 'Gaji bersih seluruh karyawan pada periode.'),
+                $this->totalCard('Total Gaji Pokok', $this->rupiah((float) $totals->pokok), 'Jumlah gaji pokok.'),
+                $this->totalCard('Total Tunjangan', $this->rupiah((float) $totals->tunjangan), 'Jumlah tunjangan.'),
+                $this->totalCard('Total Potongan', $this->rupiah((float) $totals->potongan), 'Jumlah potongan.'),
+            ],
         ];
     }
 
     private function employees(string $start, string $end): array
     {
-        $rows = DB::table('employees')
-            ->leftJoin('attendances', function ($join) use ($start, $end): void {
-                $join->on('attendances.employee_id', '=', 'employees.id')
-                    ->whereBetween('attendances.attendance_date', [$start, $end]);
-            })
-            ->leftJoin('activities', function ($join) use ($start, $end): void {
-                $join->on('activities.employee_id', '=', 'employees.id')
-                    ->whereBetween('activities.activity_date', [$start, $end]);
-            })
-            ->select([
-                'employees.name',
-                'employees.department',
-                'employees.position',
-                DB::raw("SUM(CASE WHEN attendances.status = 'Hadir' THEN 1 ELSE 0 END) as hadir"),
-                DB::raw("SUM(CASE WHEN attendances.status IN ('Izin','Sakit') THEN 1 ELSE 0 END) as izin_sakit"),
-                DB::raw("SUM(CASE WHEN attendances.status = 'Alpha' THEN 1 ELSE 0 END) as alpha"),
-                DB::raw('COUNT(DISTINCT activities.id) as aktivitas'),
-                DB::raw('COALESCE(ROUND(AVG(activities.progress), 1), 0) as rata_progres'),
-            ])
-            ->groupBy('employees.id', 'employees.name', 'employees.department', 'employees.position')
-            ->orderBy('employees.name')
-            ->limit(300)
+        // Agregat dihitung per tabel secara terpisah, bukan lewat satu JOIN
+        // bertingkat: menggabungkan absensi × aktivitas dalam satu JOIN akan
+        // melipatgandakan baris dan membuat angka Hadir/Izin/Alpha membengkak
+        // pada karyawan yang punya lebih dari satu aktivitas.
+        $employees = DB::table('employees')
+            ->select('id', 'name', 'department', 'position')
+            ->orderBy('name')
+            ->get();
+
+        $attendance = DB::table('attendances')
+            ->whereBetween('attendance_date', [$start, $end])
+            ->select(
+                'employee_id',
+                DB::raw("SUM(CASE WHEN status = 'Hadir' THEN 1 ELSE 0 END) as hadir"),
+                DB::raw("SUM(CASE WHEN status IN ('Izin', 'Sakit') THEN 1 ELSE 0 END) as izin_sakit"),
+                DB::raw("SUM(CASE WHEN status = 'Alpha' THEN 1 ELSE 0 END) as alpha"),
+            )
+            ->groupBy('employee_id')
             ->get()
-            ->map(fn ($row): array => [
-                'karyawan' => $row->name,
-                'departemen' => $row->department ?: '—',
-                'jabatan' => $row->position ?: '—',
-                'hadir' => (int) $row->hadir,
-                'izin_sakit' => (int) $row->izin_sakit,
-                'alpha' => (int) $row->alpha,
-                'aktivitas' => (int) $row->aktivitas,
-                'rata_progres' => (float) $row->rata_progres . '%',
-            ])->all();
+            ->keyBy('employee_id');
+
+        $activities = DB::table('activities')
+            ->whereBetween('activity_date', [$start, $end])
+            ->select(
+                'employee_id',
+                DB::raw('COUNT(*) as aktivitas'),
+                DB::raw('COALESCE(ROUND(AVG(progress), 1), 0) as rata_progres'),
+            )
+            ->groupBy('employee_id')
+            ->get()
+            ->keyBy('employee_id');
+
+        $rows = $employees->map(function ($employee) use ($attendance, $activities): array {
+            $att = $attendance->get($employee->id);
+            $act = $activities->get($employee->id);
+
+            return [
+                'karyawan' => $employee->name,
+                'departemen' => $employee->department ?: '—',
+                'jabatan' => $employee->position ?: '—',
+                'hadir' => (int) ($att->hadir ?? 0),
+                'izin_sakit' => (int) ($att->izin_sakit ?? 0),
+                'alpha' => (int) ($att->alpha ?? 0),
+                'aktivitas' => (int) ($act->aktivitas ?? 0),
+                'rata_progres' => (float) ($act->rata_progres ?? 0) . '%',
+            ];
+        })->take(300)->values()->all();
+
+        $totalKaryawan = (int) DB::table('employees')->count();
+        $totalHadir = (int) DB::table('attendances')
+            ->where('status', 'Hadir')
+            ->whereBetween('attendance_date', [$start, $end])
+            ->count();
+        $totalAktivitas = (int) DB::table('activities')
+            ->whereBetween('activity_date', [$start, $end])
+            ->count();
+        $rataProgres = (float) DB::table('activities')
+            ->whereBetween('activity_date', [$start, $end])
+            ->avg('progress');
 
         return [
             'title' => 'Laporan Karyawan, Absensi & Aktivitas',
-            'note' => 'Angka kehadiran dihitung dari tanggal absensi pada periode. Foto dan koordinat kunjungan belum tersedia karena masih menjadi pekerjaan Tim 1.',
+            'note' => 'Angka kehadiran dihitung dari tanggal absensi pada periode. Foto dan koordinat kunjungan dapat dilihat pada menu Laporan Kunjungan.',
             'columns' => [
                 ['key' => 'karyawan', 'label' => 'Karyawan'],
                 ['key' => 'departemen', 'label' => 'Departemen'],
@@ -538,22 +644,49 @@ class ReportController extends Controller
                 ['key' => 'rata_progres', 'label' => 'Rata-rata Progres'],
             ],
             'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Total Karyawan', (string) $totalKaryawan, 'Karyawan terdaftar.'),
+                $this->totalCard('Total Hari Hadir', (string) $totalHadir, 'Jumlah hari Hadir pada periode.'),
+                $this->totalCard('Total Aktivitas', (string) $totalAktivitas, 'Aktivitas tercatat pada periode.'),
+                $this->totalCard('Rata-rata Progres', number_format($rataProgres, 1, ',', '.') . '%', 'Rata-rata progres seluruh aktivitas.'),
+            ],
         ];
     }
 
     private function partners(): array
     {
+        $rows = DB::table('partners')
+            ->select(['name', 'type', 'contact_name', 'status', 'created_at'])
+            ->orderBy('name')
+            ->limit(300)
+            ->get()
+            ->map(fn ($row): array => [
+                'nama' => $row->name,
+                'bidang' => $row->type,
+                'pic' => $row->contact_name ?: '—',
+                'status' => $row->status,
+                'terdaftar' => $row->created_at ? substr((string) $row->created_at, 0, 10) : '—',
+            ])->all();
+
+        $jumlah = (int) DB::table('partners')->count();
+        $aktif = (int) DB::table('partners')->where('status', 'Aktif')->count();
+
         return [
             'title' => 'Laporan Mitra Kerja Sama',
-            'note' => 'Menu dan tabel Mitra Kerja Sama belum tersedia pada repositori ini (pekerjaan Tim 2). Katalog otorisasi Tim 4 sudah menyiapkan slug "partners"; laporan ini akan otomatis terisi setelah modul tersebut ditambahkan.',
+            'note' => 'Diambil dari modul Mitra Kerja Sama. Data mitra tidak terikat periode laporan; yang tampil adalah seluruh mitra tercatat. Mitra tetap dibedakan dari klien, pemasok/vendor, dan kreditur.',
             'columns' => [
                 ['key' => 'nama', 'label' => 'Nama Mitra'],
                 ['key' => 'bidang', 'label' => 'Bidang Kerja Sama'],
                 ['key' => 'pic', 'label' => 'PIC Internal'],
-                ['key' => 'periode', 'label' => 'Periode'],
                 ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'terdaftar', 'label' => 'Terdaftar Sejak'],
             ],
-            'rows' => [],
+            'rows' => $rows,
+            'totals' => [
+                $this->totalCard('Jumlah Mitra', (string) $jumlah, 'Mitra tercatat.'),
+                $this->totalCard('Mitra Aktif', (string) $aktif, 'Mitra berstatus Aktif.'),
+                $this->totalCard('Mitra Tidak Aktif', (string) ($jumlah - $aktif), 'Mitra berstatus selain Aktif.'),
+            ],
         ];
     }
 }

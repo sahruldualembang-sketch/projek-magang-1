@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Katalog Otorisasi Terpusat (Tim 4)
+| Katalog Otorisasi Terpusat
 |--------------------------------------------------------------------------
 |
 | Seluruh menu dan tindakan penting didaftarkan di sini. Halaman Manajemen
@@ -38,8 +38,8 @@ return [
         'payrolls' => ['group' => 'hr', 'icon' => 'Rp'],
         'activities' => ['group' => 'hr', 'icon' => '☷'],
         'clients' => ['group' => 'mitra', 'icon' => '♧'],
-        // Slug ini disiapkan untuk Tim 2. Begitu config/simlji.php memuat
-        // "partners", menu otomatis muncul di katalog tanpa ubah kode Tim 4.
+        // Slug ini disiapkan untuk modul mitra. Begitu config/simlji.php memuat
+        // "partners", menu otomatis muncul di katalog tanpa ubah kode.
         'partners' => ['group' => 'mitra', 'icon' => '♢'],
         'products' => ['group' => 'penjualan', 'icon' => '▥'],
         'orders' => ['group' => 'penjualan', 'icon' => '▤'],
@@ -89,7 +89,7 @@ return [
             'icon' => '◫',
             'roles' => ['super_admin', 'director', 'finance'],
         ],
-        // Tim 2 — daftar piutang klien beserta aging dan tindak lanjut.
+        // Daftar piutang klien beserta aging dan tindak lanjut.
         'piutang' => [
             'label' => 'Piutang',
             'group' => 'keuangan',

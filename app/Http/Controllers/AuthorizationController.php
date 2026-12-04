@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * Manajemen Otorisasi Fleksibel per akun (Tim 4).
+ * Manajemen Otorisasi Fleksibel per akun.
  *
  * Admin berwenang memilih akun, mencentang menu dan tindakan yang boleh
  * diakses, lalu menyimpan. Pemeriksaan sebenarnya dilakukan di middleware

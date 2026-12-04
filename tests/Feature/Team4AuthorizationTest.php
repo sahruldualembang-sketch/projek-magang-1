@@ -226,8 +226,8 @@ class Team4AuthorizationTest extends TestCase
             ->assertSee('user_permissions');
 
         $this->actingAs($admin)->get(route('reports.final'))->assertOk()
-            ->assertSee('Laporan Akhir Pekerjaan')
-            ->assertSee('Hasil QA');
+            ->assertSee('Laporan Akhir Aktivitas Karyawan')
+            ->assertSee('Rekap per Karyawan');
     }
 
     public function test_reports_require_menu_permission(): void

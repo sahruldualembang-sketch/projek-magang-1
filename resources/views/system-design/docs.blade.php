@@ -54,35 +54,35 @@
             </table>
         </div>
         <div class="notice">
-            <strong>Mitra Kerja Sama — pemilik Tim 2</strong>
-            <p>Modul ini belum ada pada repositori. Katalog otorisasi sudah menyiapkan slug <code>partners</code>; setelah Tim 2 menambahkan definisinya di <code>config/simlji.php</code>, menu, dokumen perjanjian, riwayat kerja sama, dan laporan mitra otomatis masuk katalog tanpa menulis ulang checkbox. Mitra tetap dibedakan dari klien, pemasok/vendor, dan kreditur.</p>
+            <strong>Mitra Kerja Sama</strong>
+            <p>Modul Mitra Kerja Sama sudah tersedia pada menu Mitra Kerja Sama: data mitra, kontak, dan status tercatat di sana, dan laporan mitra terisi dari data tersebut. Mitra tetap dibedakan dari klien, pemasok/vendor, dan kreditur.</p>
         </div>
     </section>
 
     <section class="panel">
         <div class="panel-head">
-            <div><h2>2. Alur Proses Utama</h2><p>Alur yang harus disepakati lintas tim.</p></div>
+            <div><h2>2. Alur Proses Utama</h2><p>Alur utama aplikasi dari pencatatan sampai penyelesaian.</p></div>
         </div>
         <div class="flow-grid">
             <div class="flow-card">
                 <h3>Penggajian</h3>
                 <div class="flow-line"><span>Data Karyawan</span><i>→</i><span>Draft Payroll</span><i>→</i><span>Komponen Gaji</span><i>→</i><span>Persetujuan Direktur</span><i>→</i><span>Dibayar</span></div>
-                <p>Tim 1 masih perlu menambahkan rincian tunjangan/insentif dan persetujuan Direktur.</p>
+                <p>Rincian tunjangan/insentif per alasan masih dalam pengembangan.</p>
             </div>
             <div class="flow-card">
                 <h3>Pesanan sampai Piutang</h3>
                 <div class="flow-line"><span>Klien</span><i>→</i><span>Pesanan Multi-item</span><i>→</i><span>Kontrak</span><i>→</i><span>Invoice</span><i>→</i><span>DP/Cicilan</span><i>→</i><span>Piutang/Lunas</span></div>
-                <p>Tim 2 masih perlu menambahkan detail item, transaksi pembayaran invoice, dan menu piutang.</p>
+                <p>Detail item pesanan, transaksi pembayaran invoice, dan menu piutang tersedia pada modul terkait.</p>
             </div>
             <div class="flow-card">
                 <h3>Pengeluaran & Utang</h3>
                 <div class="flow-line"><span>Ajukan</span><i>→</i><span>Persetujuan</span><i>→</i><span>Dibayar / Diutang</span><i>→</i><span>Cicilan</span><i>→</i><span>Lunas</span></div>
-                <p>Sudah diimplementasikan Tim 3. Utang uang/barang dibuat otomatis saat pengeluaran diutang dan disetujui.</p>
+                <p>Utang uang/barang dibuat otomatis saat pengeluaran diutang dan disetujui.</p>
             </div>
             <div class="flow-card">
                 <h3>Mitra Kerja Sama</h3>
                 <div class="flow-line"><span>Catat Mitra</span><i>→</i><span>Kontak & Periode</span><i>→</i><span>Dokumen MoU/PKS</span><i>→</i><span>PIC & Status</span><i>→</i><span>Tindak Lanjut</span></div>
-                <p>Menunggu implementasi Tim 2; rancangan dan katalog izin sudah disiapkan Tim 4.</p>
+                <p>Modul Mitra Kerja Sama sudah tersedia pada menu Mitra Kerja Sama.</p>
             </div>
         </div>
     </section>

@@ -98,6 +98,19 @@
             @endforeach
         </div>
 
+        @if(!empty($report['totals'] ?? []))
+            <div class="stat-grid {{ count($report['totals']) === 3 ? 'three' : '' }}">
+                @foreach($report['totals'] as $total)
+                    <div class="stat-card">
+                        <div class="stat-card-top"><span class="stat-card-label">{{ $total['label'] }}</span></div>
+                        <strong>{{ $total['display'] }}</strong>
+                        @if(!empty($total['note']))<small>{{ $total['note'] }}</small>@endif
+                    </div>
+                @endforeach
+            </div>
+            <p class="report-totals-note">Total dihitung dari seluruh data pada periode, bukan hanya {{ count($report['rows']) }} baris yang ditampilkan di bawah.</p>
+        @endif
+
         @if($type === 'ringkasan')
             <div class="report-overview">
                 <div class="report-overview-card">
@@ -162,6 +175,6 @@
 
     <div class="notice">
         <strong>Status ketersediaan data</strong>
-        <p>Transaksi pembayaran invoice (DP/cicilan) dan menu Mitra Kerja Sama belum tersedia karena masih menjadi pekerjaan Tim 2. Laporan ini menandai keterbatasan tersebut secara jujur dan tidak mengarang rincian yang belum ada.</p>
+        <p>Laporan ini hanya menampilkan data yang benar-benar tercatat pada periode yang dipilih; rincian yang belum ada tidak ditampilkan sebagai angka.</p>
     </div>
 @endsection

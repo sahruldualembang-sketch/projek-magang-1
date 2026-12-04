@@ -830,6 +830,11 @@ tbody tr:hover { background: #fafbfd; }
     background: var(--blue-soft);
     color: var(--blue);
 }
+.report-totals-note {
+    margin: -8px 0 16px;
+    color: var(--muted);
+    font-size: 11px;
+}
 .report-section { scroll-margin-top: 95px; }
 .report-section + .report-section { margin-top: 25px; }
 .report-section-heading {
