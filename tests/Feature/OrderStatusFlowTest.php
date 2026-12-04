@@ -106,6 +106,31 @@ class OrderStatusFlowTest extends TestCase
             ->assertSee('Progres Pengerjaan');
     }
 
+    public function test_form_tambah_pesanan_tidak_menampilkan_tanggal_selesai_aktual(): void
+    {
+        // Tanggal selesai aktual baru ada setelah pengerjaan
+        // berjalan/selesai, jadi tidak diisi waktu pesanan baru dibuat.
+        $this->actingAs($this->admin())
+            ->get('/modul/orders/buat')
+            ->assertOk()
+            ->assertDontSee('Tanggal Selesai Aktual');
+    }
+
+    public function test_form_ubah_pesanan_tetap_menampilkan_tanggal_selesai_aktual(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post('/modul/orders', $this->payload('ORD-UJI-009', 'Diproses'));
+
+        $orderId = DB::table('orders')->where('order_number', 'ORD-UJI-009')->value('id');
+
+        $this->actingAs($admin)
+            ->get("/modul/orders/{$orderId}/ubah")
+            ->assertOk()
+            ->assertSee('Tanggal Selesai Aktual');
+    }
+
     public function test_membuat_pesanan_dari_penawaran_tetap_bisa(): void
     {
         $this->actingAs($this->admin())

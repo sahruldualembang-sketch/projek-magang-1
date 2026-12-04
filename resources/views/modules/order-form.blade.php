@@ -68,7 +68,9 @@
             @endif
             <div class="field"><label for="start_date">Tanggal Mulai Pengerjaan</label><input id="start_date" type="date" name="start_date" value="{{ $startDate }}"></div>
             <div class="field"><label for="target_end_date">Target Selesai</label><input id="target_end_date" type="date" name="target_end_date" value="{{ $targetEndDate }}"></div>
+            @if($row)
             <div class="field"><label for="actual_end_date">Tanggal Selesai Aktual</label><input id="actual_end_date" type="date" name="actual_end_date" value="{{ $actualEndDate }}"></div>
+            @endif
             <div class="field"><label for="status_note">Catatan perubahan status</label><input id="status_note" type="text" name="status_note" value="{{ old('status_note','') }}"></div>
             <div class="field"><label for="payment_scheme">Skema Pembayaran</label><select id="payment_scheme" name="payment_scheme"><option value="Tunai" @selected($paymentScheme==='Tunai')>Cash / Tunai</option><option value="Kredit" @selected($paymentScheme==='Kredit')>Kredit / Termin</option></select></div>
             <div class="field"><label for="payment_terms">Termin Pembayaran</label><input id="payment_terms" type="text" name="payment_terms" value="{{ $paymentTerms }}" placeholder="mis. Net 30 / DP 50%"></div>
