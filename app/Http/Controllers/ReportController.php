@@ -61,6 +61,18 @@ class ReportController extends Controller
 
         $isPrint = $request->boolean('print');
 
+        // Tampilan cetak menghasilkan dokumen resmi lengkap (kop perusahaan,
+        // periode, tanda waktu). Karena itu ia mengikuti izin ekspor, bukan
+        // sekadar izin melihat. Tanpa penjagaan ini, pengguna yang hanya boleh
+        // melihat laporan tetap bisa menyimpan PDF lewat URL ?print=1.
+        if ($isPrint) {
+            abort_unless(
+                MenuAccess::allowsAction($request->user(), 'reports', 'export'),
+                403,
+                'Anda tidak memiliki izin mencetak laporan.'
+            );
+        }
+
         $report = $this->build($type, $start, $end);
         $summary = $this->summary($start, $end);
         $profitLoss = $type === 'laba-rugi' ? $this->profitLossService->build($start, $end, $isPrint) : null;

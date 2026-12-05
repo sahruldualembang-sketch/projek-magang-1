@@ -20,7 +20,7 @@
                     <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end, 'format' => 'pdf']) }}">⇩ Ekspor PDF</a>
                 @endif
             @endif
-            @if($type === 'laba-rugi')
+            @if($type === 'laba-rugi' && $canExport)
                 <a class="btn primary print-button"
                    href="{{ route('reports.index', ['type' => $type, 'start' => $start, 'end' => $end, 'print' => 1]) }}"
                    target="_blank" rel="noopener">Cetak / Simpan PDF</a>

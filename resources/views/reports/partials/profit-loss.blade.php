@@ -2,9 +2,11 @@
     Periode laporan: <strong>{{ \Carbon\Carbon::parse($start)->format('d/m/Y') }} – {{ \Carbon\Carbon::parse($end)->format('d/m/Y') }}</strong>
     <span>Periode penggajian: {{ $payrollPeriodStart }} – {{ $payrollPeriodEnd }} (YYYY-MM)</span>
     @unless($isPrint)
+        @if(\App\Support\MenuAccess::allowsAction(auth()->user(), 'reports', 'export'))
         <a class="btn secondary print-button" style="margin-left: auto;"
            href="{{ route('reports.index', ['type' => 'laba-rugi', 'start' => $start, 'end' => $end, 'print' => 1]) }}"
            target="_blank" rel="noopener">Cetak / Simpan PDF</a>
+        @endif
     @endunless
 </p>
 
