@@ -30,8 +30,8 @@
                             @checked(in_array($user->id, $assignedIds) || (int) $design->created_by === (int) $user->id)
                             @disabled((int) $design->created_by === (int) $user->id)>
                         <span>
-                            {{ $user->name }}
-                            <small>{{ $user->email }} · {{ str_replace('_', ' ', $user->role) }}{{ (int) $design->created_by === (int) $user->id ? ' · pembuat' : '' }}</small>
+                            {{ $user->employee?->name ?? $user->name }}
+                            <small>{{ $user->name }} · {{ $user->email }} · {{ str_replace('_', ' ', $user->role) }}{{ (int) $design->created_by === (int) $user->id ? ' · pembuat' : '' }}</small>
                         </span>
                     </label>
                 </div>

@@ -7,6 +7,7 @@
         <div>
             <h1>{{ $design->title }}</h1>
             <p>{{ $design->client_info ?? 'Klien belum dicantumkan.' }} · Dibuat oleh {{ $design->creator?->name ?? '—' }} · Terakhir diperbarui {{ $design->updated_at->format('d M Y H:i') }}</p>
+            <p><strong>Pesanan sumber:</strong> {{ $design->order?->order_number ?? '—' }}</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn secondary" href="{{ route('system-design.index') }}">← Daftar</a>
@@ -52,7 +53,7 @@
         </div>
         <div class="panel-body">
             @foreach($design->users as $user)
-                <span class="role-tag">{{ $user->name }} · {{ str_replace('_', ' ', $user->role) }}</span>
+                <span class="role-tag">{{ $user->employee?->name ?? $user->name }} · {{ str_replace('_', ' ', $user->role) }}</span>
             @endforeach
         </div>
     </section>

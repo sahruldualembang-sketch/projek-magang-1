@@ -30,6 +30,8 @@ return [
         'title' => 'Aktivitas Karyawan', 'singular' => 'Aktivitas', 'table' => 'activities', 'roles' => ['super_admin', 'director', 'hr', 'operations', 'staff'],
         'fields' => [
             ['name'=>'employee_id','label'=>'Karyawan','type'=>'relation','rules'=>'required|exists:employees,id','relation'=>'employees'],
+            ['name'=>'order_id','label'=>'Pesanan Terkait','type'=>'relation','rules'=>'nullable|exists:orders,id','relation'=>'orders'],
+            ['name'=>'system_design_id','label'=>'Rancangan Sistem Terkait','type'=>'relation','rules'=>'nullable|exists:system_designs,id','relation'=>'system_designs'],
             ['name'=>'title','label'=>'Judul Aktivitas','type'=>'text','rules'=>'required|string|max:180'],
             ['name'=>'description','label'=>'Deskripsi','type'=>'textarea','rules'=>'nullable|string|max:2000'],
             ['name'=>'activity_date','label'=>'Tanggal Aktivitas','type'=>'date','rules'=>'required|date'],
