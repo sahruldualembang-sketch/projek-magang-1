@@ -73,7 +73,7 @@ class FullSpecTim2Test extends TestCase
         $order = DB::table('orders')->insertGetId([
             'order_number' => 'ORD-1', 'client_id' => $client, 'order_date' => now()->toDateString(), 'description' => 'd',
             'quantity' => 1, 'unit_price' => 1000000, 'total_amount' => 1000000, 'tax_amount' => 0, 'status' => 'Selesai', 'progress' => 100,
-            'payment_scheme' => 'Kredit', 'payment_terms' => 'DP 30% + Net 30', 'dp_amount' => 300000, 'created_at' => now(), 'updated_at' => now(),
+            'payment_scheme' => 'Kredit', 'payment_terms' => 'DP 30% + Net 30', 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('order_items')->insert(['order_id' => $order, 'product_name' => 'Item', 'item_type' => 'Produk', 'quantity' => 1, 'unit_price' => 1000000, 'discount' => 0, 'total' => 1000000, 'created_at' => now(), 'updated_at' => now()]);
 
