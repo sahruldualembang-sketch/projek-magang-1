@@ -25,12 +25,16 @@ class PayrollController extends Controller
             'periode' => ['nullable', 'date_format:Y-m'],
             'status' => ['nullable', 'string', 'max:40'],
             'q' => ['nullable', 'string', 'max:120'],
+            'urutan' => ['nullable', 'string', 'in:input,periode'],
         ]);
 
-        $query = Payroll::query()
-            ->with(['employee', 'items'])
-            ->orderByDesc('payroll_period')
-            ->orderByDesc('id');
+        $urutan = $filters['urutan'] ?? 'input';
+        $query = Payroll::query()->with(['employee', 'items']);
+        if ($urutan === 'periode') {
+            $query->orderByDesc('payroll_period')->orderByDesc('id');
+        } else {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+        }
 
         if ($user->role === 'staff') {
             $query->where('employee_id', $user->employee_id)
@@ -75,6 +79,7 @@ class PayrollController extends Controller
                 'periode' => $filters['periode'] ?? '',
                 'status' => $filters['status'] ?? '',
                 'q' => $filters['q'] ?? '',
+                'urutan' => $urutan,
             ],
             'pendingDirectorCount' => $pendingDirectorCount,
             'approvedReadyPayCount' => $approvedReadyPayCount,

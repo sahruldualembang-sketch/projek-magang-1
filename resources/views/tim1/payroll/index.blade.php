@@ -98,6 +98,13 @@
                     @endforeach
                 </select>
             </label>
+            <label class="search-field">
+                <span>Urutkan</span>
+                <select name="urutan">
+                    <option value="input" @selected($filters['urutan'] === 'input')>Input terbaru</option>
+                    <option value="periode" @selected($filters['urutan'] === 'periode')>Periode terbaru</option>
+                </select>
+            </label>
             <div class="filter-actions">
                 <button class="btn secondary" type="submit">Terapkan Filter</button>
                 <a class="btn ghost" href="{{ route('tim1.payroll.index') }}">Reset</a>
