@@ -36,6 +36,18 @@
             </div>
 
             <div class="field">
+                <label for="order_id">Pesanan Sumber</label>
+                <select id="order_id" name="order_id">
+                    <option value="">Tidak dari pesanan tertentu</option>
+                    @foreach($orders as $order)
+                        <option value="{{ $order->id }}" @selected((string) old('order_id', $design?->order_id ?? $selectedOrderId) === (string) $order->id)>{{ $order->order_number }}</option>
+                    @endforeach
+                </select>
+                <small>Kosongkan informasi klien untuk mengisi otomatis dari pesanan yang dipilih.</small>
+                @error('order_id')<small class="field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="field">
                 <label for="client_info">Informasi Klien</label>
                 <input id="client_info" type="text" name="client_info" maxlength="1000" value="{{ old('client_info', $design?->client_info) }}" placeholder="Misal: PT Cakrawala Digital — Bpk. Rizal Akbar">
                 @error('client_info')<small class="field-error">{{ $message }}</small>@enderror
@@ -82,8 +94,8 @@
                     <label class="option-card">
                         <input type="checkbox" name="user_ids[]" value="{{ $user->id }}" @checked(in_array($user->id, (array) $assignedIds))>
                         <span>
-                            {{ $user->name }}
-                            <small>{{ $user->email }} · {{ str_replace('_', ' ', $user->role) }}</small>
+                            {{ $user->employee?->name ?? $user->name }}
+                            <small>{{ $user->name }} · {{ $user->email }} · {{ str_replace('_', ' ', $user->role) }}</small>
                         </span>
                     </label>
                 </div>

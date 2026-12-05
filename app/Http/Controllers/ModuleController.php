@@ -138,7 +138,7 @@ private function definition(string $module, string $ability = 'read'): array
      return $labels;
  }
 
- private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
+ private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name','system_designs'=>'title',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
  private function listingConfiguration(string $module): array
  {
      $employeeName = [
@@ -637,6 +637,10 @@ if (! empty($d['track_actors'])) {
      }
      $this->audit($module, 'created', $id, null, $data);
 
+     if ($module === 'activities' && ! empty($data['order_id'])) {
+         $this->syncOrderFromActivity((int) $data['order_id'], (string) $data['status'], (int) $data['progress']);
+     }
+
      if ($module === 'payments') {
          $this->recalcInvoice((int) $data['invoice_id']);
      }
@@ -775,6 +779,14 @@ if (! empty($d['track_actors'])) {
      DB::table($d['table'])->where('id', $id)->update($data + ['updated_at' => now()]);
      $this->audit($module, 'updated', $id, (array) $before, $data);
 
+     if ($module === 'activities' && ! empty($before->order_id)) {
+         $this->syncOrderFromActivity(
+             (int) $before->order_id,
+             (string) ($data['status'] ?? $before->status),
+             (int) ($data['progress'] ?? $before->progress)
+         );
+     }
+
      if ($module === 'employees') {
          $user = User::where('employee_id', $id)->first();
          if ($user) {
@@ -855,6 +867,10 @@ if (! empty($d['track_actors'])) {
          'status' => $validated['status'],
      ]);
 
+     if (! empty($before->order_id)) {
+         $this->syncOrderFromActivity((int) $before->order_id, (string) $validated['status'], (int) $validated['progress']);
+     }
+
      return redirect()->route('modules.index', 'activities')
          ->with('success', 'Progres aktivitas berhasil diperbarui.');
  }
@@ -880,6 +896,9 @@ if (! empty($d['track_actors'])) {
 
      DB::table($d['table'])->where('id', $id)->update(['status' => $w['pending_status'], 'updated_at' => now()]);
      $this->audit($module, 'submitted', $id, (array) $row, ['status' => $w['pending_status']]);
+     if ($module === 'orders') {
+         $this->syncActivitiesForOrder($id, (string) $w['pending_status'], (int) ($row->progress ?? 0));
+     }
 
      return back()->with('success', $d['singular'] . ' berhasil diajukan untuk persetujuan.');
  }
@@ -914,6 +933,9 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $payload, $after): void {
          DB::table($d['table'])->where('id', $id)->update($payload);
          $this->audit($module, 'approved', $id, (array) $row, $after);
+         if ($module === 'orders') {
+             $this->syncActivitiesForOrder($id, (string) $w['approved_status'], (int) ($row->progress ?? 0));
+         }
          if (! empty($d['debt_workflow']) && ($row->obligation_status ?? null) === 'Diutang' && empty($row->debt_id)) {
              $this->createDebtFromExpense($row, $id);
          }
@@ -972,6 +994,9 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $data, $audit): void {
          DB::table($d['table'])->where('id', $id)->update($data);
          $this->audit($module, 'paid', $id, (array) $row, $audit);
+         if ($module === 'orders') {
+             $this->syncActivitiesForOrder($id, (string) $w['paid_status'], (int) ($row->progress ?? 0));
+         }
          if (! empty($d['debt_workflow']) && ! empty($row->debt_id)) {
              $this->recordDebtPaymentFromExpense($row, $data);
          }
@@ -1087,6 +1112,9 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $after, $validated, $debtModule, $debtId): void {
          DB::table($d['table'])->where('id', $id)->update($after + ['updated_at' => now()]);
          $this->audit($module, 'cancelled', $id, (array) $row, $after + ['reason' => $validated['reason']]);
+         if ($module === 'orders') {
+             $this->syncActivitiesForOrder($id, 'Dibatalkan', (int) ($row->progress ?? 0));
+         }
 
          if ($debtModule && $debtId) {
              $column = $debtModule === 'goods_debts' ? 'payment_status' : 'status';
@@ -1130,6 +1158,9 @@ if (! empty($d['track_actors'])) {
 
      DB::table($d['table'])->where('id', $id)->update(['status' => $w['draft_status'], 'updated_at' => now()]);
      $this->audit($module, 'returned', $id, (array) $row, ['status' => $w['draft_status'], 'reason' => $validated['reason']]);
+     if ($module === 'orders') {
+         $this->syncActivitiesForOrder($id, (string) $w['draft_status'], (int) ($row->progress ?? 0));
+     }
 
      return back()->with('success', $d['singular'] . ' dikembalikan ke Draft untuk diperbaiki.');
  }
@@ -1353,10 +1384,59 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          if ($oldStatus !== $data['status'] || $oldProgress !== $data['progress']) {
              $this->recordOrderStatus($id, $oldStatus, $data['status'], $data['progress'], $data['status_note'], $oldStatus !== $data['status'] ? 'status' : 'progress');
          }
+         $this->syncActivitiesForOrder($id, (string) $data['status'], (int) ($data['progress'] ?? 0));
      });
      $this->audit('orders', 'updated', $id, (array) $before, $data);
 
      return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil diperbarui.');
+ }
+
+ /** Samakan status & progres aktivitas karyawan dengan status pesanan sumbernya. */
+ private function syncActivitiesForOrder(int $orderId, string $orderStatus, int $progress): void
+ {
+     $map = [
+         'Pesanan Baru' => 'Belum Dimulai',
+         'Penawaran' => 'Belum Dimulai',
+         'Menunggu' => 'Belum Dimulai',
+         'Disetujui' => 'Belum Dimulai',
+         'Diproses' => 'Proses',
+         'Selesai' => 'Selesai',
+         'Dibatalkan' => 'Tertunda',
+     ];
+
+     $activityStatus = $map[$orderStatus] ?? 'Belum Dimulai';
+     $activityProgress = $orderStatus === 'Selesai'
+         ? 100
+         : max(0, min(100, $progress));
+
+     DB::table('activities')->where('order_id', $orderId)->update([
+         'status' => $activityStatus,
+         'progress' => $activityProgress,
+         'updated_at' => now(),
+     ]);
+ }
+
+ /** Samakan status & progres pesanan dengan aktivitas karyawan yang diperbarui. */
+ private function syncOrderFromActivity(int $orderId, string $activityStatus, int $progress): void
+ {
+     $map = [
+         'Belum Dimulai' => 'Pesanan Baru',
+         'Proses' => 'Diproses',
+         'Selesai' => 'Selesai',
+         'Tertunda' => 'Menunggu',
+     ];
+
+     $orderStatus = $map[$activityStatus] ?? 'Pesanan Baru';
+     $orderProgress = $orderStatus === 'Selesai' ? 100 : max(0, min(100, $progress));
+     $payload = ['status' => $orderStatus, 'progress' => $orderProgress, 'updated_at' => now()];
+
+     if ($orderStatus === 'Selesai') {
+         $current = DB::table('orders')->where('id', $orderId)->value('actual_end_date');
+         $payload['actual_end_date'] = $current ?: now()->toDateString();
+     }
+
+     DB::table('orders')->where('id', $orderId)->update($payload);
+     $this->syncActivitiesForOrder($orderId, $orderStatus, $orderProgress);
  }
 
  private function orderColumns(array $data): array

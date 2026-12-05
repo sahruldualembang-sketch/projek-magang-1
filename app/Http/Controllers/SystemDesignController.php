@@ -40,7 +40,7 @@ class SystemDesignController extends Controller
         $user = auth()->user();
 
         $designs = SystemDesign::visibleTo($user)
-            ->with(['users:id,name', 'creator:id,name'])
+            ->with(['users:id,name', 'creator:id,name', 'order:id,order_number'])
             ->withCount(['designFiles', 'backupFiles'])
             ->latest('updated_at')
             ->get();
@@ -56,9 +56,11 @@ class SystemDesignController extends Controller
 
     public function create()
     {
-        $users = User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role']);
+        $users = User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id']);
+        $orders = DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description']);
+        $selectedOrderId = request()->integer('order_id') ?: null;
 
-        return view('system-design.form', ['design' => null, 'users' => $users]);
+        return view('system-design.form', compact('users', 'orders', 'selectedOrderId') + ['design' => null]);
     }
 
     public function store(Request $request)
@@ -66,9 +68,16 @@ class SystemDesignController extends Controller
         $validated = $this->validateDesign($request);
 
         $design = DB::transaction(function () use ($validated, $request): SystemDesign {
+            $orderId = $validated['order_id'] ?? null;
+            $clientInfo = trim((string) ($validated['client_info'] ?? ''));
+            if ($clientInfo === '') {
+                $clientInfo = $this->clientInfoFromOrder($orderId) ?? '';
+            }
+
             $design = SystemDesign::create([
                 'title' => $validated['title'],
-                'client_info' => $validated['client_info'] ?? null,
+                'client_info' => $clientInfo !== '' ? $clientInfo : null,
+                'order_id' => $orderId,
                 'modules' => $this->normalizeModules($validated['modules'] ?? []),
                 'specifications' => $validated['specifications'] ?? null,
                 'created_by' => auth()->id(),
@@ -90,8 +99,10 @@ class SystemDesignController extends Controller
         $this->authorizeDesign($design);
 
         $design->load([
-            'users:id,name,email,role',
+            'users:id,name,email,role,employee_id',
+            'users.employee:id,name',
             'creator:id,name',
+            'order:id,order_number,client_id',
             'designFiles.uploader:id,name',
             'backupFiles.uploader:id,name',
         ]);
@@ -112,9 +123,11 @@ class SystemDesignController extends Controller
     {
         $this->authorizeDesign($design);
 
-        $users = User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role']);
+        $users = User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id']);
+        $orders = DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description']);
+        $selectedOrderId = (int) $design->order_id;
 
-        return view('system-design.form', compact('design', 'users'));
+        return view('system-design.form', compact('design', 'users', 'orders', 'selectedOrderId'));
     }
 
     public function update(Request $request, SystemDesign $design)
@@ -125,9 +138,16 @@ class SystemDesignController extends Controller
         $before = ['title' => $design->title, 'client_info' => $design->client_info];
 
         DB::transaction(function () use ($validated, $request, $design): void {
+            $orderId = $validated['order_id'] ?? null;
+            $clientInfo = trim((string) ($validated['client_info'] ?? ''));
+            if ($clientInfo === '') {
+                $clientInfo = $this->clientInfoFromOrder($orderId) ?? '';
+            }
+
             $design->update([
                 'title' => $validated['title'],
-                'client_info' => $validated['client_info'] ?? null,
+                'client_info' => $clientInfo !== '' ? $clientInfo : null,
+                'order_id' => $orderId,
                 'modules' => $this->normalizeModules($validated['modules'] ?? []),
                 'specifications' => $validated['specifications'] ?? null,
             ]);
@@ -168,7 +188,7 @@ class SystemDesignController extends Controller
     {
         $this->authorizeManage($design);
 
-        $users = User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role']);
+        $users = User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id']);
         $assignedIds = $design->users()->pluck('users.id')->all();
 
         return view('system-design.access', compact('design', 'users', 'assignedIds'));
@@ -440,10 +460,31 @@ class SystemDesignController extends Controller
         );
     }
 
+    /** Ambil informasi klien dari pesanan yang dipilih. */
+    private function clientInfoFromOrder(?int $orderId): ?string
+    {
+        if (! $orderId) {
+            return null;
+        }
+
+        $client = DB::table('clients')
+            ->join('orders', 'orders.client_id', '=', 'clients.id')
+            ->where('orders.id', $orderId)
+            ->select('clients.company_name', 'clients.contact_name')
+            ->first();
+
+        if (! $client) {
+            return null;
+        }
+
+        return trim(($client->company_name ?? '') . ($client->contact_name ? ' — ' . $client->contact_name : '')) ?: null;
+    }
+
     private function validateDesign(Request $request): array
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'order_id' => ['nullable', 'exists:orders,id'],
             'client_info' => ['nullable', 'string', 'max:1000'],
             'modules' => ['nullable', 'array'],
             // Nama boleh kosong per baris; baris kosong dibuang di

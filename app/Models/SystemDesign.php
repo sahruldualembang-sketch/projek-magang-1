@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SystemDesign extends Model
 {
-    protected $fillable = ['title', 'client_info', 'modules', 'specifications', 'created_by'];
+    protected $fillable = ['title', 'client_info', 'order_id', 'modules', 'specifications', 'created_by'];
 
     protected $casts = [
         'modules' => 'array',
@@ -25,6 +25,12 @@ class SystemDesign extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Pesanan klien yang menjadi sumber perancangan ini. */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Order::class, 'order_id');
     }
 
     /** Pengguna yang ditugaskan ke perancangan ini (Epic 1). */

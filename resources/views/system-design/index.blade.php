@@ -31,11 +31,12 @@
         @else
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Judul Aplikasi</th><th>Klien</th><th>Modul</th><th>Desain</th><th>Backup</th><th>Terakhir diperbarui</th><th></th></tr></thead>
+                    <thead><tr><th>Judul Aplikasi</th><th>Pesanan Sumber</th><th>Klien</th><th>Modul</th><th>Desain</th><th>Backup</th><th>Terakhir diperbarui</th><th></th></tr></thead>
                     <tbody>
                         @foreach($designs as $design)
                             <tr>
                                 <td class="strong">{{ $design->title }}</td>
+                                <td>{{ $design->order?->order_number ?? '—' }}</td>
                                 <td>{{ $design->client_info ?? '—' }}</td>
                                 <td>{{ count($design->modules ?? []) }} modul</td>
                                 <td>{{ $design->design_files_count }}</td>

@@ -150,7 +150,7 @@
                                             ? (\Illuminate\Support\Facades\DB::table('employees')->where('id', $value)->value('name') ?? '—')
                                             : ($field['relation'] === 'clients'
                                                 ? (\Illuminate\Support\Facades\DB::table('clients')->where('id', $value)->value('company_name') ?? '—')
-                                                : (\Illuminate\Support\Facades\DB::table($field['relation'])->where('id', $value)->value(match($field['relation']){'invoices'=>'invoice_number','products'=>'name','partners'=>'name','utang'=>'name','orders'=>'order_number','expense_categories'=>'name','asset_categories'=>'name',default=>'id'}) ?? '—')) }}
+                                                : (\Illuminate\Support\Facades\DB::table($field['relation'])->where('id', $value)->value(match($field['relation']){'invoices'=>'invoice_number','products'=>'name','partners'=>'name','utang'=>'name','orders'=>'order_number','expense_categories'=>'name','asset_categories'=>'name','system_designs'=>'title',default=>'id'}) ?? '—')) }}
                                     @elseif($field['name'] === 'progress')
                                         <span class="progress-cell">
                                             <span class="progress-track">
@@ -201,6 +201,10 @@
 
                                     @if(in_array($module, ['orders', 'partners', 'invoices'], true))
                                         <a href="{{ route('modules.history', [$module, $row->id]) }}">Riwayat</a>
+                                    @endif
+
+                                    @if($module === 'orders')
+                                        <a href="{{ route('system-design.create', ['order_id' => $row->id]) }}">Rancangan Sistem ↗</a>
                                     @endif
 
                                     @if($module === 'invoices')
