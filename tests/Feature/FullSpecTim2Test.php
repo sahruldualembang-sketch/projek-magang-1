@@ -148,10 +148,10 @@ class FullSpecTim2Test extends TestCase
         $this->actingAs($this->admin)->post(route('modules.store', 'partners'), [
             'partner_code' => 'MTR-1', 'name' => 'Mitra X', 'type' => 'Jasa', 'contact_name' => 'Budi', 'phone' => '0812',
             'start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'internal_pic' => 'HR Rina', 'client_id' => $client,
-            'is_vendor' => '1', 'is_creditor' => '0', 'status' => 'Aktif',
+            'status' => 'Aktif',
         ]);
         $id = DB::table('partners')->value('id');
-        $this->assertDatabaseHas('partners', ['id' => $id, 'internal_pic' => 'HR Rina', 'is_vendor' => 1, 'is_creditor' => 0, 'client_id' => $client]);
+        $this->assertDatabaseHas('partners', ['id' => $id, 'internal_pic' => 'HR Rina', 'client_id' => $client]);
 
         // update status -> riwayat
         $this->actingAs($this->admin)->put(route('modules.update', ['partners', $id]), [

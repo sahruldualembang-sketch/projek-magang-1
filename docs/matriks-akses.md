@@ -147,7 +147,7 @@ Catatan implementasi:
 
 **D. Invoice & transaksi pembayaran** — **`GET /modul/invoices/dari-pesanan/{order}`** membuat invoice & `invoice_items`, menyalin klien/no pesanan/item/subtotal/pajak/total + `payment_scheme`; **beberapa pembayaran per invoice**; tiap transaksi tanggal/nominal/metode/nomor bukti/**penerima/pencatat `recorded_by`**/keterangan + **`payment_type` DP/Cicilan/Pelunasan**; **DP = transaksi pertama**; total pembayaran & sisa otomatis; **status `Draft, Terkirim, Sebagian Dibayar, Lunas, Jatuh Tempo, Dibatalkan`**; **validasi tidak melebihi sisa** (`simlji_payment.allow_overpayment` default `false`).
 
-**E. Mitra Kerja Sama (`partners`)** — **menu tersendiri**, tidak digabung Klien. Data + **PIC internal**, **tanggal mulai/berakhir**, status **`Calon Mitra/Aktif/Tidak Aktif/Berakhir/Dihentikan`**, **riwayat perubahan status `partner_status_history`** (tanggal+pengguna+alasan), **riwayat/tindak lanjut `partner_followups`**, **dokumen `attachments`** (MoU/PKS/... privat + kontrol akses), **pencarian+filter** (nama, bidang, PIC, status, periode), **relasi Mitra↔Klien `client_id` terkontrol**, **dipisah dari pemasok/vendor & utang** (`is_vendor`/`is_creditor` flag, bukan role campuran).
+**E. Mitra Kerja Sama (`partners`)** — **menu tersendiri**, tidak digabung Klien. Data + **PIC internal**, **tanggal mulai/berakhir**, status **`Calon Mitra/Aktif/Tidak Aktif/Berakhir/Dihentikan`**, **riwayat perubahan status `partner_status_history`** (tanggal+pengguna+alasan), **riwayat/tindak lanjut `partner_followups`**, **dokumen `attachments`** (MoU/PKS/... privat + kontrol akses), **pencarian+filter** (nama, bidang, PIC, status, periode), **relasi Mitra↔Klien `client_id` terkontrol**. Peran pemasok dan utang **tidak** ditandai di data mitra; ditentukan per transaksi lewat dropdown "Mitra/Vendor terkait" (pembayaran, pengeluaran) dan "Mitra Kerja Sama terkait" (utang) yang menunjuk `partners.id`.
 
 **Lampiran** - tabel `attachments` polimorfik + `AttachmentController`, privat, role-gated; `POST/DELETE /lampiran/...`, `GET /lampiran/{id}`.
 
@@ -162,7 +162,7 @@ Catatan implementasi:
 ## Penuntasan akhir
 
 - **Invoice read-only**: `GET /modul/invoices/{id}/detail` (`modules.invoice`) item + pembayaran + sisa + tindak lanjut.
-- **Pemasok/Vendor** (modul terpisah) **dihapus**. Mitra `is_vendor` flag tetap. **Kreditur dihapus → Utang**: modul `utang` + `creditor_id`; opsional `partner_id`; `is_creditor` mitra. **Piutang (klien berutang ke kita) tetap terpisah.**
+- **Pemasok/Vendor** (modul terpisah) **dihapus**, begitu juga penanda `partners.is_vendor`/`is_creditor` (tidak pernah dibaca kode). **Kreditur dihapus → Utang**: modul `utang` + `creditor_id`; opsional `partner_id`. **Piutang (klien berutang ke kita) tetap terpisah.**
 - **Otorisasi granular read/write/delete per modul**: `config/simlji_permissions.php` + `read_roles/write_roles/delete_roles`; `ModuleController::definition($module,$ability)`. `read`=lihat, `write`=tambah/ubah, `delete`=hapus. Default `roles`. Server-side.
 
 ## Integrasi Tim 2 + Tim 3 + Tim 4

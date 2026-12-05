@@ -75,8 +75,6 @@ return [
             ['name'=>'end_date','label'=>'Tanggal Berakhir','type'=>'date','rules'=>'nullable|date|after_or_equal:start_date'],
             ['name'=>'internal_pic','label'=>'PIC Internal PT LJI','type'=>'text','rules'=>'nullable|string|max:150'],
             ['name'=>'client_id','label'=>'Klien terkait (bila ada)','type'=>'relation','rules'=>'nullable|exists:clients,id','relation'=>'clients'],
-            ['name'=>'is_vendor','label'=>'Juga pemasok/vendor (peran transaksi terpisah)','type'=>'select','rules'=>'nullable|in:0,1','options'=>['0','1']],
-            ['name'=>'is_creditor','label'=>'Juga utang (peran transaksi terpisah)','type'=>'select','rules'=>'nullable|in:0,1','options'=>['0','1']],
             ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Calon Mitra,Aktif,Tidak Aktif,Berakhir,Dihentikan','options'=>['Calon Mitra','Aktif','Tidak Aktif','Berakhir','Dihentikan']],
             ['name'=>'notes','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:2000'],
         ],
