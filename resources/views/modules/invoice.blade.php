@@ -47,6 +47,20 @@
             <div class="field"><label>Subtotal</label><div>Rp {{ number_format($invoice->subtotal,0,',','.') }}</div></div>
             <div class="field"><label>Pajak</label><div>Rp {{ number_format($invoice->tax_amount,0,',','.') }}</div></div>
             <div class="field"><label>Total Tagihan</label><div class="strong">Rp {{ number_format($total,0,',','.') }}</div></div>
+            <div class="field">
+                <label>DP (Uang Muka) Dibayar</label>
+                <div class="strong {{ $dpPaid > 0 ? '' : 'muted' }}">
+                    Rp {{ number_format($dpPaid,0,',','.') }}
+                    @if($dpPaid > 0 && $total > 0)
+                        <span class="muted">({{ rtrim(rtrim(number_format($dpPaid / $total * 100, 1, ',', '.'), '0'), ',') }}% dari total)</span>
+                    @endif
+                </div>
+                @if($dpCount > 0)
+                    <small class="muted">{{ $dpCount }} transaksi berjenis DP.</small>
+                @elseif($total > 0 && $paid <= 0)
+                    <small class="muted">Belum ada DP. Bila klien membayar uang muka, catat lewat menu Pembayaran dengan jenis <strong>DP</strong>.</small>
+                @endif
+            </div>
             <div class="field"><label>Total Pembayaran</label><div class="strong">Rp {{ number_format($paid,0,',','.') }}</div></div>
             <div class="field"><label>Sisa Piutang</label><div class="strong" style="color:#b91c1c">Rp {{ number_format($outstanding,0,',','.') }}</div></div>
         </div>
@@ -59,7 +73,7 @@
             <thead><tr><th>Nomor</th><th>Tanggal</th><th>Jenis</th><th>Metode</th><th>Nominal</th><th>Referensi</th><th>Pencatat</th></tr></thead>
             <tbody>
                 @forelse($payments as $p)
-                    <tr><td>{{ $p->payment_number }}</td><td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td><td>{{ $p->payment_type }}{{ $p->is_dp ? ' (DP)' : '' }}</td><td>{{ $p->payment_method ?: '—' }}</td><td class="strong">Rp {{ number_format($p->amount,0,',','.') }}</td><td>{{ $p->reference ?: '—' }}</td><td>{{ $p->recorded_by && isset($userNames[$p->recorded_by]) ? $userNames[$p->recorded_by] : '—' }}</td></tr>
+                    <tr><td>{{ $p->payment_number }}</td><td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td><td>{{ $p->payment_type ?: '—' }}{{ $p->is_dp && $p->payment_type !== 'DP' ? ' (DP)' : '' }}</td><td>{{ $p->payment_method ?: '—' }}</td><td class="strong">Rp {{ number_format($p->amount,0,',','.') }}</td><td>{{ $p->reference ?: '—' }}</td><td>{{ $p->recorded_by && isset($userNames[$p->recorded_by]) ? $userNames[$p->recorded_by] : '—' }}</td></tr>
                 @empty
                     <tr><td colspan="7" class="empty">Belum ada pembayaran.</td></tr>
                 @endforelse

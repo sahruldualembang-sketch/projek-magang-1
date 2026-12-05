@@ -230,8 +230,14 @@
                     <td>Total Tagihan</td>
                     <td class="value">{{ $rupiah($total) }}</td>
                 </tr>
+                @if($dpPaid > 0)
+                    <tr class="paid">
+                        <td class="label">DP Diterima{{ $total > 0 ? ' (' . rtrim(rtrim(number_format($dpPaid / $total * 100, 1, ',', '.'), '0'), ',') . '%)' : '' }}</td>
+                        <td class="value">{{ $rupiah($dpPaid) }}</td>
+                    </tr>
+                @endif
                 <tr class="paid">
-                    <td class="label">Sudah Dibayar</td>
+                    <td class="label">Sudah Dibayar{{ $dpPaid > 0 ? ' (termasuk DP)' : '' }}</td>
                     <td class="value">{{ $rupiah($paid) }}</td>
                 </tr>
                 <tr class="outstanding">

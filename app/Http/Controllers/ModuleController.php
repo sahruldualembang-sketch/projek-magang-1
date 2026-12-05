@@ -1795,8 +1795,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $total = round((float) $invoice->total_amount, 2);
      $outstanding = round(max($total - $paid, 0), 2);
      $userNames = DB::table('users')->pluck('name', 'id');
+     // DP = uang muka yang benar-benar sudah masuk, diambil dari transaksi
+     // pembayaran berjenis DP.
+     $dpPaid = round((float) $payments->filter(fn ($p): bool => (bool) $p->is_dp || $p->payment_type === 'DP')->sum('amount'), 2);
+     $dpCount = $payments->filter(fn ($p): bool => (bool) $p->is_dp || $p->payment_type === 'DP')->count();
 
-     return view('modules.invoice', compact('invoice', 'client', 'order', 'items', 'payments', 'followups', 'paid', 'total', 'outstanding', 'userNames'));
+     return view('modules.invoice', compact('invoice', 'client', 'order', 'items', 'payments', 'followups', 'paid', 'total', 'outstanding', 'userNames', 'dpPaid', 'dpCount'));
  }
 
  /**
@@ -1828,6 +1832,9 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
 
      $subtotal = round((float) $invoice->subtotal, 2);
      $tax = round((float) ($invoice->tax_amount ?? 0), 2);
+     // DP yang sudah dibayar (transaksi berjenis DP) — dicetak pada ringkasan.
+     $dpPaid = round((float) $payments->filter(fn ($p): bool => (bool) $p->is_dp || $p->payment_type === 'DP')->sum('amount'), 2);
+     $dpCount = $payments->filter(fn ($p): bool => (bool) $p->is_dp || $p->payment_type === 'DP')->count();
 
      return view('modules.invoice-print', compact(
          'invoice',
@@ -1839,7 +1846,9 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'total',
          'outstanding',
          'subtotal',
-         'tax'
+         'tax',
+         'dpPaid',
+         'dpCount'
      ));
  }
 
