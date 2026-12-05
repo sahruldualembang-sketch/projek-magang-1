@@ -157,8 +157,6 @@ Catatan implementasi:
 - **Riwayat**: halaman `GET /modul/{orders|partners|invoices}/{id}/riwayat` (`modules.history`) menampilkan perubahan status, tindak lanjut, + `audit_logs`.
 - **Jatuh Tempo otomatis**: `php artisan invoices:mark-overdue` (Laravel Scheduler harian) menandai invoice lewat tempo & belum lunas; tetap bisa manual.
 - **DP wajib pertama**: `payment_type=DP` harus transaksi pertama pada invoice.
-- **Rekonsiliasi pembayaran**: `POST /modul/payments/{id}/rekonsiliasi` (`reconciled`,`reconciled_at`,`reconciled_by`).
-- **(Fitur Rekonsiliasi Bank dihapus.)** Tetap **Rekonsiliasi pembayaran** `POST /modul/payments/{id}/rekonsiliasi` (`reconciled`,`reconciled_at`,`reconciled_by`). Sisa tagihan/Piutang **tidak** bergantung `reconciled`.
 - **Lampiran**: UI terpadu `components.attachments` untuk pesanan/kontrak/invoice/mitra.
 
 ## Penuntasan akhir

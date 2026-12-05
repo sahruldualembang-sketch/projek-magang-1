@@ -43,6 +43,13 @@ class ReportController extends Controller
         'karyawan' => 'reports.final',
     ];
 
+    /**
+     * Cache kartu ringkasan per periode. Satu request memanggil summary()
+     * dan build('ringkasan'), jadi tanpa cache query yang sama dijalankan
+     * dua kali.
+     */
+    private array $summaryCardCache = [];
+
     public function index(Request $request)
     {
         [$start, $end, $type] = $this->filters($request);
@@ -79,9 +86,8 @@ class ReportController extends Controller
         ])['format'] ?? 'csv';
 
         [$start, $end, $type] = $this->filters($request);
-        if ($type === 'ringkasan') {
-            $type = 'penjualan';
-        }
+        // "ringkasan" punya tabelnya sendiri (rincian delapan kartu), jadi
+        // diekspor apa adanya — bukan dialihkan ke laporan penjualan.
         // Jenis yang sudah dipindah ke halaman khusus tidak punya ekspor di sini.
         if (isset(self::MOVED_TYPES[$type])) {
             return redirect()->route(self::MOVED_TYPES[$type], ['start' => $start, 'end' => $end]);
@@ -141,64 +147,155 @@ class ReportController extends Controller
         return [$start, $end, $validated['type'] ?? 'ringkasan'];
     }
 
+    /**
+     * Angka kartu ringkasan sekaligus rinciannya.
+     *
+     * Satu method ini adalah SATU-SATUNYA sumber angka untuk kartu di atas dan
+     * tabel tab "Ringkasan Manajemen", sehingga keduanya tidak mungkin berbeda.
+     * Setiap nilai kartu memakai filter periode dan filter status yang sama
+     * dengan tab laporannya masing-masing.
+     */
     private function summary(string $start, string $end): array
     {
+        $cacheKey = $start . '|' . $end;
+        if (isset($this->summaryCardCache[$cacheKey])) {
+            return $this->summaryCardCache[$cacheKey];
+        }
+
         $periodStart = substr($start, 0, 7);
         $periodEnd = substr($end, 0, 7);
+        $today = now()->toDateString();
 
-        $invoiced = (float) DB::table('invoices')
+        // ---------- Invoice: dasar kartu "Nilai Ditagihkan" & "Piutang" ----------
+        $invoiceStats = DB::table('invoices')
             ->where('status', '!=', 'Dibatalkan')
             ->whereBetween('issue_date', [$start, $end])
-            ->sum('total_amount');
-        // Kas diterima = jumlah transaksi pembayaran tercatat pada periode,
-        // bukan total invoice berstatus lunas (supaya DP/cicilan dihitung
-        // sesuai kas yang benar-benar masuk). 'Lunas' adalah label resmi
-        // (migrasi 2026_12_02); 'Terbayar' diterima sebagai label lama.
-        $received = (float) DB::table('payments')
-            ->whereBetween('payment_date', [$start, $end])
-            ->sum('amount');
-        $receivable = (float) DB::table('invoices')
-            // Sama seperti modul Piutang: invoice Draft belum diterbitkan
-            // ke klien sehingga bukan piutang; Lunas/Terbayar sudah lunas.
-            ->whereNotIn('status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
-            ->sum(DB::raw('total_amount - amount_paid'));
-        $expenses = (float) DB::table('expenses')
-            ->whereIn('status', ['Disetujui', 'Dibayar'])
-            ->whereBetween('expense_date', [$start, $end])
-            ->sum('amount');
-        $payroll = (float) DB::table('payrolls')
-            ->whereIn('status', ['Disetujui', 'Disetujui Direktur', 'Dibayar'])
-            ->whereBetween('payroll_period', [$periodStart, $periodEnd])
-            ->sum('net_salary');
-        $moneyDebt = (float) DB::table('money_debts')
-            ->whereNotIn('status', ['Lunas', 'Dibatalkan'])
-            ->sum('remaining_amount');
-        $goodsDebt = (float) DB::table('goods_debts')
-            ->whereNotIn('payment_status', ['Lunas', 'Dibatalkan'])
-            ->sum('remaining_amount');
+            ->selectRaw("COUNT(*) as jumlah")
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'Draft' THEN 1 ELSE 0 END), 0) as draft_jumlah")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'Draft' THEN total_amount ELSE 0 END), 0) as draft_nilai")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('Lunas', 'Terbayar') THEN 1 ELSE 0 END), 0) as lunas_jumlah")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('Lunas', 'Terbayar') THEN total_amount ELSE 0 END), 0) as lunas_nilai")
+            ->first();
 
-        // Laba/rugi manajerial: pendapatan dari pesanan Selesai (definisi
-        // ProfitLossReportService) dikurangi beban operasional dan payroll.
-        // totals() hanya menjumlahkan, tanpa memuat baris rincian.
+        // Piutang = invoice belum lunas, bukan Draft (belum diterbitkan ke klien).
+        $receivableQuery = DB::table('invoices')
+            ->whereNotIn('status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
+            ->whereBetween('issue_date', [$start, $end]);
+        $receivableCount = (int) (clone $receivableQuery)->count();
+        $receivable = (float) (clone $receivableQuery)->sum(DB::raw('total_amount - amount_paid'));
+        $receivableOverdue = (float) (clone $receivableQuery)
+            ->whereNotNull('due_date')
+            ->whereDate('due_date', '<', $today)
+            ->sum(DB::raw('total_amount - amount_paid'));
+
+        // ---------- Kas diterima: satu baris = satu transaksi pembayaran ----------
+        $paymentStats = DB::table('payments')
+            ->whereBetween('payment_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(amount), 0) as total')
+            ->first();
+        $received = (float) $paymentStats->total;
+
+        // ---------- Pengeluaran: total tabel vs yang diakui sebagai biaya ----------
+        $expenseStats = DB::table('expenses')
+            ->whereBetween('expense_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah')
+            ->selectRaw('COALESCE(SUM(amount), 0) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('Disetujui', 'Dibayar') THEN amount ELSE 0 END), 0) as diakui")
+            ->selectRaw("COALESCE(SUM(CASE WHEN obligation_status = 'Diutang' THEN amount ELSE 0 END), 0) as diutang")
+            ->first();
+
+        // ---------- Penggajian: total tabel vs yang disetujui/dibayar ----------
+        $payrollStats = DB::table('payrolls')
+            ->whereBetween('payroll_period', [$periodStart, $periodEnd])
+            ->selectRaw('COUNT(*) as jumlah')
+            ->selectRaw('COALESCE(SUM(net_salary), 0) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('Disetujui', 'Disetujui Direktur', 'Dibayar') THEN net_salary ELSE 0 END), 0) as disetujui")
+            ->first();
+
+        // ---------- Utang: WAJIB memakai filter periode yang sama dengan tabel ----------
+        // Sebelumnya kartu menjumlahkan seluruh utang tanpa batas tanggal,
+        // sehingga pada periode yang tidak memuat utang kartu tetap berisi
+        // angka sementara tabelnya kosong.
+        $moneyDebtStats = DB::table('money_debts')
+            ->whereBetween('transaction_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah')
+            ->selectRaw('COALESCE(SUM(remaining_amount), 0) as sisa')
+            ->first();
+        $goodsDebtStats = DB::table('goods_debts')
+            ->whereBetween('received_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah')
+            ->selectRaw('COALESCE(SUM(remaining_amount), 0) as sisa')
+            ->first();
+        // ---------- Pesanan: dasar kartu "Nilai Penjualan" ----------
+        $orderStats = DB::table('orders')
+            ->whereBetween('order_date', [$start, $end])
+            ->selectRaw('COUNT(*) as jumlah')
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'Selesai' THEN 1 ELSE 0 END), 0) as selesai_jumlah")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'Selesai' THEN total_amount ELSE 0 END), 0) as selesai_nilai")
+            ->first();
+
+        // Laba/rugi memakai definisi resmi ProfitLossReportService agar kartu
+        // surplus dan tab Laba/Rugi memakai rumus yang sama.
         $pl = $this->profitLossService->totals($start, $end);
 
-        $orderValue = (float) DB::table('orders')
-            ->whereBetween('order_date', [$start, $end])
-            ->sum('total_amount');
+        $summary = [
+            // Nilai Ditagihkan (Invoice)
+            'invoiced' => (float) $invoiceStats->total,
+            'invoicedCount' => (int) $invoiceStats->jumlah,
+            'invoicedDraftCount' => (int) $invoiceStats->draft_jumlah,
+            'invoicedDraftValue' => (float) $invoiceStats->draft_nilai,
+            'invoicedPaidCount' => (int) $invoiceStats->lunas_jumlah,
+            'invoicedPaidValue' => (float) $invoiceStats->lunas_nilai,
 
-        return [
-            'invoiced' => $invoiced,
+            // Kas Diterima
             'received' => $received,
+            'receivedCount' => (int) $paymentStats->jumlah,
+
+            // Piutang Berjalan
             'receivable' => $receivable,
-            'expenses' => $expenses,
-            'payroll' => $payroll,
-            'debts' => $moneyDebt + $goodsDebt,
-            'orders' => (int) DB::table('orders')->whereBetween('order_date', [$start, $end])->count(),
-            'orderValue' => $orderValue,
+            'receivableCount' => $receivableCount,
+            'receivableOverdue' => $receivableOverdue,
+
+            // Sisa Utang
+            'debts' => (float) $moneyDebtStats->sisa + (float) $goodsDebtStats->sisa,
+            'debtMoneyCount' => (int) $moneyDebtStats->jumlah,
+            'debtMoneyValue' => (float) $moneyDebtStats->sisa,
+            'debtGoodsCount' => (int) $goodsDebtStats->jumlah,
+            'debtGoodsValue' => (float) $goodsDebtStats->sisa,
+
+            // Laba/Rugi Manajerial
             'revenue' => $pl['revenue'],
             'surplus' => $pl['surplus'],
+            'plExpenses' => $pl['expenses'],
+            'plPayroll' => $pl['payroll'],
+
+            // Nilai Penjualan
+            'orders' => (int) $orderStats->jumlah,
+            'orderValue' => (float) $orderStats->total,
+            'ordersDone' => (int) $orderStats->selesai_jumlah,
+            'orderValueDone' => (float) $orderStats->selesai_nilai,
+
+            // Pengeluaran: kartu = yang diakui sebagai biaya; total semua
+            // status tetap disimpan untuk rincian di tabel ringkasan.
+            'expenses' => (float) $expenseStats->diakui,
+            'expensesCount' => (int) $expenseStats->jumlah,
+            'expensesApproved' => (float) $expenseStats->diakui,
+            'expensesAll' => (float) $expenseStats->total,
+            'expensesOwed' => (float) $expenseStats->diutang,
+
+            // Penggajian: kartu = yang disetujui/dibayar; total semua status
+            // disimpan untuk rincian.
+            'payroll' => (float) $payrollStats->disetujui,
+            'payrollCount' => (int) $payrollStats->jumlah,
+            'payrollApproved' => (float) $payrollStats->disetujui,
+            'payrollAll' => (float) $payrollStats->total,
+
             'period' => $periodStart . ' s.d. ' . $periodEnd,
         ];
+
+        return $this->summaryCardCache[$cacheKey] = $summary;
     }
 
     /** Satu kartu total untuk tab laporan: label, nilai tampil, catatan. */
@@ -243,15 +340,92 @@ class ReportController extends Controller
 
     private function overview(string $start, string $end): array
     {
+        // Tab "Ringkasan Manajemen" adalah RINCIAN dari delapan kartu di atas.
+        // Semua angka diambil dari summary() — sumber yang sama dengan kartu —
+        // jadi nilai kartu selalu muncul identik di tabel ini.
+        $s = $this->summary($start, $end);
+
+        // Nilai disimpan sebagai angka, bukan teks "Rp ...", supaya ekspor
+        // CSV/Excel/PDF menerima angka asli dan kolom uang bisa diformat.
+        // Tampilan layar tetap "Rp ..." karena kolom nilai bertanda money.
+        $sub = fn (string $label, float $value, string $note = ''): array => [
+            'komponen' => '└ ' . $label,
+            'nilai' => $value,
+            'penjelasan' => $note,
+        ];
+
+        $rows = [
+            [
+                'komponen' => 'Nilai Ditagihkan (Invoice)',
+                'nilai' => $s['invoiced'],
+                'penjelasan' => $s['invoicedCount'] . ' invoice terbit pada periode, tanpa yang dibatalkan.',
+            ],
+            $sub('Sudah lunas', $s['invoicedPaidValue'], $s['invoicedPaidCount'] . ' invoice.'),
+            $sub('Masih Draft', $s['invoicedDraftValue'], $s['invoicedDraftCount'] . ' invoice, belum diterbitkan ke klien.'),
+            $sub('Belum lunas (selain Draft)', $s['invoiced'] - $s['invoicedPaidValue'] - $s['invoicedDraftValue'], 'Menjadi piutang bila sudah diterbitkan.'),
+
+            [
+                'komponen' => 'Kas Diterima',
+                'nilai' => $s['received'],
+                'penjelasan' => $s['receivedCount'] . ' transaksi pembayaran (DP, cicilan, pelunasan).',
+            ],
+
+            [
+                'komponen' => 'Piutang Berjalan',
+                'nilai' => $s['receivable'],
+                'penjelasan' => $s['receivableCount'] . ' invoice belum lunas dan sudah diterbitkan.',
+            ],
+            $sub('Lewat jatuh tempo', $s['receivableOverdue'], 'Bagian piutang yang tanggal jatuh temponya sudah lewat.'),
+
+            [
+                'komponen' => 'Sisa Utang',
+                'nilai' => $s['debts'],
+                'penjelasan' => $s['debtMoneyCount'] . ' utang uang + ' . $s['debtGoodsCount'] . ' utang barang pada periode.',
+            ],
+            $sub('Utang uang', $s['debtMoneyValue'], $s['debtMoneyCount'] . ' catatan.'),
+            $sub('Utang barang', $s['debtGoodsValue'], $s['debtGoodsCount'] . ' catatan.'),
+
+            [
+                'komponen' => 'Laba/Rugi Manajerial',
+                'nilai' => $s['surplus'],
+                'penjelasan' => 'Pendapatan pesanan Selesai dikurangi beban operasional dan penggajian.',
+            ],
+            $sub('Pendapatan (pesanan Selesai)', $s['revenue']),
+            $sub('Beban operasional', $s['plExpenses']),
+            $sub('Penggajian', $s['plPayroll']),
+
+            [
+                'komponen' => 'Nilai Penjualan',
+                'nilai' => $s['orderValue'],
+                'penjelasan' => $s['orders'] . ' dokumen pesanan pada periode.',
+            ],
+            $sub('Pesanan Selesai', $s['orderValueDone'], $s['ordersDone'] . ' dokumen; belum tentu sudah dibayar.'),
+
+            [
+                'komponen' => 'Pengeluaran Diakui',
+                'nilai' => $s['expenses'],
+                'penjelasan' => 'Disetujui/dibayar pada periode, dari ' . $s['expensesCount'] . ' pengeluaran.',
+            ],
+            $sub('Total semua pengeluaran', $s['expensesAll'], 'Termasuk yang belum disetujui.'),
+            $sub('Diutang (belum kas keluar)', $s['expensesOwed'], 'Lihat Laporan Utang.'),
+
+            [
+                'komponen' => 'Gaji Disetujui/Dibayar',
+                'nilai' => $s['payroll'],
+                'penjelasan' => 'Dari ' . $s['payrollCount'] . ' baris gaji periode ' . $s['period'] . '.',
+            ],
+            $sub('Total gaji semua status', $s['payrollAll'], 'Termasuk yang belum disetujui; disetujui belum berarti dibayar.'),
+        ];
+
         return [
             'title' => 'Ringkasan Manajemen',
-            'note' => 'Ringkasan ini memisahkan nilai yang ditagihkan, kas yang diterima, biaya yang diakui, dan kewajiban yang belum dibayar. Gunakan tab laporan di atas untuk rincian.',
+            'note' => 'Tabel ini adalah rincian delapan kartu di atas. Angkanya berasal dari sumber yang sama, memakai filter periode dan status yang sama dengan tab laporannya, sehingga kartu dan tabel tidak berbeda.',
             'columns' => [
                 ['key' => 'komponen', 'label' => 'Komponen'],
-                ['key' => 'nilai', 'label' => 'Nilai'],
+                ['key' => 'nilai', 'label' => 'Nilai', 'money' => true],
                 ['key' => 'penjelasan', 'label' => 'Penjelasan'],
             ],
-            'rows' => [],
+            'rows' => $rows,
         ];
     }
 
@@ -281,11 +455,9 @@ class ReportController extends Controller
                 'status' => $row->status,
             ])->all();
 
-        // Total dihitung dari seluruh pesanan pada periode (tanpa batas 300 baris).
-        $totals = DB::table('orders')
-            ->whereBetween('order_date', [$start, $end])
-            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(total_amount), 0) as total, COALESCE(SUM(CASE WHEN status = ? THEN total_amount ELSE 0 END), 0) as selesai', ['Selesai'])
-            ->first();
+        // Total memakai summary() — sumber angka yang sama dengan kartu di atas,
+        // jadi "Nilai Penjualan" pada kartu dan total tabel selalu identik.
+        $s = $this->summary($start, $end);
 
         return [
             'title' => 'Laporan Penjualan / Pesanan',
@@ -300,9 +472,9 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Nilai Pesanan', $this->rupiah((float) $totals->total), 'Seluruh pesanan pada periode.'),
-                $this->totalCard('Jumlah Pesanan', (string) $totals->jumlah, 'Dokumen pesanan pada periode.'),
-                $this->totalCard('Nilai Pesanan Selesai', $this->rupiah((float) $totals->selesai), 'Status Selesai belum tentu sudah dibayar.'),
+                $this->totalCard('Total Nilai Pesanan', $this->rupiah($s['orderValue']), 'Sama dengan kartu "Nilai Penjualan" di atas.'),
+                $this->totalCard('Jumlah Pesanan', (string) $s['orders'], 'Dokumen pesanan pada periode.'),
+                $this->totalCard('Nilai Pesanan Selesai', $this->rupiah($s['orderValueDone']), 'Status Selesai belum tentu sudah dibayar.'),
             ],
         ];
     }
@@ -343,6 +515,10 @@ class ReportController extends Controller
             ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(amount), 0) as total, COALESCE(AVG(amount), 0) as rata')
             ->first();
 
+        // Kartu "Total Kas Diterima" memakai summary() agar identik dengan
+        // kartu "Kas Diterima" di atas.
+        $s = $this->summary($start, $end);
+
         return [
             'title' => 'Laporan Penerimaan Kas dari Invoice',
             'note' => 'Diambil dari tabel transaksi pembayaran invoice: setiap DP/cicilan/pelunasan tercatat sebagai satu baris dengan nominal sebenarnya.',
@@ -357,8 +533,8 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Kas Diterima', $this->rupiah((float) $totals->total), 'Seluruh pembayaran tercatat pada periode.'),
-                $this->totalCard('Jumlah Transaksi', (string) $totals->jumlah, 'DP, cicilan, dan pelunasan.'),
+                $this->totalCard('Total Kas Diterima', $this->rupiah($s['received']), 'Sama dengan kartu "Kas Diterima" di atas.'),
+                $this->totalCard('Jumlah Transaksi', (string) $s['receivedCount'], 'DP, cicilan, dan pelunasan.'),
                 $this->totalCard('Rata-rata per Transaksi', $this->rupiah((float) $totals->rata), 'Total dibagi jumlah transaksi.'),
             ],
         ];
@@ -395,12 +571,9 @@ class ReportController extends Controller
                 ];
             })->all();
 
-        $base = DB::table('invoices')
-            ->whereNotIn('status', ['Lunas', 'Terbayar', 'Dibatalkan', 'Draft'])
-            ->whereBetween('issue_date', [$start, $end]);
-        $sisa = (float) (clone $base)->sum(DB::raw('total_amount - amount_paid'));
-        $jumlah = (int) (clone $base)->count();
-        $terlambat = (float) (clone $base)->whereDate('due_date', '<', now()->toDateString())->sum(DB::raw('total_amount - amount_paid'));
+        // Kartu total memakai summary() agar identik dengan kartu "Piutang
+        // Berjalan" di atas (termasuk definisi lewat jatuh tempo).
+        $s = $this->summary($start, $end);
 
         return [
             'title' => 'Laporan Piutang',
@@ -416,9 +589,9 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Sisa Piutang', $this->rupiah($sisa), 'Invoice belum lunas pada periode.'),
-                $this->totalCard('Jumlah Invoice', (string) $jumlah, 'Invoice belum lunas.'),
-                $this->totalCard('Piutang Terlambat', $this->rupiah($terlambat), 'Sisa piutang yang sudah lewat jatuh tempo.'),
+                $this->totalCard('Total Sisa Piutang', $this->rupiah($s['receivable']), 'Sama dengan kartu "Piutang Berjalan" di atas.'),
+                $this->totalCard('Jumlah Invoice', (string) $s['receivableCount'], 'Invoice belum lunas.'),
+                $this->totalCard('Piutang Terlambat', $this->rupiah($s['receivableOverdue']), 'Sisa piutang yang sudah lewat jatuh tempo.'),
             ],
         ];
     }
@@ -472,8 +645,10 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Pengeluaran', $this->rupiah((float) $totals->total), 'Seluruh pengeluaran pada periode.'),
-                $this->totalCard('Disetujui / Dibayar', $this->rupiah((float) $totals->diakui), 'Diakui sebagai biaya pada periode.'),
+                // Kartu pertama sengaja memakai angka yang sama dengan kartu
+                // global "Pengeluaran Diakui" agar tidak ada dua definisi.
+                $this->totalCard('Pengeluaran Diakui', $this->rupiah((float) $totals->diakui), 'Disetujui/dibayar — sama dengan kartu ringkasan.'),
+                $this->totalCard('Total Pengeluaran', $this->rupiah((float) $totals->total), 'Seluruh pengeluaran pada periode, termasuk yang belum disetujui.'),
                 $this->totalCard('Diutang', $this->rupiah((float) $totals->diutang), 'Belum kas keluar; lihat Laporan Utang.'),
             ],
         ];
@@ -513,6 +688,10 @@ class ReportController extends Controller
 
         $rows = $money->concat($goods)->sortByDesc('tanggal')->take(300)->values()->all();
 
+        // Kartu total memakai summary() agar identik dengan kartu "Sisa Utang"
+        // di atas — termasuk filter periode yang sama dengan tabel.
+        $s = $this->summary($start, $end);
+
         $moneyTotals = DB::table('money_debts')
             ->whereBetween('transaction_date', [$start, $end])
             ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(principal), 0) as nilai, COALESCE(SUM(paid_amount), 0) as dibayar, COALESCE(SUM(remaining_amount), 0) as sisa')
@@ -538,9 +717,9 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Nilai Utang', $this->rupiah((float) $moneyTotals->nilai + (float) $goodsTotals->nilai), 'Utang uang + utang barang pada periode.'),
+                $this->totalCard('Total Sisa Utang', $this->rupiah($s['debts']), 'Sama dengan kartu "Sisa Utang" di atas.'),
+                $this->totalCard('Total Nilai Utang', $this->rupiah((float) $moneyTotals->nilai + (float) $goodsTotals->nilai), 'Nilai awal utang uang + utang barang pada periode.'),
                 $this->totalCard('Total Dibayar', $this->rupiah((float) $moneyTotals->dibayar + (float) $goodsTotals->dibayar), 'Cicilan yang sudah dibayar.'),
-                $this->totalCard('Total Sisa Utang', $this->rupiah((float) $moneyTotals->sisa + (float) $goodsTotals->sisa), 'Kewajiban yang belum lunas.'),
                 $this->totalCard('Jumlah Utang', (string) ((int) $moneyTotals->jumlah + (int) $goodsTotals->jumlah), 'Catatan utang pada periode.'),
             ],
         ];
@@ -574,6 +753,7 @@ class ReportController extends Controller
         $totals = DB::table('payrolls')
             ->whereBetween('payroll_period', [substr($start, 0, 7), substr($end, 0, 7)])
             ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(net_salary), 0) as bersih, COALESCE(SUM(basic_salary), 0) as pokok, COALESCE(SUM(allowance), 0) as tunjangan, COALESCE(SUM(deduction), 0) as potongan')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('Disetujui', 'Disetujui Direktur', 'Dibayar') THEN net_salary ELSE 0 END), 0) as disetujui")
             ->first();
 
         return [
@@ -591,7 +771,10 @@ class ReportController extends Controller
             ],
             'rows' => $rows,
             'totals' => [
-                $this->totalCard('Total Gaji Bersih', $this->rupiah((float) $totals->bersih), 'Gaji bersih seluruh karyawan pada periode.'),
+                // Kartu pertama memakai angka yang sama dengan kartu global
+                // "Gaji Disetujui/Dibayar" agar tidak ada dua definisi.
+                $this->totalCard('Gaji Disetujui/Dibayar', $this->rupiah((float) $totals->disetujui), 'Sama dengan kartu ringkasan; status lain belum diakui.'),
+                $this->totalCard('Total Gaji Bersih', $this->rupiah((float) $totals->bersih), 'Seluruh baris gaji pada periode, semua status.'),
                 $this->totalCard('Total Gaji Pokok', $this->rupiah((float) $totals->pokok), 'Jumlah gaji pokok.'),
                 $this->totalCard('Total Tunjangan', $this->rupiah((float) $totals->tunjangan), 'Jumlah tunjangan.'),
                 $this->totalCard('Total Potongan', $this->rupiah((float) $totals->potongan), 'Jumlah potongan.'),

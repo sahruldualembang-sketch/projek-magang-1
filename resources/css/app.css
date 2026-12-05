@@ -266,6 +266,18 @@ tbody tr:hover { background: #fafbfd; }
 .status.disetujui, .status.lunas, .status.dibayar, .status.diterima { background: var(--green-soft); color: var(--green); }
 .status.menunggu-persetujuan, .status.dibayar-sebagian, .status.jatuh-tempo, .status.sebagian { background: var(--amber-soft); color: var(--amber); }
 .status.belum-dibayar, .status.diutang, .status.dibayar-langsung { background: #edf3fc; color: #3565a6; }
+/* Penanda status penagihan di daftar Pesanan: "sudah ditagih" (invoice ada)
+   dan "belum ditagih" (belum ada invoice). Ditempatkan di bawah nomor
+   pesanan agar terlihat tanpa perlu menggulir ke kolom Aksi. */
+.tag {
+    display: inline-flex; align-items: center; gap: 3px; margin-top: 3px;
+    padding: 2px 7px; border-radius: 20px; font-size: 9px; font-weight: 750;
+    letter-spacing: .2px; white-space: nowrap;
+}
+.tag-ok { background: var(--green-soft); color: var(--green); }
+.tag-warn { background: var(--amber-soft); color: var(--amber); }
+a.tag-warn { text-decoration: none; }
+a.tag-warn:hover { background: #ffe8bf; text-decoration: underline; }
 .row-actions { display: flex; align-items: center; gap: 10px; }
 .row-actions a { display: inline-flex; align-items: center; min-height: 24px; color: var(--blue); font-size: 10px; font-weight: 700; }
 .row-actions a:hover { text-decoration: underline; }
@@ -316,6 +328,13 @@ tbody tr:hover { background: #fafbfd; }
 .field small { color: var(--muted); font-size: 10px; }
 .field-error { color: var(--red) !important; }
 .form-hint { margin: 17px 0 0; padding: 11px 13px; border-radius: 7px; background: #f6f8fb; color: var(--muted); font-size: 11px; }
+/* Teks bantuan sisa tagihan pada form Pembayaran: menempel di bawah pilihan
+   invoice, jadi margin besar milik .form-hint tidak dipakai. */
+.payment-outstanding { margin: 2px 0 0; padding: 9px 11px; line-height: 1.6; }
+.payment-outstanding[hidden] { display: none; }
+.payment-outstanding strong { color: var(--navy); }
+.payment-outstanding.is-over { background: var(--red-soft); color: var(--red); }
+.payment-outstanding.is-over strong { color: var(--red); }
 
 /* Pemilih bulan (kalender) — pengganti input[type=month] yang jatuh menjadi teks di Firefox */
 .month-picker { position: relative; }
@@ -834,6 +853,22 @@ tbody tr:hover { background: #fafbfd; }
     margin: -8px 0 16px;
     color: var(--muted);
     font-size: 11px;
+}
+/* Baris rincian di bawah kartu pada tab Ringkasan Manajemen.
+   Sengaja lebih redup agar terbaca sebagai turunan kartu di atasnya. */
+.report-table tr.report-detail-row td {
+    background: var(--surface-2, #f7f9fc);
+    color: var(--muted);
+    font-size: 12px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+.report-table tr.report-detail-row td:first-child {
+    padding-left: 26px;
+    white-space: nowrap;
+}
+.report-table tr.report-detail-row + tr:not(.report-detail-row) td {
+    border-top: 1px solid var(--border, #e6ebf2);
 }
 .report-section { scroll-margin-top: 95px; }
 .report-section + .report-section { margin-top: 25px; }

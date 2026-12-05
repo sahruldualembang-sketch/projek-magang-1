@@ -39,7 +39,7 @@ class FinishEverythingTest extends TestCase
         $client = DB::table('clients')->insertGetId(['client_code' => 'CL-x', 'company_name' => 'Klien Detail', 'status' => 'Aktif', 'created_at' => now(), 'updated_at' => now()]);
         $invoice = DB::table('invoices')->insertGetId(['invoice_number' => 'INV-D', 'client_id' => $client, 'issue_date' => now()->toDateString(), 'subtotal' => 1000000, 'tax_amount' => 110000, 'total_amount' => 1110000, 'amount_paid' => 100000, 'status' => 'Sebagian Dibayar', 'payment_scheme' => 'Kredit', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('invoice_items')->insert(['invoice_id' => $invoice, 'product_name' => 'Produk X', 'item_type' => 'Produk', 'quantity' => 1, 'unit_price' => 1000000, 'discount' => 0, 'total' => 1000000, 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('payments')->insert(['payment_number' => 'PAY-D', 'invoice_id' => $invoice, 'payment_date' => now()->toDateString(), 'amount' => 100000, 'payment_type' => 'DP', 'is_dp' => true, 'reconciled' => false, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('payments')->insert(['payment_number' => 'PAY-D', 'invoice_id' => $invoice, 'payment_date' => now()->toDateString(), 'amount' => 100000, 'payment_type' => 'DP', 'is_dp' => true, 'created_at' => now(), 'updated_at' => now()]);
 
         $this->actingAs($this->admin)->get(route('invoices.detail', $invoice))
             ->assertOk()->assertSee('INV-D')->assertSee('Klien Detail')->assertSee('Produk X')->assertSee('PAY-D');

@@ -57,22 +57,22 @@
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Nilai Ditagihkan (Invoice)</span><span class="stat-icon blue">▧</span></div>
             <strong>Rp {{ number_format($summary['invoiced'], 0, ',', '.') }}</strong>
-            <small>Invoice terbit pada periode, tanpa yang dibatalkan.</small>
+            <small>{{ number_format($summary['invoicedCount'], 0, ',', '.') }} invoice terbit, tanpa yang dibatalkan.</small>
         </div>
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Kas Diterima</span><span class="stat-icon green">✓</span></div>
             <strong>Rp {{ number_format($summary['received'], 0, ',', '.') }}</strong>
-            <small>Jumlah pembayaran tercatat pada periode.</small>
+            <small>{{ number_format($summary['receivedCount'], 0, ',', '.') }} transaksi pembayaran pada periode.</small>
         </div>
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Piutang Berjalan</span><span class="stat-icon amber">◷</span></div>
             <strong>Rp {{ number_format($summary['receivable'], 0, ',', '.') }}</strong>
-            <small>Invoice belum lunas dan tidak dibatalkan.</small>
+            <small>{{ number_format($summary['receivableCount'], 0, ',', '.') }} invoice belum lunas pada periode laporan.</small>
         </div>
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Sisa Utang</span><span class="stat-icon red">⇤</span></div>
             <strong>Rp {{ number_format($summary['debts'], 0, ',', '.') }}</strong>
-            <small>Utang uang + utang barang yang belum lunas.</small>
+            <small>Utang uang + barang yang tercatat pada periode, belum lunas.</small>
         </div>
     </div>
 
@@ -90,7 +90,7 @@
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Pengeluaran Diakui</span><span class="stat-icon amber">↗</span></div>
             <strong>Rp {{ number_format($summary['expenses'], 0, ',', '.') }}</strong>
-            <small>Pengeluaran disetujui/dibayar pada periode.</small>
+            <small>Disetujui/dibayar pada periode, dari {{ number_format($summary['expensesCount'], 0, ',', '.') }} pengeluaran.</small>
         </div>
         <div class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Gaji Disetujui/Dibayar</span><span class="stat-icon green">Rp</span></div>
@@ -151,12 +151,7 @@
             <p class="report-totals-note">Total dihitung dari seluruh data pada periode, bukan hanya {{ count($report['rows']) }} baris yang ditampilkan di bawah.</p>
         @endif
 
-        @if($type === 'ringkasan')
-            <div class="notice">
-                <strong>Cara membaca angka</strong>
-                <p>Nilai ditagihkan, kas diterima, piutang, biaya diakui, dan utang adalah lima hal berbeda. Jangan menjumlahkannya bersamaan. Untuk laba/rugi resmi, buka tab <a href="{{ route('reports.index', ['type' => 'laba-rugi', 'start' => $start, 'end' => $end]) }}">Laporan Laba/Rugi</a> yang sudah memiliki definisi biaya operasional dan payroll.</p>
-            </div>
-        @elseif($type === 'laba-rugi' && !empty($profitLoss))
+        @if($type === 'laba-rugi' && !empty($profitLoss))
             @include('reports.partials.profit-loss', $profitLoss)
         @else
             <div class="table-wrap report-table">
@@ -170,7 +165,8 @@
                     </thead>
                     <tbody>
                         @forelse($report['rows'] as $row)
-                            <tr>
+                            @php($isDetail = str_starts_with((string) ($row['komponen'] ?? ''), '└'))
+                            <tr class="{{ $isDetail ? 'report-detail-row' : '' }}">
                                 @foreach($report['columns'] as $column)
                                     @php($value = $row[$column['key']] ?? '—')
                                     <td class="{{ !empty($column['money']) ? 'text-right strong' : '' }}">
@@ -188,6 +184,17 @@
                     </tbody>
                 </table>
             </div>
+
+            @if($type === 'ringkasan')
+                <p class="report-totals-note">
+                    Baris bertanda └ adalah rincian dari kartu di atasnya. Kartu dan tabel memakai angka yang sama;
+                    klik tab laporan terkait untuk melihat daftar transaksinya.
+                </p>
+                <div class="notice">
+                    <strong>Cara membaca angka</strong>
+                    <p>Nilai ditagihkan, kas diterima, piutang, biaya diakui, dan utang adalah lima hal berbeda. Jangan menjumlahkannya bersamaan. Untuk laba/rugi resmi, buka tab <a href="{{ route('reports.index', ['type' => 'laba-rugi', 'start' => $start, 'end' => $end]) }}">Laporan Laba/Rugi</a> yang sudah memiliki definisi biaya operasional dan payroll.</p>
+                </div>
+            @endif
         @endif
     </section>
 

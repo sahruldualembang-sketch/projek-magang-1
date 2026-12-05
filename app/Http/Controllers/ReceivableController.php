@@ -20,6 +20,9 @@ class ReceivableController extends Controller
         $filter = in_array($filter, $validFilters, true) ? $filter : '';
 
         // Base: invoice dari pesanan/dikeluarkan, tidak dibatalkan.
+        // Status Lunas/Terbayar juga dikecualikan dari daftar piutang supaya
+        // data lama yang amount_paid-nya belum sinkron (mis. status Lunas
+        // tetapi amount_paid masih 0) tidak tampil sebagai piutang baru.
         $base = DB::table('invoices')
             ->join('clients', 'clients.id', '=', 'invoices.client_id')
             ->whereNotIn('invoices.status', ['Dibatalkan', 'Draft']);
@@ -29,7 +32,9 @@ class ReceivableController extends Controller
             $rows = (clone $base)->where(function ($q) { $q->where('invoices.status', 'Lunas')->orWhereRaw('(invoices.total_amount - invoices.amount_paid) <= 0.005'); })
                 ->orderByDesc('invoices.id')->get($this->columns());
         } else {
-            $rows = (clone $base)->whereRaw('(invoices.total_amount - invoices.amount_paid) > 0.005')
+            $rows = (clone $base)
+                ->whereNotIn('invoices.status', ['Lunas', 'Terbayar'])
+                ->whereRaw('(invoices.total_amount - invoices.amount_paid) > 0.005')
                 ->orderByRaw('COALESCE(invoices.due_date, invoices.issue_date) asc')->orderByDesc('invoices.id')
                 ->get($this->columns());
         }

@@ -160,6 +160,13 @@
                                         </span>
                                     @elseif($field['name'] === 'status' || $field['name'] === 'employment_status' || $field['name'] === 'asset_condition')
                                         <span class="status {{ \Illuminate\Support\Str::slug((string) $value) }}">{{ $value ?: '—' }}</span>
+                                    @elseif($module === 'orders' && $field['name'] === 'order_number')
+                                        <div>{{ $value ?: '—' }}</div>
+                                        @if($invoicedOrderIds->has($row->id))
+                                            <small class="tag tag-ok" title="Pesanan ini sudah memiliki invoice">✓ Ditagih</small>
+                                        @elseif(($row->status ?? null) !== 'Dibatalkan')
+                                            <a class="tag tag-warn" href="{{ route('modules.edit', [$module, $row->id]) }}" title="Belum ada invoice — buka pesanan untuk membuat invoice">⚠ Belum ditagih</a>
+                                        @endif
                                     @else
                                         {{ \Illuminate\Support\Str::limit((string) $value, 65) ?: '—' }}
                                     @endif
@@ -198,13 +205,7 @@
 
                                     @if($module === 'invoices')
                                         <a href="{{ route('invoices.detail', $row->id) }}">Detail</a>
-                                    @endif
-
-                                    @if($module === 'payments' && auth()->user()->hasRole(['super_admin', 'finance']))
-                                        <form method="POST" action="{{ route('payments.reconcile', $row->id) }}">
-                                            @csrf
-                                            <button class="link-primary" type="submit">{{ !empty($row->reconciled) ? 'Batal rekonsiliasi' : 'Rekonsiliasi' }}</button>
-                                        </form>
+                                        <a href="{{ route('invoices.print', $row->id) }}" target="_blank" rel="noopener">Cetak</a>
                                     @endif
 
                                     @if($canSubmit)

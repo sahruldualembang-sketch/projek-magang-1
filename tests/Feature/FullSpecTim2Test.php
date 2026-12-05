@@ -119,10 +119,6 @@ class FullSpecTim2Test extends TestCase
             'invoice_id' => $invoice->id, 'payment_date' => now()->toDateString(), 'amount' => 700000, 'payment_type' => 'Pelunasan',
         ]);
         $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'status' => 'Lunas', 'amount_paid' => 1000000.0]);
-
-        // rekonsiliasi
-        $this->actingAs($this->admin)->post(route('payments.reconcile', $p->id));
-        $this->assertDatabaseHas('payments', ['id' => $p->id, 'reconciled' => 1]);
     }
 
     public function test_overdue_scheduler_and_piutang_filter_and_followup(): void

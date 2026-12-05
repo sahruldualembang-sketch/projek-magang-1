@@ -88,6 +88,17 @@
                             <small>Terisi otomatis oleh sistem saat menambah data. Boleh diubah bila diperlukan.</small>
                         @endif
 
+                        @if($module === 'payments' && $f['name'] === 'invoice_id')
+                            {{-- Teks bantuan sisa tagihan. Hanya informasi: nominal TIDAK
+                                 diisikan otomatis agar sistem tidak mencatat uang masuk
+                                 yang belum benar-benar diterima. --}}
+                            <div class="form-hint payment-outstanding" id="payment-outstanding" aria-live="polite" hidden>
+                                <span id="payment-outstanding-context"></span>
+                                <strong id="payment-outstanding-remaining"></strong>
+                                <span id="payment-outstanding-note"></span>
+                            </div>
+                        @endif
+
                         @error($f['name'])
                             <small class="field-error" id="{{ $f['name'] }}-error">{{ $message }}</small>
                         @enderror
@@ -106,6 +117,13 @@
                 </div>
             @endif
         </div>
+
+        @if($module === 'payments' && ! empty($invoiceBalances ?? []))
+            {{-- Data sisa tagihan per invoice untuk teks bantuan di atas.
+                 Dikirim sebagai JSON (bukan atribut data-) agar bebas XSS:
+                 nomor invoice diperlakukan sebagai teks, bukan HTML. --}}
+            <script type="application/json" id="payment-outstanding-data" data-mode="{{ $row ? 'edit' : 'create' }}">@json($invoiceBalances)</script>
+        @endif
 
         @if(in_array($module, ['orders', 'invoices']))
             <p class="form-hint">
@@ -158,6 +176,62 @@
                     if (this.value === 'Selesai') progress.value = 100;
                     if (this.value === 'Belum Dimulai') progress.value = 0;
                 });
+            })();
+        </script>
+    @endif
+
+    @if($module === 'payments' && ! empty($invoiceBalances ?? []))
+        <script>
+            (function () {
+                const dataEl = document.getElementById('payment-outstanding-data');
+                const invoiceSelect = document.getElementById('invoice_id');
+                const box = document.getElementById('payment-outstanding');
+                const ctx = document.getElementById('payment-outstanding-context');
+                const rem = document.getElementById('payment-outstanding-remaining');
+                const note = document.getElementById('payment-outstanding-note');
+                const amountInput = document.getElementById('amount');
+                if (!dataEl || !invoiceSelect || !box || !ctx || !rem || !note) return;
+
+                let balances = {};
+                try { balances = JSON.parse(dataEl.textContent || '{}') || {}; } catch (e) { balances = {}; }
+
+                const rupiah = (value) => 'Rp ' + Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+
+                function render() {
+                    const item = balances[String(invoiceSelect.value || '')];
+                    if (!item) {
+                        box.hidden = true;
+                        ctx.textContent = '';
+                        rem.textContent = '';
+                        note.textContent = '';
+                        if (amountInput) amountInput.removeAttribute('aria-describedby');
+                        return;
+                    }
+
+                    const remaining = Number(item.remaining || 0);
+                    const over = amountInput && amountInput.value !== '' && Number(amountInput.value) > remaining + 0.005;
+                    // Saat mengubah, nominal transaksi ini sendiri tidak dihitung,
+                    // jadi label harus menjelaskan bahwa yang dijumlahkan adalah
+                    // pembayaran lain — bukan membuat user mengira datanya hilang.
+                    const paidLabel = dataEl.dataset.mode === 'edit' ? 'Terbayar (transaksi lain)' : 'Terbayar';
+
+                    ctx.textContent = 'Invoice ' + item.number + ' · Total ' + rupiah(item.total) + ' · ' + paidLabel + ' ' + rupiah(item.paid) + ' · ';
+                    rem.textContent = 'Sisa ' + rupiah(remaining);
+                    note.textContent = remaining <= 0
+                        ? ' Invoice ini sudah lunas; pembayaran tambahan akan ditolak sistem.'
+                        : ' Maksimal yang dapat disimpan: ' + rupiah(remaining) + '.';
+                    box.hidden = false;
+
+                    if (amountInput) {
+                        amountInput.setAttribute('aria-describedby', 'payment-outstanding');
+                        box.classList.toggle('is-over', !!over);
+                        note.textContent += over ? ' Nominal yang Anda isi melebihi sisa tagihan.' : '';
+                    }
+                }
+
+                invoiceSelect.addEventListener('change', render);
+                if (amountInput) amountInput.addEventListener('input', render);
+                render();
             })();
         </script>
     @endif

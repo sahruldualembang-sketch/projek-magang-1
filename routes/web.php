@@ -113,7 +113,7 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('menu.access:invoices')
         ->name('invoices.from-order');
 
-    // Tim 2 — riwayat, detail invoice, rekonsiliasi pembayaran, tindak lanjut mitra.
+    // Tim 2 — riwayat, detail invoice, tindak lanjut mitra.
     Route::get('/modul/{module}/{id}/riwayat', [ModuleController::class, 'history'])
         ->whereNumber('id')
         ->middleware('menu.access')
@@ -122,10 +122,10 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('id')
         ->middleware('menu.access:invoices')
         ->name('invoices.detail');
-    Route::post('/modul/payments/{id}/rekonsiliasi', [ModuleController::class, 'reconcilePayment'])
+    Route::get('/modul/invoices/{id}/cetak', [ModuleController::class, 'printInvoice'])
         ->whereNumber('id')
-        ->middleware('menu.access:payments')
-        ->name('payments.reconcile');
+        ->middleware('menu.access:invoices')
+        ->name('invoices.print');
     Route::post('/modul/partners/{partner}/tindak-lanjut', [ModuleController::class, 'partnerFollowup'])
         ->whereNumber('partner')
         ->middleware('menu.access:partners')

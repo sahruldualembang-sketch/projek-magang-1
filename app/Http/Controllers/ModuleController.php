@@ -65,6 +65,41 @@ private function definition(string $module, string $ability = 'read'): array
      );
  }
  private function scopedQuery(string $module,array $d){$q=DB::table($d['table']);$u=auth()->user(); if($u->role==='staff'){abort_unless($u->employee_id && $u->employee()->exists(),403,'Akun karyawan belum ditautkan ke data karyawan. Hubungi HRD.'); if($module==='employees')$q->where('id',$u->employee_id); elseif(in_array($module,['attendances','activities','payrolls']))$q->where('employee_id',$u->employee_id); else abort(403);} return $q;}
+ /**
+  * Ringkasan sisa tagihan per invoice untuk teks bantuan pada form Pembayaran.
+  *
+  * Angka "terbayar" dihitung dari tabel `payments` (satu-satunya sumber
+  * kebenaran uang masuk), bukan dari kolom `invoices.amount_paid`, agar teks
+  * bantuan selalu sama dengan pemeriksaan `assertPaymentWithinOutstanding()`.
+  * Saat mengubah pembayaran, transaksi yang sedang diubah dikecualikan supaya
+  * "sisa" yang tampil = nominal maksimum yang masih boleh disimpan.
+  */
+ private function invoiceBalances(?int $excludePaymentId = null): array
+ {
+     $paid = DB::table('payments')
+         ->selectRaw('invoice_id, COALESCE(SUM(amount), 0) as paid')
+         ->when($excludePaymentId, fn ($q) => $q->where('id', '<>', $excludePaymentId))
+         ->groupBy('invoice_id');
+
+     return DB::table('invoices')
+         ->leftJoinSub($paid, 'p', 'p.invoice_id', '=', 'invoices.id')
+         ->select('invoices.id', 'invoices.invoice_number', 'invoices.total_amount', 'invoices.status', DB::raw('COALESCE(p.paid, 0) as paid'))
+         ->orderBy('invoices.invoice_number')
+         ->get()
+         ->mapWithKeys(function ($row): array {
+             $total = round((float) $row->total_amount, 2);
+             $paidTotal = round((float) $row->paid, 2);
+
+             return [(string) $row->id => [
+                 'number' => (string) $row->invoice_number,
+                 'total' => $total,
+                 'paid' => $paidTotal,
+                 'remaining' => round($total - $paidTotal, 2),
+                 'status' => (string) $row->status,
+             ]];
+         })->all();
+ }
+
  private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
  private function listingConfiguration(string $module): array
  {
@@ -438,13 +473,20 @@ private function definition(string $module, string $ability = 'read'): array
          ->paginate(12)
          ->withQueryString();
 
+     // Penanda "sudah/belum ditagih" untuk daftar pesanan. Satu query agregat
+     // agar tidak menimbulkan N+1 saat tabel dirender.
+     $invoicedOrderIds = $module === 'orders'
+         ? DB::table('invoices')->whereIn('order_id', $rows->pluck('id'))->where('status', '<>', 'Dibatalkan')->pluck('order_id')->flip()
+         : collect();
+
      return view('modules.index', compact(
          'module',
          'd',
          'rows',
          'search',
          'filterFields',
-         'filters'
+         'filters',
+         'invoicedOrderIds'
      ));
  }
  public function create(string $module)
@@ -482,7 +524,10 @@ private function definition(string $module, string $ability = 'read'): array
              $defaults[$this->numberField($module)] = $autoNumber;
          }
      }
-     return view('modules.form', compact('module', 'd', 'row', 'relations', 'defaults'));
+     // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
+     $invoiceBalances = $module === 'payments' ? $this->invoiceBalances() : [];
+
+     return view('modules.form', compact('module', 'd', 'row', 'relations', 'defaults', 'invoiceBalances'));
  }
 
  public function store(Request $r, string $module)
@@ -622,7 +667,13 @@ if (! empty($d['track_actors'])) {
 
      $relations = $this->relationOptions($d);
 
-     return view('modules.form', compact('module', 'd', 'row', 'relations'));
+     // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
+     // Saat mengubah pembayaran, transaksi ini dikecualikan dari "terbayar"
+     // agar "Sisa" = batas maksimum yang masih boleh disimpan (sama dengan
+     // pemeriksaan assertPaymentWithinOutstanding()).
+     $invoiceBalances = $module === 'payments' ? $this->invoiceBalances($id) : [];
+
+     return view('modules.form', compact('module', 'd', 'row', 'relations', 'invoiceBalances'));
  }
 
  public function update(Request $r, string $module, int $id)
@@ -1703,24 +1754,47 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  }
 
  /**
-  * Rekonsiliasi pembayaran (cocokkan dengan bukti/bank).
+  * Halaman cetak invoice (dokumen resmi untuk dikirim ke klien).
+  *
+  * Memakai data yang sama dengan showInvoice(), tetapi render bersih tanpa
+  * navigasi agar bisa langsung dicetak atau disimpan sebagai PDF dari
+  * dialog cetak peramban (Ctrl/Cmd + P -> Simpan sebagai PDF).
   */
- public function reconcilePayment(int $id): \Illuminate\Http\RedirectResponse
+ public function printInvoice(int $id): \Illuminate\View\View
  {
-     $this->definition('payments', 'write');
-     $row = DB::table('payments')->where('id', $id)->first();
-     abort_unless($row, 404);
+     $this->definition('invoices');
+     $invoice = DB::table('invoices')->where('id', $id)->first();
+     abort_unless($invoice, 404);
 
-     $new = ! $row->reconciled;
-     DB::table('payments')->where('id', $id)->update([
-         'reconciled' => $new,
-         'reconciled_at' => $new ? now() : null,
-         'reconciled_by' => $new ? auth()->id() : null,
-         'updated_at' => now(),
-     ]);
-     $this->audit('payments', $new ? 'reconciled' : 'unreconciled', $id, (array) $row, ['reconciled' => $new]);
+     $client = DB::table('clients')->where('id', $invoice->client_id)->first();
+     $order = $invoice->order_id ? DB::table('orders')->where('id', $invoice->order_id)->first() : null;
+     $items = DB::table('invoice_items')->where('invoice_id', $id)->orderBy('id')->get();
+     $payments = DB::table('payments')->where('invoice_id', $id)->orderBy('payment_date')->orderBy('id')->get();
+     $paid = round((float) $payments->sum('amount'), 2);
+     $total = round((float) $invoice->total_amount, 2);
+     $outstanding = round(max($total - $paid, 0), 2);
 
-     return back()->with('success', $new ? 'Pembayaran ditandai direkonsiliasi.' : 'Rekonsiliasi dibatalkan.');
+     // Item dari invoice; bila invoice lama belum punya rincian, ambil dari
+     // pesanan asal supaya dokumen tetap bisa dicetak lengkap.
+     if ($items->isEmpty() && $order) {
+         $items = DB::table('order_items')->where('order_id', $order->id)->orderBy('id')->get();
+     }
+
+     $subtotal = round((float) $invoice->subtotal, 2);
+     $tax = round((float) ($invoice->tax_amount ?? 0), 2);
+
+     return view('modules.invoice-print', compact(
+         'invoice',
+         'client',
+         'order',
+         'items',
+         'payments',
+         'paid',
+         'total',
+         'outstanding',
+         'subtotal',
+         'tax'
+     ));
  }
 
  /**

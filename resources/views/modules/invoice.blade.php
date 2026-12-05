@@ -8,7 +8,8 @@
         <div>
             <a class="btn secondary" href="{{ route('modules.index', 'invoices') }}">Kembali</a>
             <a class="btn secondary" href="{{ route('modules.history', ['invoices', $invoice->id]) }}">Riwayat</a>
-            <a class="btn primary" href="{{ route('modules.edit', ['invoices', $invoice->id]) }}">Ubah</a>
+            <a class="btn primary" href="{{ route('invoices.print', $invoice->id) }}" target="_blank" rel="noopener">🖶 Cetak / PDF</a>
+            <a class="btn secondary" href="{{ route('modules.edit', ['invoices', $invoice->id]) }}">Ubah</a>
         </div>
     </div>
 
@@ -55,12 +56,12 @@
     <section class="panel" style="margin-bottom:16px">
         <div class="panel-head"><div><h2>Transaksi Pembayaran</h2></div></div>
         <div class="table-wrap"><table>
-            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Jenis</th><th>Metode</th><th>Nominal</th><th>Referensi</th><th>Pencatat</th><th>Rekonsiliasi</th></tr></thead>
+            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Jenis</th><th>Metode</th><th>Nominal</th><th>Referensi</th><th>Pencatat</th></tr></thead>
             <tbody>
                 @forelse($payments as $p)
-                    <tr><td>{{ $p->payment_number }}</td><td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td><td>{{ $p->payment_type }}{{ $p->is_dp ? ' (DP)' : '' }}</td><td>{{ $p->payment_method ?: '—' }}</td><td class="strong">Rp {{ number_format($p->amount,0,',','.') }}</td><td>{{ $p->reference ?: '—' }}</td><td>{{ $p->recorded_by && isset($userNames[$p->recorded_by]) ? $userNames[$p->recorded_by] : '—' }}</td><td>{{ $p->reconciled ? 'direkonsiliasi' : '—' }}</td></tr>
+                    <tr><td>{{ $p->payment_number }}</td><td>{{ \Carbon\Carbon::parse($p->payment_date)->format('d/m/Y') }}</td><td>{{ $p->payment_type }}{{ $p->is_dp ? ' (DP)' : '' }}</td><td>{{ $p->payment_method ?: '—' }}</td><td class="strong">Rp {{ number_format($p->amount,0,',','.') }}</td><td>{{ $p->reference ?: '—' }}</td><td>{{ $p->recorded_by && isset($userNames[$p->recorded_by]) ? $userNames[$p->recorded_by] : '—' }}</td></tr>
                 @empty
-                    <tr><td colspan="8" class="empty">Belum ada pembayaran.</td></tr>
+                    <tr><td colspan="7" class="empty">Belum ada pembayaran.</td></tr>
                 @endforelse
             </tbody>
         </table></div>
