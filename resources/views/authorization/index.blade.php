@@ -69,7 +69,10 @@
                             <td><span class="status {{ $user->is_active ? 'aktif' : 'nonaktif' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                             <td>{{ $summaries[$user->id]['menus'] ?? 0 }}</td>
                             <td>{{ $summaries[$user->id]['actions'] ?? 0 }}</td>
-                            <td><div class="row-actions"><a href="{{ route('authorization.edit', $user) }}">Atur hak akses</a></div></td>
+                            <td><div class="row-actions">
+                                <a href="{{ route('authorization.edit', $user) }}">Atur hak akses</a>
+                                <a href="{{ route('audit.show', ['authorization', $user->id]) }}">Riwayat</a>
+                            </div></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="empty">Belum ada akun yang sesuai.</td></tr>

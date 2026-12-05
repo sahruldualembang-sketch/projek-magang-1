@@ -15,6 +15,7 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <a class="btn secondary" href="{{ route('tim1.visits.index') }}">← Kembali</a>
+            <a class="btn secondary" href="{{ route('audit.show', ['activity_reports', $report->id]) }}">Riwayat</a>
             @can('update', $report)
                 <a class="btn secondary" href="{{ route('tim1.visits.edit', $report) }}">✎ Ubah Laporan</a>
             @endcan

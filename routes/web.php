@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthorizationController;
 use App\Http\Controllers\DashboardController;
@@ -23,6 +24,9 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middlew
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/riwayat/{module}/{id}', [AuditController::class, 'show'])
+        ->whereNumber('id')
+        ->name('audit.show');
 
     // Alias lama: /laporan-laba-rugi kini dialihkan ke tab Laba/Rugi di
     // Pusat Laporan Terpadu agar hanya ada satu halaman dan satu filter.

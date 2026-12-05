@@ -199,9 +199,7 @@
                                         <a href="{{ route('activities.progress.edit', $row->id) }}">Ubah Progres</a>
                                     @endif
 
-                                    @if(in_array($module, ['orders', 'partners', 'invoices'], true))
-                                        <a href="{{ route('modules.history', [$module, $row->id]) }}">Riwayat</a>
-                                    @endif
+                                    <a href="{{ route('modules.history', [$module, $row->id]) }}">Riwayat</a>
 
                                     @if($module === 'orders')
                                         <a href="{{ route('system-design.create', ['order_id' => $row->id]) }}">Rancangan Sistem ↗</a>

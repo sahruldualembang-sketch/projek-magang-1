@@ -1470,3 +1470,15 @@ body.is-navigating .main::before {
     .page-actions { width: 100%; }
     .page-actions .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
 }
+
+.audit-json {
+    margin: 0;
+    max-width: 340px;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--muted, #64748b);
+}

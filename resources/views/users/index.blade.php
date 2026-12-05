@@ -77,7 +77,10 @@
                             <td><span class="role-tag">{{ str_replace('_', ' ', $u->role) }}</span></td>
                             <td>{{ $u->employee?->name ?? '—' }}</td>
                             <td><span class="status {{ $u->is_active ? 'aktif' : 'nonaktif' }}">{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
-                            <td><div class="row-actions"><a href="{{ route('users.edit', $u) }}">Ubah akun</a></div></td>
+                            <td><div class="row-actions">
+                                <a href="{{ route('users.edit', $u) }}">Ubah akun</a>
+                                <a href="{{ route('audit.show', ['users', $u->id]) }}">Riwayat</a>
+                            </div></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="empty">Belum ada pengguna yang terdaftar.</td></tr>
