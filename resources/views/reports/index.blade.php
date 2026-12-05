@@ -12,7 +12,6 @@
         </div>
         <div class="page-actions">
             @if($canExport)
-                <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end]) }}">⇩ Ekspor CSV</a>
                 @if(\App\Services\ReportExportService::xlsxAvailable())
                     <a class="btn secondary" href="{{ route('reports.export', ['type' => $type, 'start' => $start, 'end' => $end, 'format' => 'xlsx']) }}">⇩ Ekspor Excel</a>
                 @endif

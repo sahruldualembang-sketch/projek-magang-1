@@ -94,9 +94,13 @@ class ReportController extends Controller
     {
         abort_unless(MenuAccess::allowsAction($request->user(), 'reports', 'export'), 403, 'Anda tidak memiliki izin mengekspor laporan.');
 
+        // Ekspor laporan tersedia dalam dua format. CSV dihapus karena isinya
+        // identik dengan Excel (satu pembangun data, sembilan baris ringkasan)
+        // sehingga hanya menambah tombol tanpa menambah informasi. Excel dipilih
+        // sebagai default: angkanya tetap bertipe angka dan langsung bisa diolah.
         $format = $request->validate([
-            'format' => ['nullable', Rule::in(['csv', 'xlsx', 'pdf'])],
-        ])['format'] ?? 'csv';
+            'format' => ['nullable', Rule::in(['xlsx', 'pdf'])],
+        ])['format'] ?? 'xlsx';
 
         [$start, $end, $type] = $this->filters($request);
         // "ringkasan" punya tabelnya sendiri (rincian delapan kartu), jadi
@@ -116,13 +120,6 @@ class ReportController extends Controller
             'generated_at' => now()->translatedFormat('d F Y H:i'),
         ];
 
-        if ($format === 'xlsx') {
-            abort_unless(ReportExportService::xlsxAvailable(), 422, 'Ekspor Excel belum tersedia: pustaka PhpSpreadsheet belum terinstal.');
-            return response($exporter->toXlsx($report, $meta), 200, [
-                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Content-Disposition' => 'attachment; filename="' . $base . '.xlsx"',
-            ]);
-        }
         if ($format === 'pdf') {
             abort_unless(ReportExportService::pdfAvailable(), 422, 'Ekspor PDF belum tersedia: pustaka Dompdf belum terinstal.');
             return response($exporter->toPdf($report, $meta), 200, [
@@ -131,27 +128,12 @@ class ReportController extends Controller
             ]);
         }
 
-        $filename = $base . '.csv';
-        $headerLines = $exporter->headerLines($report, $meta);
+        abort_unless(ReportExportService::xlsxAvailable(), 422, 'Ekspor Excel belum tersedia: pustaka PhpSpreadsheet belum terinstal.');
 
-        return response()->streamDownload(function () use ($report, $headerLines): void {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-            // Blok identitas di atas tabel, sama seperti PDF dan Excel.
-            foreach ($headerLines as $line) {
-                fputcsv($handle, [$line], ',', '"', '');
-            }
-            fputcsv($handle, [], ',', '"', ''); // baris kosong pemisah
-            fputcsv($handle, array_column($report['columns'], 'label'), ',', '"', '');
-            foreach ($report['rows'] as $row) {
-                $line = [];
-                foreach ($report['columns'] as $column) {
-                    $line[] = $row[$column['key']] ?? '';
-                }
-                fputcsv($handle, $line, ',', '"', '');
-            }
-            fclose($handle);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response($exporter->toXlsx($report, $meta), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $base . '.xlsx"',
+        ]);
     }
 
     private function filters(Request $request): array
@@ -372,7 +354,7 @@ class ReportController extends Controller
         $s = $this->summary($start, $end);
 
         // Nilai disimpan sebagai angka, bukan teks "Rp ...", supaya ekspor
-        // CSV/Excel/PDF menerima angka asli dan kolom uang bisa diformat.
+        // Excel/PDF menerima angka asli dan kolom uang bisa diformat.
         // Tampilan layar tetap "Rp ..." karena kolom nilai bertanda money.
         $sub = fn (string $label, float $value, string $note = ''): array => [
             'komponen' => '└ ' . $label,

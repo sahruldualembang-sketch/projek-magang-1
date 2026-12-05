@@ -130,7 +130,7 @@ class Tim1IntegrationFixesTest extends TestCase
             ->assertSee('Laporan Terpadu')
             ->assertDontSee('>Laporan Laba/Rugi<', false);
 
-        // Tab Laba/Rugi di Laporan Terpadu menampilkan rincian lengkap & mendukung Ekspor CSV.
+        // Tab Laba/Rugi di Laporan Terpadu menampilkan rincian lengkap & mendukung Ekspor Excel.
         $this->actingAs($finance)
             ->get(route('reports.index', ['type' => 'laba-rugi', 'start' => '2026-12-01', 'end' => '2026-12-31']))
             ->assertOk()
@@ -140,9 +140,9 @@ class Tim1IntegrationFixesTest extends TestCase
             ->assertSee('Rp 2.500.000');
 
         $this->actingAs($finance)
-            ->get(route('reports.export', ['type' => 'laba-rugi', 'start' => '2026-12-01', 'end' => '2026-12-31']))
+            ->get(route('reports.export', ['type' => 'laba-rugi', 'start' => '2026-12-01', 'end' => '2026-12-31', 'format' => 'xlsx']))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 
     public function test_unified_utang_hub_combines_money_and_goods_debts(): void

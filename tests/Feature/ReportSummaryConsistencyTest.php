@@ -164,17 +164,33 @@ class ReportSummaryConsistencyTest extends TestCase
 
     public function test_ekspor_ringkasan_tidak_dialihkan_ke_laporan_penjualan(): void
     {
-        $csv = $this->actingAs($this->admin())
+        // Ekspor ringkasan memakai Excel (CSV dihapus 2026-12-05 karena isinya
+        // identik). Isi sel dibaca dari berkas .xlsx asli, bukan dari CSV.
+        $response = $this->actingAs($this->admin())
             ->get(route('reports.export', [
                 'type' => 'ringkasan',
                 'start' => '2026-12-01',
                 'end' => '2026-12-31',
+                'format' => 'xlsx',
             ]))
             ->assertOk();
 
-        $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('Content-Type')
+        );
 
-        $content = $csv->streamedContent();
+        $path = tempnam(sys_get_temp_dir(), 'ringkasan-xlsx-');
+        file_put_contents($path, $response->getContent());
+        $rows = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet()->toArray(null, true, false);
+        @unlink($path);
+
+        // Identitas dokumen menempati baris awal; cari baris berisi kolom tabel.
+        $content = '';
+        foreach ($rows as $row) {
+            $content .= implode(' | ', array_map(fn ($cell) => (string) $cell, $row)) . "\n";
+        }
+
         // Baris induk delapan kartu harus ada di berkas ekspor.
         foreach ([
             'Nilai Ditagihkan (Invoice)',

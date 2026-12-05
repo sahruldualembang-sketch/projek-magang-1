@@ -11,9 +11,13 @@ use Tests\TestCase;
 /**
  * Mengunci blok identitas pada setiap berkas ekspor laporan.
  *
- * Sebelum perbaikan, CSV/XLSX/PDF hanya berisi tabel sehingga berkas arsip
+ * Sebelum perbaikan, berkas ekspor hanya berisi tabel sehingga berkas arsip
  * keuangan tidak bisa dibuktikan mencakup rentang waktu mana. Setiap format
- * kini memuat nama perusahaan, judul, periode, dan waktu cetak.
+ * yang tersedia (Excel dan PDF) kini memuat nama perusahaan, judul, periode,
+ * dan waktu cetak.
+ *
+ * CSV dihapus 2026-12-05 karena isinya identik dengan Excel; test ini juga
+ * memastikan format itu tidak lagi diterima.
  *
  * Penjagaan izin pada tampilan cetak diuji terpisah di
  * ReportPermissionOnPrintTest.
@@ -39,30 +43,38 @@ class ReportExportIdentityTest extends TestCase
         ]);
     }
 
-    private function csv(User $user, array $query = []): string
+    public function test_ekspor_csv_sudah_tidak_diterima(): void
     {
-        return $this->actingAs($user)
-            ->get(route('reports.export', array_merge([
+        // CSV dihapus: meminta format itu harus ditolak validasi, bukan
+        // diam-diam dialihkan ke format lain.
+        $this->actingAs($this->user('super_admin'))
+            ->getJson(route('reports.export', [
                 'type' => 'laba-rugi',
                 'start' => '2026-01-01',
                 'end' => '2026-12-31',
-            ], $query)))
-            ->assertOk()
-            ->streamedContent();
+                'format' => 'csv',
+            ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('format');
     }
 
-    public function test_ekspor_csv_memuat_identitas_dokumen(): void
+    public function test_ekspor_tanpa_format_default_ke_excel(): void
     {
-        $content = $this->csv($this->user('super_admin'));
+        // Dulu default-nya CSV. Kini Excel, agar perilaku default dan tombol
+        // yang ditampilkan konsisten.
+        $response = $this->actingAs($this->user('super_admin'))
+            ->get(route('reports.export', [
+                'type' => 'laba-rugi',
+                'start' => '2026-01-01',
+                'end' => '2026-12-31',
+            ]))
+            ->assertOk();
 
-        $this->assertStringContainsString('PT LINY JAYA INFORMATIKA', $content, 'CSV harus memuat nama perusahaan.');
-        $this->assertStringContainsString('Laporan Laba/Rugi Manajerial', $content, 'CSV harus memuat judul laporan.');
-        $this->assertStringContainsString('Periode: 01/01/2026 s/d 31/12/2026', $content, 'CSV harus memuat periode laporan.');
-        $this->assertStringContainsString('Dicetak:', $content, 'CSV harus memuat waktu pembuatan.');
-
-        // Tabel tetap ada di bawah blok identitas, dan nilai tetap angka mentah.
-        $this->assertStringContainsString('Kelompok', $content);
-        $this->assertMatchesRegularExpression('/^"?Pendapatan"?,"Total Pendapatan \(Pesanan Selesai\)",\d+$/m', $content);
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('Content-Type')
+        );
+        $this->assertSame('PK', substr($response->getContent(), 0, 2));
     }
 
     public function test_ekspor_pdf_memuat_periode_dan_nama_perusahaan(): void

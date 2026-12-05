@@ -13,7 +13,7 @@ use RuntimeException;
  * Ekspor laporan utama ke Excel (.xlsx) dan PDF.
  *
  * Memakai PhpSpreadsheet dan Dompdf yang diinstal lewat Composer (bukan
- * file CSV yang diganti ekstensi), supaya berkas yang diunduh benar-benar
+ * berkas teks yang diganti ekstensi), supaya berkas yang diunduh benar-benar
  * dibuka Excel dan penampil PDF. Format masukan sama dengan yang dipakai
  * ReportController::build(): ['title','note','columns'=>[['key','label',
  * 'money'=>bool]],'rows'=>[...]].

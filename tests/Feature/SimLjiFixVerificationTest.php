@@ -200,14 +200,18 @@ class SimLjiFixVerificationTest extends TestCase
         ]);
     }
 
-    public function test_report_exports_csv_xlsx_pdf(): void
+    public function test_report_exports_xlsx_pdf(): void
     {
         $this->seedDemo();
 
-        $this->actingAs($this->admin)
+        $xlsxDefault = $this->actingAs($this->admin)
             ->get(route('reports.export', ['type' => 'penjualan', 'start' => '2026-01-01', 'end' => '2026-12-31']))
-            ->assertOk()
-            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+            ->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $xlsxDefault->headers->get('Content-Type')
+        );
+        $this->assertSame('PK', substr($xlsxDefault->getContent(), 0, 2));
 
         $xlsx = $this->actingAs($this->admin)
             ->get(route('reports.export', ['type' => 'penjualan', 'start' => '2026-01-01', 'end' => '2026-12-31', 'format' => 'xlsx']))

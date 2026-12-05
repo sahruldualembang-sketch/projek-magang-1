@@ -212,8 +212,8 @@ class Team4AuthorizationTest extends TestCase
         $this->actingAs($admin)->get(route('reports.index', ['type' => 'pengeluaran']))->assertOk()
             ->assertSee('Laporan Pengeluaran Perusahaan');
 
-        $this->actingAs($admin)->get(route('reports.export', ['type' => 'pengeluaran']))->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->actingAs($admin)->get(route('reports.export', ['type' => 'pengeluaran', 'format' => 'xlsx']))->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         // PRD Modul Perancang Sistem: index kini daftar proyek perancangan,
         // dokumentasi hidup pindah ke sub-halaman /rancangan-sistem/dokumentasi.
