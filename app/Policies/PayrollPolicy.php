@@ -59,17 +59,14 @@ class PayrollPolicy
 
     public function approve(User $user, Payroll $payroll): bool
     {
-        // Pemisahan tugas: Super Admin tidak menyetujui atau membayar slip gaji.
-        return ! MenuAccess::isSuper($user)
-            && MenuAccess::allowsAction($user, 'tim1_payroll', 'approve')
+        return MenuAccess::allowsAction($user, 'tim1_payroll', 'approve')
             && $payroll->status === config('tim1.payroll.pending_status', 'Menunggu Persetujuan Direktur')
             && (! $user->employee_id || (int) $user->employee_id !== (int) $payroll->employee_id);
     }
 
     public function reject(User $user, Payroll $payroll): bool
     {
-        return ! MenuAccess::isSuper($user)
-            && MenuAccess::allowsAction($user, 'tim1_payroll', 'reject')
+        return MenuAccess::allowsAction($user, 'tim1_payroll', 'reject')
             && $payroll->status === config('tim1.payroll.pending_status', 'Menunggu Persetujuan Direktur')
             && (! $user->employee_id || (int) $user->employee_id !== (int) $payroll->employee_id);
     }
@@ -81,8 +78,7 @@ class PayrollPolicy
             config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])
         ))));
 
-        return ! MenuAccess::isSuper($user)
-            && MenuAccess::allowsAction($user, 'tim1_payroll', 'return')
+        return MenuAccess::allowsAction($user, 'tim1_payroll', 'return')
             && in_array($payroll->status, $returnable, true);
     }
 
@@ -93,8 +89,7 @@ class PayrollPolicy
             config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])
         ))));
 
-        return ! MenuAccess::isSuper($user)
-            && MenuAccess::allowsAction($user, 'tim1_payroll', 'pay')
+        return MenuAccess::allowsAction($user, 'tim1_payroll', 'pay')
             && in_array($payroll->status, $payable, true);
     }
 
