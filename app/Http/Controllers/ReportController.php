@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\ProfitLossReportService;
 use App\Services\ReportExportService;
 use App\Support\MenuAccess;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -96,26 +97,39 @@ class ReportController extends Controller
         $exporter = new ReportExportService();
         $base = 'laporan-' . $type . '-' . $start . '-s.d-' . $end;
 
+        // Identitas dokumen: tanpa periode, berkas ekspor yang disimpan untuk
+        // arsip tidak bisa dibuktikan mencakup rentang waktu mana.
+        $meta = [
+            'period_label' => Carbon::parse($start)->format('d/m/Y') . ' s/d ' . Carbon::parse($end)->format('d/m/Y'),
+            'generated_at' => now()->translatedFormat('d F Y H:i'),
+        ];
+
         if ($format === 'xlsx') {
             abort_unless(ReportExportService::xlsxAvailable(), 422, 'Ekspor Excel belum tersedia: pustaka PhpSpreadsheet belum terinstal.');
-            return response($exporter->toXlsx($report), 200, [
+            return response($exporter->toXlsx($report, $meta), 200, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'Content-Disposition' => 'attachment; filename="' . $base . '.xlsx"',
             ]);
         }
         if ($format === 'pdf') {
             abort_unless(ReportExportService::pdfAvailable(), 422, 'Ekspor PDF belum tersedia: pustaka Dompdf belum terinstal.');
-            return response($exporter->toPdf($report), 200, [
+            return response($exporter->toPdf($report, $meta), 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'attachment; filename="' . $base . '.pdf"',
             ]);
         }
 
         $filename = $base . '.csv';
+        $headerLines = $exporter->headerLines($report, $meta);
 
-        return response()->streamDownload(function () use ($report): void {
+        return response()->streamDownload(function () use ($report, $headerLines): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
+            // Blok identitas di atas tabel, sama seperti PDF dan Excel.
+            foreach ($headerLines as $line) {
+                fputcsv($handle, [$line], ',', '"', '');
+            }
+            fputcsv($handle, [], ',', '"', ''); // baris kosong pemisah
             fputcsv($handle, array_column($report['columns'], 'label'), ',', '"', '');
             foreach ($report['rows'] as $row) {
                 $line = [];
