@@ -136,4 +136,35 @@ class PaymentOutstandingHintTest extends TestCase
         $this->assertStringNotContainsString('payment-outstanding-data', $html);
         $this->assertStringNotContainsString('id="payment-outstanding"', $html);
     }
+
+    public function test_total_dan_sisa_tampil_sebagai_isian_terkunci_tanpa_mengisi_nominal(): void
+    {
+        $html = $this->actingAs($this->admin())
+            ->get(route('modules.create', 'payments'))
+            ->assertOk()
+            ->getContent();
+
+        // Dua isian terkunci: Total Tagihan dan Sisa Pembayaran.
+        $this->assertMatchesRegularExpression(
+            '/<input id="payment-outstanding-total"[^>]*readonly[^>]*>/',
+            $html,
+            'Kolom Total Tagihan harus berupa input readonly.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input id="payment-outstanding-remaining"[^>]*readonly[^>]*>/',
+            $html,
+            'Kolom Sisa Pembayaran harus berupa input readonly.'
+        );
+
+        // Isian terkunci tidak boleh punya atribut name agar tidak ikut terkirim
+        // ke server saat form disimpan.
+        $this->assertDoesNotMatchRegularExpression(
+            '/<input id="payment-outstanding-(total|remaining)"[^>]*\sname=/',
+            $html
+        );
+
+        // Nominal pembayaran tetap kosong: sistem tidak boleh mencatat uang masuk
+        // yang belum benar-benar diterima.
+        $this->assertMatchesRegularExpression('/<input id="amount"[^>]*value=""/', $html);
+    }
 }

@@ -328,13 +328,24 @@ a.tag-warn:hover { background: #ffe8bf; text-decoration: underline; }
 .field small { color: var(--muted); font-size: 10px; }
 .field-error { color: var(--red) !important; }
 .form-hint { margin: 17px 0 0; padding: 11px 13px; border-radius: 7px; background: #f6f8fb; color: var(--muted); font-size: 11px; }
-/* Teks bantuan sisa tagihan pada form Pembayaran: menempel di bawah pilihan
-   invoice, jadi margin besar milik .form-hint tidak dipakai. */
-.payment-outstanding { margin: 2px 0 0; padding: 9px 11px; line-height: 1.6; }
+/* Total & sisa tagihan pada form Pembayaran: tampil sebagai isian terkunci
+   (readonly) di bawah pilihan invoice, memakai tampilan kolom form biasa. */
+.payment-outstanding { margin: 6px 0 0; display: block; }
 .payment-outstanding[hidden] { display: none; }
-.payment-outstanding strong { color: var(--navy); }
-.payment-outstanding.is-over { background: var(--red-soft); color: var(--red); }
-.payment-outstanding.is-over strong { color: var(--red); }
+.payment-outstanding-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.payment-outstanding-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.payment-outstanding-item label { color: #46546a; font-size: 11px; font-weight: 700; }
+.payment-outstanding-item input {
+    width: 100%; min-height: 39px; padding: 9px 11px;
+    border: 1px solid #dfe5ed; border-radius: 7px;
+    background: #f3f6fa; color: var(--navy);
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    cursor: not-allowed;
+}
+.payment-outstanding-item input:focus { outline: none; border-color: #dfe5ed; box-shadow: none; }
+.payment-outstanding-note { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
+.payment-outstanding.is-over .payment-outstanding-item input { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+.payment-outstanding.is-over .payment-outstanding-note { color: var(--red); }
 
 /* Pemilih bulan (kalender) — pengganti input[type=month] yang jatuh menjadi teks di Firefox */
 .month-picker { position: relative; }
@@ -795,6 +806,7 @@ a.tag-warn:hover { background: #ffe8bf; text-decoration: underline; }
     .panel-body { padding: 14px; }
     .form-grid { grid-template-columns: 1fr; }
     .field.wide { grid-column: auto; }
+    .payment-outstanding-grid { grid-template-columns: 1fr; }
     .form-panel { padding: 15px; }
     .toolbar { align-items: stretch; flex-direction: column; }
     .toolbar input, .toolbar select { min-width: 0; }

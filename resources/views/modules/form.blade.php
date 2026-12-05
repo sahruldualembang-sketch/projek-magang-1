@@ -89,13 +89,23 @@
                         @endif
 
                         @if($module === 'payments' && $f['name'] === 'invoice_id')
-                            {{-- Teks bantuan sisa tagihan. Hanya informasi: nominal TIDAK
-                                 diisikan otomatis agar sistem tidak mencatat uang masuk
-                                 yang belum benar-benar diterima. --}}
-                            <div class="form-hint payment-outstanding" id="payment-outstanding" aria-live="polite" hidden>
-                                <span id="payment-outstanding-context"></span>
-                                <strong id="payment-outstanding-remaining"></strong>
-                                <span id="payment-outstanding-note"></span>
+                            {{-- Total dan sisa tagihan tampil sebagai isian terkunci
+                                 (readonly) begitu invoice dipilih, sehingga terlihat
+                                 seperti kolom form biasa. Hanya informasi: nominal
+                                 pembayaran tetap diisi manual agar sistem tidak
+                                 mencatat uang masuk yang belum benar-benar diterima. --}}
+                            <div class="payment-outstanding" id="payment-outstanding" hidden>
+                                <div class="payment-outstanding-grid">
+                                    <div class="payment-outstanding-item">
+                                        <label for="payment-outstanding-total">Total Tagihan</label>
+                                        <input id="payment-outstanding-total" type="text" readonly tabindex="-1" aria-readonly="true" autocomplete="off">
+                                    </div>
+                                    <div class="payment-outstanding-item">
+                                        <label for="payment-outstanding-remaining">Sisa Pembayaran</label>
+                                        <input id="payment-outstanding-remaining" type="text" readonly tabindex="-1" aria-readonly="true" autocomplete="off">
+                                    </div>
+                                </div>
+                                <small class="payment-outstanding-note" id="payment-outstanding-note" aria-live="polite"></small>
                             </div>
                         @endif
 
@@ -186,11 +196,11 @@
                 const dataEl = document.getElementById('payment-outstanding-data');
                 const invoiceSelect = document.getElementById('invoice_id');
                 const box = document.getElementById('payment-outstanding');
-                const ctx = document.getElementById('payment-outstanding-context');
-                const rem = document.getElementById('payment-outstanding-remaining');
+                const totalInput = document.getElementById('payment-outstanding-total');
+                const remainingInput = document.getElementById('payment-outstanding-remaining');
                 const note = document.getElementById('payment-outstanding-note');
                 const amountInput = document.getElementById('amount');
-                if (!dataEl || !invoiceSelect || !box || !ctx || !rem || !note) return;
+                if (!dataEl || !invoiceSelect || !box || !totalInput || !remainingInput || !note) return;
 
                 let balances = {};
                 try { balances = JSON.parse(dataEl.textContent || '{}') || {}; } catch (e) { balances = {}; }
@@ -201,31 +211,41 @@
                     const item = balances[String(invoiceSelect.value || '')];
                     if (!item) {
                         box.hidden = true;
-                        ctx.textContent = '';
-                        rem.textContent = '';
+                        box.classList.remove('is-over');
+                        totalInput.value = '';
+                        remainingInput.value = '';
                         note.textContent = '';
                         if (amountInput) amountInput.removeAttribute('aria-describedby');
                         return;
                     }
 
                     const remaining = Number(item.remaining || 0);
+                    const paidOthers = Number(item.paid || 0);
+                    const isEdit = dataEl.dataset.mode === 'edit';
                     const over = amountInput && amountInput.value !== '' && Number(amountInput.value) > remaining + 0.005;
-                    // Saat mengubah, nominal transaksi ini sendiri tidak dihitung,
-                    // jadi label harus menjelaskan bahwa yang dijumlahkan adalah
-                    // pembayaran lain — bukan membuat user mengira datanya hilang.
-                    const paidLabel = dataEl.dataset.mode === 'edit' ? 'Terbayar (transaksi lain)' : 'Terbayar';
 
-                    ctx.textContent = 'Invoice ' + item.number + ' · Total ' + rupiah(item.total) + ' · ' + paidLabel + ' ' + rupiah(item.paid) + ' · ';
-                    rem.textContent = 'Sisa ' + rupiah(remaining);
-                    note.textContent = remaining <= 0
-                        ? ' Invoice ini sudah lunas; pembayaran tambahan akan ditolak sistem.'
-                        : ' Maksimal yang dapat disimpan: ' + rupiah(remaining) + '.';
+                    totalInput.value = rupiah(item.total);
+                    remainingInput.value = rupiah(remaining);
+
+                    if (remaining <= 0) {
+                        note.textContent = 'Invoice ' + item.number + ' sudah lunas; pembayaran tambahan akan ditolak sistem.';
+                    } else if (isEdit) {
+                        // Saat mengubah, nominal transaksi ini sendiri tidak dihitung,
+                        // jadi sisa di sini = batas maksimum yang boleh disimpan.
+                        note.textContent = 'Invoice ' + item.number + ' · Terbayar dari transaksi lain ' + rupiah(paidOthers)
+                            + '. Sisa di atas adalah batas maksimum yang dapat disimpan.';
+                    } else if (paidOthers <= 0) {
+                        note.textContent = 'Invoice ' + item.number + ' · Belum ada pembayaran. Jenis DP hanya dapat dipakai untuk transaksi pertama.';
+                    } else {
+                        note.textContent = 'Invoice ' + item.number + ' · Terbayar ' + rupiah(paidOthers) + '.';
+                    }
+
                     box.hidden = false;
 
                     if (amountInput) {
                         amountInput.setAttribute('aria-describedby', 'payment-outstanding');
                         box.classList.toggle('is-over', !!over);
-                        note.textContent += over ? ' Nominal yang Anda isi melebihi sisa tagihan.' : '';
+                        if (over) note.textContent += ' Nominal yang Anda isi melebihi sisa tagihan.';
                     }
                 }
 

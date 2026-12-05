@@ -82,8 +82,16 @@ private function definition(string $module, string $ability = 'read'): array
          ->groupBy('invoice_id');
 
      return DB::table('invoices')
+         ->leftJoin('clients', 'clients.id', '=', 'invoices.client_id')
          ->leftJoinSub($paid, 'p', 'p.invoice_id', '=', 'invoices.id')
-         ->select('invoices.id', 'invoices.invoice_number', 'invoices.total_amount', 'invoices.status', DB::raw('COALESCE(p.paid, 0) as paid'))
+         ->select(
+             'invoices.id',
+             'invoices.invoice_number',
+             'invoices.total_amount',
+             'invoices.status',
+             'clients.company_name',
+             DB::raw('COALESCE(p.paid, 0) as paid')
+         )
          ->orderBy('invoices.invoice_number')
          ->get()
          ->mapWithKeys(function ($row): array {
@@ -92,12 +100,42 @@ private function definition(string $module, string $ability = 'read'): array
 
              return [(string) $row->id => [
                  'number' => (string) $row->invoice_number,
+                 'client' => (string) ($row->company_name ?? ''),
                  'total' => $total,
                  'paid' => $paidTotal,
                  'remaining' => round($total - $paidTotal, 2),
                  'status' => (string) $row->status,
              ]];
          })->all();
+ }
+
+ /**
+  * Label dropdown invoice pada form Pembayaran: nomor invoice + nama klien +
+  * sisa tagihan, supaya user tidak salah memilih invoice milik klien lain.
+  *
+  * Hanya memakai data yang sudah dihitung `invoiceBalances()`; tidak ada
+  * query tambahan.
+  */
+ private function invoiceOptionLabels(array $balances): array
+ {
+     $labels = [];
+
+     foreach ($balances as $id => $row) {
+         $remaining = (float) $row['remaining'];
+         $parts = [$row['number']];
+
+         if ($row['client'] !== '') {
+             $parts[] = $row['client'];
+         }
+
+         $parts[] = $remaining <= 0
+             ? 'Lunas'
+             : 'Sisa Rp ' . number_format($remaining, 0, ',', '.');
+
+         $labels[$id] = implode(' · ', $parts);
+     }
+
+     return $labels;
  }
 
  private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
@@ -526,6 +564,10 @@ private function definition(string $module, string $ability = 'read'): array
      }
      // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
      $invoiceBalances = $module === 'payments' ? $this->invoiceBalances() : [];
+     // Label dropdown invoice: nomor + klien + sisa, agar tidak salah pilih.
+     if ($module === 'payments' && isset($relations['invoice_id'])) {
+         $relations['invoice_id'] = $this->invoiceOptionLabels($invoiceBalances);
+     }
 
      return view('modules.form', compact('module', 'd', 'row', 'relations', 'defaults', 'invoiceBalances'));
  }
@@ -672,6 +714,10 @@ if (! empty($d['track_actors'])) {
      // agar "Sisa" = batas maksimum yang masih boleh disimpan (sama dengan
      // pemeriksaan assertPaymentWithinOutstanding()).
      $invoiceBalances = $module === 'payments' ? $this->invoiceBalances($id) : [];
+     // Label dropdown invoice: nomor + klien + sisa, agar tidak salah pilih.
+     if ($module === 'payments' && isset($relations['invoice_id'])) {
+         $relations['invoice_id'] = $this->invoiceOptionLabels($invoiceBalances);
+     }
 
      return view('modules.form', compact('module', 'd', 'row', 'relations', 'invoiceBalances'));
  }
