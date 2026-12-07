@@ -561,6 +561,9 @@ private function definition(string $module, string $ability = 'read'): array
          if ($autoNumber) {
              $defaults[$this->numberField($module)] = $autoNumber;
          }
+         if ($module === 'payments' && request()->filled('invoice_id')) {
+             $defaults['invoice_id'] = (int) request()->integer('invoice_id');
+         }
      }
      // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
      $invoiceBalances = $module === 'payments' ? $this->invoiceBalances() : [];
@@ -638,7 +641,7 @@ if (! empty($d['track_actors'])) {
      $this->audit($module, 'created', $id, null, $data);
 
      if ($module === 'activities' && ! empty($data['order_id'])) {
-         $this->syncOrderFromActivity((int) $data['order_id'], (string) $data['status'], (int) $data['progress']);
+         $this->recalcOrderFromActivities((int) $data['order_id']);
      }
 
      if ($module === 'payments') {
@@ -647,6 +650,10 @@ if (! empty($d['track_actors'])) {
 
      if ($module === 'invoices') {
          $this->recalcInvoice((int) $id);
+     }
+
+     if (in_array($module, ['money_debts', 'goods_debts'], true)) {
+         self::recalcCreditorDueAmount(! empty($data['creditor_id']) ? (int) $data['creditor_id'] : null);
      }
 
      $credentials = null;
@@ -776,15 +783,76 @@ if (! empty($d['track_actors'])) {
          $data['is_dp'] = ($data['payment_type'] === 'DP');
      }
 
+     if ($module === 'money_debts') {
+         $paid = round((float) ($before->paid_amount ?? 0), 2);
+         $principal = round((float) $data['principal'], 2);
+         if ($principal < $paid - 0.005) {
+             throw \Illuminate\Validation\ValidationException::withMessages([
+                 'principal' => 'Nominal pokok tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
+             ]);
+         }
+         if (($data['status'] ?? '') === 'Dibatalkan') {
+             $data['remaining_amount'] = 0.0;
+         } else {
+             $remaining = round(max($principal - $paid, 0), 2);
+             $data['remaining_amount'] = $remaining;
+             if ($remaining <= 0) {
+                 $data['status'] = 'Lunas';
+             } elseif ($paid > 0 && ! in_array($data['status'] ?? '', ['Jatuh Tempo'], true)) {
+                 $data['status'] = 'Dibayar Sebagian';
+             }
+         }
+     }
+     if ($module === 'goods_debts') {
+         $paid = round((float) ($before->paid_amount ?? 0), 2);
+         $totalValue = round((float) ($data['total_value'] ?? 0), 2);
+         if ($totalValue < $paid - 0.005) {
+             throw \Illuminate\Validation\ValidationException::withMessages([
+                 'unit_price' => 'Total nilai tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
+             ]);
+         }
+         if (($data['payment_status'] ?? '') === 'Dibatalkan') {
+             $data['remaining_amount'] = 0.0;
+         } else {
+             $remaining = round(max($totalValue - $paid, 0), 2);
+             $data['remaining_amount'] = $remaining;
+             if ($remaining <= 0) {
+                 $data['payment_status'] = 'Lunas';
+             } elseif ($paid > 0 && ! in_array($data['payment_status'] ?? '', ['Jatuh Tempo'], true)) {
+                 $data['payment_status'] = 'Dibayar Sebagian';
+             }
+         }
+     }
+
      DB::table($d['table'])->where('id', $id)->update($data + ['updated_at' => now()]);
      $this->audit($module, 'updated', $id, (array) $before, $data);
 
-     if ($module === 'activities' && ! empty($before->order_id)) {
-         $this->syncOrderFromActivity(
-             (int) $before->order_id,
-             (string) ($data['status'] ?? $before->status),
-             (int) ($data['progress'] ?? $before->progress)
-         );
+     if ($module === 'expense_categories' && ! empty($data['name']) && $data['name'] !== ($before->name ?? null)) {
+         DB::table('expenses')->where('expense_category_id', $id)->update([
+             'category' => $data['name'],
+             'updated_at' => now(),
+         ]);
+     }
+
+     if ($module === 'asset_categories' && ! empty($data['name']) && $data['name'] !== ($before->name ?? null)) {
+         DB::table('assets')->where('asset_category_id', $id)->update([
+             'category' => $data['name'],
+             'updated_at' => now(),
+         ]);
+     }
+
+     if ($module === 'activities') {
+         $oldOrderId = ! empty($before->order_id) ? (int) $before->order_id : null;
+         $newOrderId = array_key_exists('order_id', $data)
+             ? (! empty($data['order_id']) ? (int) $data['order_id'] : null)
+             : $oldOrderId;
+
+         if ($oldOrderId && $oldOrderId !== $newOrderId) {
+             $this->recalcOrderFromActivities($oldOrderId);
+         }
+         if ($newOrderId) {
+             $this->recalcOrderFromActivities($newOrderId);
+         }
      }
 
      if ($module === 'employees') {
@@ -793,6 +861,7 @@ if (! empty($d['track_actors'])) {
              $userUpdates = [];
              if (($data['employment_status'] ?? null) === 'Nonaktif' && $user->is_active) {
                  $userUpdates['is_active'] = false;
+                 $user->setRememberToken(\Illuminate\Support\Str::random(60));
                  DB::table('sessions')->where('user_id', $user->id)->delete();
              }
              if (! empty($data['name']) && $data['name'] !== $user->name) {
@@ -805,6 +874,24 @@ if (! empty($d['track_actors'])) {
                  $user->update($userUpdates);
                  $this->audit('users', 'employee_sync', $user->id, (array) $user->getOriginal(), $userUpdates);
              }
+         }
+         if (! empty($data['name']) && $data['name'] !== ($before->name ?? null)) {
+             DB::table('assets')->where('assigned_employee_id', $id)->update(['assigned_to' => $data['name'], 'updated_at' => now()]);
+             DB::table('partners')->where('pic_employee_id', $id)->update(['internal_pic' => $data['name'], 'updated_at' => now()]);
+             DB::table('expenses')->where('pic_employee_id', $id)->update(['pic_name' => $data['name'], 'updated_at' => now()]);
+         }
+     }
+
+     if (in_array($module, ['money_debts', 'goods_debts'], true)) {
+         $oldCreditorId = ! empty($before->creditor_id) ? (int) $before->creditor_id : null;
+         $newCreditorId = array_key_exists('creditor_id', $data)
+             ? (! empty($data['creditor_id']) ? (int) $data['creditor_id'] : null)
+             : $oldCreditorId;
+         if ($oldCreditorId && $oldCreditorId !== $newCreditorId) {
+             self::recalcCreditorDueAmount($oldCreditorId);
+         }
+         if ($newCreditorId) {
+             self::recalcCreditorDueAmount($newCreditorId);
          }
      }
 
@@ -868,7 +955,7 @@ if (! empty($d['track_actors'])) {
      ]);
 
      if (! empty($before->order_id)) {
-         $this->syncOrderFromActivity((int) $before->order_id, (string) $validated['status'], (int) $validated['progress']);
+         $this->recalcOrderFromActivities((int) $before->order_id);
      }
 
      return redirect()->route('modules.index', 'activities')
@@ -896,9 +983,6 @@ if (! empty($d['track_actors'])) {
 
      DB::table($d['table'])->where('id', $id)->update(['status' => $w['pending_status'], 'updated_at' => now()]);
      $this->audit($module, 'submitted', $id, (array) $row, ['status' => $w['pending_status']]);
-     if ($module === 'orders') {
-         $this->syncActivitiesForOrder($id, (string) $w['pending_status'], (int) ($row->progress ?? 0));
-     }
 
      return back()->with('success', $d['singular'] . ' berhasil diajukan untuk persetujuan.');
  }
@@ -933,9 +1017,6 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $payload, $after): void {
          DB::table($d['table'])->where('id', $id)->update($payload);
          $this->audit($module, 'approved', $id, (array) $row, $after);
-         if ($module === 'orders') {
-             $this->syncActivitiesForOrder($id, (string) $w['approved_status'], (int) ($row->progress ?? 0));
-         }
          if (! empty($d['debt_workflow']) && ($row->obligation_status ?? null) === 'Diutang' && empty($row->debt_id)) {
              $this->createDebtFromExpense($row, $id);
          }
@@ -994,9 +1075,6 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $data, $audit): void {
          DB::table($d['table'])->where('id', $id)->update($data);
          $this->audit($module, 'paid', $id, (array) $row, $audit);
-         if ($module === 'orders') {
-             $this->syncActivitiesForOrder($id, (string) $w['paid_status'], (int) ($row->progress ?? 0));
-         }
          if (! empty($d['debt_workflow']) && ! empty($row->debt_id)) {
              $this->recordDebtPaymentFromExpense($row, $data);
          }
@@ -1012,6 +1090,8 @@ if (! empty($d['track_actors'])) {
      $common = [
          'debt_number' => $this->generateNumber($module),
          'requested_by' => $row->requested_by ?: auth()->id(),
+         'creditor_id' => $row->creditor_id ?? null,
+         'partner_id' => $row->partner_id ?? null,
          'due_date' => null,
          'created_at' => now(),
          'updated_at' => now(),
@@ -1047,6 +1127,7 @@ if (! empty($d['track_actors'])) {
          'debt_id' => $debtId,
          'updated_at' => now(),
      ]);
+     self::recalcCreditorDueAmount(! empty($row->creditor_id) ? (int) $row->creditor_id : null);
      $this->audit($module, 'created_from_expense', $debtId, null, $data);
  }
 
@@ -1081,6 +1162,7 @@ if (! empty($d['track_actors'])) {
          $statusColumn => $rest <= 0 ? 'Lunas' : 'Dibayar Sebagian',
          'updated_at' => now(),
      ]);
+     self::recalcCreditorDueAmount(! empty($debt->creditor_id) ? (int) $debt->creditor_id : null);
      $this->audit($module, 'payment_recorded', $debt->id, null, [
          'amount' => $amount,
          'remaining_amount' => $rest,
@@ -1112,15 +1194,19 @@ if (! empty($d['track_actors'])) {
      DB::transaction(function () use ($d, $module, $id, $row, $after, $validated, $debtModule, $debtId): void {
          DB::table($d['table'])->where('id', $id)->update($after + ['updated_at' => now()]);
          $this->audit($module, 'cancelled', $id, (array) $row, $after + ['reason' => $validated['reason']]);
-         if ($module === 'orders') {
-             $this->syncActivitiesForOrder($id, 'Dibatalkan', (int) ($row->progress ?? 0));
-         }
 
          if ($debtModule && $debtId) {
              $column = $debtModule === 'goods_debts' ? 'payment_status' : 'status';
-             DB::table($debtModule)->where('id', $debtId)->update([$column => 'Dibatalkan', 'updated_at' => now()]);
+             $linkedCreditorId = DB::table($debtModule)->where('id', $debtId)->value('creditor_id');
+             DB::table($debtModule)->where('id', $debtId)->update([
+                 $column => 'Dibatalkan',
+                 'remaining_amount' => 0,
+                 'updated_at' => now(),
+             ]);
+             self::recalcCreditorDueAmount($linkedCreditorId ? (int) $linkedCreditorId : null);
              $this->audit($debtModule, 'cancelled_from_expense', $debtId, null, [
                  $column => 'Dibatalkan',
+                 'remaining_amount' => 0,
                  'reason' => $validated['reason'],
              ]);
          }
@@ -1156,16 +1242,40 @@ if (! empty($d['track_actors'])) {
          : array_values(array_filter([$w['pending_status'], $w['approved_status']]));
      abort_unless(in_array($row->status, $returnable, true), 409, 'Data belum dapat dikembalikan ke Draft.');
 
-     DB::table($d['table'])->where('id', $id)->update(['status' => $w['draft_status'], 'updated_at' => now()]);
-     $this->audit($module, 'returned', $id, (array) $row, ['status' => $w['draft_status'], 'reason' => $validated['reason']]);
-     if ($module === 'orders') {
-         $this->syncActivitiesForOrder($id, (string) $w['draft_status'], (int) ($row->progress ?? 0));
-     }
+     DB::transaction(function () use ($d, $module, $id, $row, $w, $validated): void {
+         $updatePayload = ['status' => $w['draft_status'], 'updated_at' => now()];
+
+         if ($module === 'expenses' && ! empty($row->debt_module) && ! empty($row->debt_id)) {
+             $fk = $row->debt_module === 'goods_debts' ? 'goods_debt_id' : 'money_debt_id';
+             $hasDebtPayments = DB::table('debt_payments')->where($fk, $row->debt_id)->exists();
+             abort_if($hasDebtPayments, 409, 'Pengeluaran tidak dapat dikembalikan ke Draft karena utang terkait sudah memiliki pembayaran.');
+
+             $statusCol = $row->debt_module === 'goods_debts' ? 'payment_status' : 'status';
+             $linkedCreditorId = DB::table($row->debt_module)->where('id', $row->debt_id)->value('creditor_id');
+             DB::table($row->debt_module)->where('id', $row->debt_id)->update([
+                 $statusCol => 'Dibatalkan',
+                 'remaining_amount' => 0,
+                 'updated_at' => now(),
+             ]);
+             self::recalcCreditorDueAmount($linkedCreditorId ? (int) $linkedCreditorId : null);
+             $this->audit($row->debt_module, 'cancelled_from_expense_return', (int) $row->debt_id, null, [
+                 $statusCol => 'Dibatalkan',
+                 'remaining_amount' => 0,
+                 'reason' => $validated['reason'],
+             ]);
+
+             $updatePayload['debt_module'] = null;
+             $updatePayload['debt_id'] = null;
+         }
+
+         DB::table($d['table'])->where('id', $id)->update($updatePayload);
+         $this->audit($module, 'returned', $id, (array) $row, ['status' => $w['draft_status'], 'reason' => $validated['reason']]);
+     });
 
      return back()->with('success', $d['singular'] . ' dikembalikan ke Draft untuk diperbaiki.');
  }
 
-public function destroy(string $module,int $id){$d=$this->definition($module,'delete');abort_if($module==='attendances',403,'Gunakan halaman absensi untuk tindakan yang tercatat.');abort_if(auth()->user()->role==='staff',403);$this->ensureAction($module,'delete');abort_if(in_array($module,['payrolls','invoices','expenses','money_debts','goods_debts']),403,'Catatan keuangan tidak dihapus; lakukan koreksi melalui status atau prosedur pembatalan.');$before=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($before,404);try{DB::table($d['table'])->where('id',$id)->delete();if(!empty($before->file_path))Storage::disk('local')->delete($before->file_path);$this->audit($module,'deleted',$id,(array)$before,null);if($module==='payments' && !empty($before->invoice_id))$this->recalcInvoice((int)$before->invoice_id);}catch(\Throwable $e){return back()->with('error','Data tidak dapat dihapus karena masih digunakan oleh data lain.');}return back()->with('success',$d['singular'].' berhasil dihapus.');}
+public function destroy(string $module,int $id){$d=$this->definition($module,'delete');abort_if($module==='attendances',403,'Gunakan halaman absensi untuk tindakan yang tercatat.');abort_if(auth()->user()->role==='staff',403);$this->ensureAction($module,'delete');abort_if(in_array($module,['payrolls','invoices','expenses','money_debts','goods_debts']),403,'Catatan keuangan tidak dihapus; lakukan koreksi melalui status atau prosedur pembatalan.');$before=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($before,404);try{DB::table($d['table'])->where('id',$id)->delete();if(!empty($before->file_path))Storage::disk('local')->delete($before->file_path);$this->audit($module,'deleted',$id,(array)$before,null);if($module==='payments' && !empty($before->invoice_id))$this->recalcInvoice((int)$before->invoice_id);if($module==='activities' && !empty($before->order_id))$this->recalcOrderFromActivities((int)$before->order_id);}catch(\Throwable $e){return back()->with('error','Data tidak dapat dihapus karena masih digunakan oleh data lain.');}return back()->with('success',$d['singular'].' berhasil dihapus.');}
  private function validated(Request $r,array $d,?int $id=null):array
  {
      $workflowFields = isset($d['workflow']) ? ['status', 'paid_at'] : [];
@@ -1353,6 +1463,9 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'products' => $products,
          'partners' => DB::table('partners')->where('status', 'Aktif')->orderBy('name')->get(['id', 'name']),
          'items' => $items,
+         'activeInvoice' => $row
+             ? DB::table('invoices')->where('order_id', $row->id)->where('status', '!=', 'Dibatalkan')->first(['id', 'invoice_number'])
+             : null,
          'defaults' => ['order_number' => $row->order_number ?? $this->generateNumber('orders')],
      ]);
  }
@@ -1416,27 +1529,63 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      ]);
  }
 
- /** Samakan status & progres pesanan dengan aktivitas karyawan yang diperbarui. */
- private function syncOrderFromActivity(int $orderId, string $activityStatus, int $progress): void
+ /** Hitung ulang status & progres pesanan dari agregat seluruh aktivitas terkait tanpa menimpa aktivitas lain. */
+ private function recalcOrderFromActivities(int $orderId): void
  {
-     $map = [
-         'Belum Dimulai' => 'Pesanan Baru',
-         'Proses' => 'Diproses',
-         'Selesai' => 'Selesai',
-         'Tertunda' => 'Menunggu',
-     ];
-
-     $orderStatus = $map[$activityStatus] ?? 'Pesanan Baru';
-     $orderProgress = $orderStatus === 'Selesai' ? 100 : max(0, min(100, $progress));
-     $payload = ['status' => $orderStatus, 'progress' => $orderProgress, 'updated_at' => now()];
-
-     if ($orderStatus === 'Selesai') {
-         $current = DB::table('orders')->where('id', $orderId)->value('actual_end_date');
-         $payload['actual_end_date'] = $current ?: now()->toDateString();
+     $order = DB::table('orders')->where('id', $orderId)->first();
+     if (! $order || $order->status === 'Dibatalkan') {
+         return;
      }
 
-     DB::table('orders')->where('id', $orderId)->update($payload);
-     $this->syncActivitiesForOrder($orderId, $orderStatus, $orderProgress);
+     $activities = DB::table('activities')->where('order_id', $orderId)->get(['status', 'progress']);
+     if ($activities->isEmpty()) {
+         return;
+     }
+
+     $avgProgress = max(0, min(100, (int) round((float) $activities->avg('progress'))));
+     $allSelesai = $activities->every(fn ($a): bool => $a->status === 'Selesai');
+     $anyActive = $activities->contains(fn ($a): bool => in_array($a->status, ['Proses', 'Selesai'], true));
+     $allTertunda = $activities->every(fn ($a): bool => $a->status === 'Tertunda');
+
+     if ($allSelesai) {
+         $newStatus = 'Selesai';
+         $newProgress = 100;
+     } elseif ($anyActive || $avgProgress > 0) {
+         $newStatus = 'Diproses';
+         $newProgress = min(99, max(1, $avgProgress));
+     } elseif ($allTertunda) {
+         $newStatus = 'Menunggu';
+         $newProgress = 0;
+     } else {
+         $newStatus = in_array($order->status, ['Pesanan Baru', 'Penawaran', 'Menunggu', 'Disetujui'], true)
+             ? $order->status
+             : 'Pesanan Baru';
+         $newProgress = 0;
+     }
+
+     $payload = [
+         'status' => $newStatus,
+         'progress' => $newProgress,
+         'updated_at' => now(),
+     ];
+
+     if ($newStatus === 'Selesai') {
+         $actualEnd = $order->actual_end_date ?: now()->toDateString();
+         $payload['actual_end_date'] = $actualEnd;
+         $payload['duration_days'] = $this->orderDurationDays($order->start_date, $actualEnd);
+     }
+
+     if ($order->status !== $newStatus || (int) ($order->progress ?? 0) !== $newProgress) {
+         DB::table('orders')->where('id', $orderId)->update($payload);
+         $this->recordOrderStatus(
+             $orderId,
+             $order->status,
+             $newStatus,
+             $newProgress,
+             'Sinkronisasi otomatis dari aktivitas karyawan',
+             'activity_sync'
+         );
+     }
  }
 
  private function orderColumns(array $data): array
@@ -1716,8 +1865,23 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  public function createFromOrder(int $order): \Illuminate\Http\RedirectResponse
  {
      $d = $this->definition('invoices', 'write');
+     $this->ensureAction('invoices', 'create');
      $orderRow = DB::table('orders')->where('id', $order)->first();
      abort_unless($orderRow, 404);
+
+     if ($orderRow->status === 'Dibatalkan') {
+         return redirect()->route('modules.edit', ['orders', $order])
+             ->with('error', 'Pesanan berstatus Dibatalkan tidak dapat dibuatkan invoice.');
+     }
+
+     $existing = DB::table('invoices')
+         ->where('order_id', $order)
+         ->where('status', '!=', 'Dibatalkan')
+         ->first();
+     if ($existing) {
+         return redirect()->route('invoices.detail', $existing->id)
+             ->with('error', 'Pesanan ini sudah memiliki invoice aktif (' . $existing->invoice_number . ').');
+     }
 
      $items = DB::table('order_items')->where('order_id', $order)->orderBy('id')->get();
      $itemsTotal = round($items->sum('total'), 2);
@@ -1800,6 +1964,11 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $invoice = DB::table('invoices')->where('id', $invoiceId)->first();
      if (! $invoice) {
          return; // existence dicek oleh validasi `exists`
+     }
+     if ($invoice->status === 'Dibatalkan') {
+         throw \Illuminate\Validation\ValidationException::withMessages([
+             'invoice_id' => 'Invoice berstatus Dibatalkan tidak dapat menerima pembayaran.',
+         ]);
      }
 
      $total = round((float) $invoice->total_amount, 2);
@@ -2107,18 +2276,72 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
              ? DB::table('expense_categories')->where('id', $data['expense_category_id'])->value('name')
              : null;
          $data['category'] = $category ?: ($data['category'] ?? 'Lainnya');
+         if (! empty($data['pic_employee_id'])) {
+             $data['pic_name'] = DB::table('employees')->where('id', $data['pic_employee_id'])->value('name') ?: ($data['pic_name'] ?? null);
+         }
+     }
+     if ($module === 'partners') {
+         if (! empty($data['pic_employee_id'])) {
+             $data['internal_pic'] = DB::table('employees')->where('id', $data['pic_employee_id'])->value('name') ?: ($data['internal_pic'] ?? null);
+         }
      }
      if ($module === 'assets') {
          $category = ! empty($data['asset_category_id'])
              ? DB::table('asset_categories')->where('id', $data['asset_category_id'])->value('name')
              : null;
          $data['category'] = $category ?: ($data['category'] ?? 'Lainnya');
+         if (! empty($data['assigned_employee_id'])) {
+             $data['assigned_to'] = DB::table('employees')->where('id', $data['assigned_employee_id'])->value('name') ?: ($data['assigned_to'] ?? null);
+         } elseif (array_key_exists('assigned_employee_id', $data)) {
+             $data['assigned_to'] = null;
+         }
      }
-     if ($module === 'goods_debts' && array_key_exists('quantity', $data)) {
-         $data['total_value'] = round((float) $data['quantity'] * (float) ($data['unit_price'] ?? 0), 2);
+     if ($module === 'money_debts') {
+         if (empty($data['creditor'])) {
+             if (! empty($data['creditor_id'])) {
+                 $data['creditor'] = DB::table('utang')->where('id', $data['creditor_id'])->value('name') ?: '';
+             } elseif (! empty($data['partner_id'])) {
+                 $data['creditor'] = DB::table('partners')->where('id', $data['partner_id'])->value('name') ?: '';
+             }
+         }
+     }
+     if ($module === 'goods_debts') {
+         if (empty($data['supplier'])) {
+             if (! empty($data['creditor_id'])) {
+                 $data['supplier'] = DB::table('utang')->where('id', $data['creditor_id'])->value('name') ?: '';
+             } elseif (! empty($data['partner_id'])) {
+                 $data['supplier'] = DB::table('partners')->where('id', $data['partner_id'])->value('name') ?: '';
+             }
+         }
+         if (array_key_exists('quantity', $data)) {
+             $data['total_value'] = round((float) $data['quantity'] * (float) ($data['unit_price'] ?? 0), 2);
+         }
      }
 
      return $data;
+ }
+
+ /** Hitung ulang total kewajiban aktif kreditur pada master `utang.due_amount`. */
+ public static function recalcCreditorDueAmount(?int $creditorId): void
+ {
+     if (! $creditorId) {
+         return;
+     }
+
+     $money = (float) DB::table('money_debts')
+         ->where('creditor_id', $creditorId)
+         ->where('status', '!=', 'Dibatalkan')
+         ->sum('remaining_amount');
+
+     $goods = (float) DB::table('goods_debts')
+         ->where('creditor_id', $creditorId)
+         ->where('payment_status', '!=', 'Dibatalkan')
+         ->sum('remaining_amount');
+
+     DB::table('utang')->where('id', $creditorId)->update([
+         'due_amount' => round($money + $goods, 2),
+         'updated_at' => now(),
+     ]);
  }
   /**
    * Slip gaji lama (route payrolls.slip) dialihkan ke implementasi Tim 1

@@ -152,6 +152,8 @@
 
         @if($type === 'laba-rugi' && !empty($profitLoss))
             @include('reports.partials.profit-loss', $profitLoss)
+        @elseif($type === 'karyawan' && !empty($finalActivity))
+            @include('reports.partials.final-activity', $finalActivity)
         @else
             <div class="table-wrap report-table">
                 <table>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\MenuAccess;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -16,10 +17,10 @@ class DashboardController extends Controller
         $maxMonthlyValue = 0;
         $recentOrders = collect();
 
-        $hasOrders = $user->hasRole(config('simlji.orders.roles', []));
-        $hasExpenses = $user->hasRole(config('simlji.expenses.roles', []));
-        $hasInvoices = $user->hasRole(config('simlji.invoices.roles', []));
-        $hasContracts = $user->hasRole(config('simlji.contracts.roles', []));
+        $hasOrders = MenuAccess::allowsMenu($user, 'orders');
+        $hasExpenses = MenuAccess::allowsMenu($user, 'expenses');
+        $hasInvoices = MenuAccess::allowsMenu($user, 'invoices');
+        $hasContracts = MenuAccess::allowsMenu($user, 'contracts');
 
         if ($isStaff) {
             abort_unless($user->employee_id, 403, 'Akun karyawan belum ditautkan ke data karyawan. Hubungi HRD.');
@@ -35,8 +36,8 @@ class DashboardController extends Controller
                 ->where('status', '!=', 'Selesai')
                 ->count();
         } else {
-            // Ringkasan hanya dihitung untuk modul yang memang boleh diakses role aktif.
-            if ($user->hasRole(config('simlji.employees.roles', []))) {
+            // Ringkasan hanya dihitung untuk modul yang memang boleh diakses akun aktif.
+            if (MenuAccess::allowsMenu($user, 'employees')) {
                 $stats['employees'] = DB::table('employees')->count();
                 $summaryCards[] = [
                     'label' => 'Total Karyawan',
@@ -47,7 +48,7 @@ class DashboardController extends Controller
                 ];
             }
 
-            if ($user->hasRole(config('simlji.attendances.roles', []))) {
+            if (MenuAccess::allowsMenu($user, 'attendances')) {
                 $attendanceToday = DB::table('attendances')
                     ->whereDate('attendance_date', now()->toDateString())
                     ->whereIn('status', ['Hadir', 'Terlambat'])
@@ -62,7 +63,7 @@ class DashboardController extends Controller
                 ];
             }
 
-            if ($user->hasRole(config('simlji.activities.roles', []))) {
+            if (MenuAccess::allowsMenu($user, 'activities')) {
                 $openActivities = DB::table('activities')
                     ->where('status', '!=', 'Selesai')
                     ->count();
@@ -76,7 +77,7 @@ class DashboardController extends Controller
                 ];
             }
 
-            if ($user->hasRole(config('simlji.clients.roles', []))) {
+            if (MenuAccess::allowsMenu($user, 'clients')) {
                 $stats['clients'] = DB::table('clients')->count();
                 $summaryCards[] = [
                     'label' => 'Total Klien',
@@ -98,11 +99,13 @@ class DashboardController extends Controller
                 ];
 
                 $stats['monthly_orders'] = DB::table('orders')
+                    ->where('status', '!=', 'Dibatalkan')
                     ->whereMonth('order_date', now()->month)
                     ->whereYear('order_date', now()->year)
                     ->count();
 
                 $stats['monthly_order_value'] = (float) DB::table('orders')
+                    ->where('status', '!=', 'Dibatalkan')
                     ->whereMonth('order_date', now()->month)
                     ->whereYear('order_date', now()->year)
                     ->sum('total_amount');
@@ -128,6 +131,7 @@ class DashboardController extends Controller
                     $end = $month->copy()->endOfMonth()->toDateString();
 
                     $value = (float) DB::table('orders')
+                        ->where('status', '!=', 'Dibatalkan')
                         ->whereBetween('order_date', [$start, $end])
                         ->sum('total_amount');
 
@@ -156,7 +160,7 @@ class DashboardController extends Controller
 
             if ($hasInvoices) {
                 $stats['pending_invoices'] = DB::table('invoices')
-                    ->whereIn('status', ['Terkirim', 'Jatuh Tempo'])
+                    ->whereIn('status', ['Terkirim', 'Sebagian Dibayar', 'Jatuh Tempo'])
                     ->count();
             }
 

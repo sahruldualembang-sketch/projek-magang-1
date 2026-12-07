@@ -37,6 +37,9 @@
             <div><dt>Tanggal & Jam</dt><dd>{{ $report->report_date?->format('d/m/Y') }} {{ $report->visit_time ? substr($report->visit_time, 0, 5) : '' }}</dd></div>
             <div><dt>Orang yang Dikunjungi</dt><dd>{{ $report->visited_name }}</dd></div>
             <div><dt>Perusahaan / Instansi</dt><dd>{{ $report->company_name ?: '—' }}</dd></div>
+            <div><dt>Klien Terkait</dt><dd>@if(!empty($linkedClient))<a class="table-link" href="{{ route('modules.index', ['clients', 'q' => $linkedClient->company_name]) }}">{{ $linkedClient->company_name }}</a>@else — @endif</dd></div>
+            <div><dt>Mitra Terkait</dt><dd>@if(!empty($linkedPartner))<a class="table-link" href="{{ route('modules.index', ['partners', 'q' => $linkedPartner->name]) }}">{{ $linkedPartner->name }}</a>@else — @endif</dd></div>
+            <div><dt>Aktivitas Terkait</dt><dd>@if(!empty($linkedActivity))<a class="table-link" href="{{ route('modules.index', ['activities', 'q' => $linkedActivity->title]) }}">{{ $linkedActivity->activity_date }} · {{ $linkedActivity->title }}</a>@else — @endif</dd></div>
             <div><dt>Nomor HP</dt><dd>{{ $report->phone ?: '—' }}</dd></div>
             <div><dt>Pemeriksa</dt><dd>{{ $report->reviewer?->name ? $report->reviewer->name . ($report->reviewed_at ? ' (' . $report->reviewed_at->format('d/m/Y H:i') . ')' : '') : '—' }}</dd></div>
             <div class="attendance-reference-notes"><dt>Tujuan Kunjungan</dt><dd>{{ $report->purpose ?: '—' }}</dd></div>

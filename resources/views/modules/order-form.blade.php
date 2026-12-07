@@ -41,10 +41,19 @@
             <h1>{{ $row ? 'Ubah' : 'Tambah' }} Pesanan</h1>
             <p>Pesanan multi-produk/jasa. Total dihitung otomatis di server dari semua item + pajak - diskon.</p>
         </div>
-        <a class="btn secondary" href="{{ route('modules.index', $module) }}">Kembali ke daftar</a>
-        @if($row)
-            <a class="btn secondary" href="{{ route('invoices.from-order', $row->id) }}">Buat Invoice dari Pesanan</a>
-        @endif
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a class="btn secondary" href="{{ route('modules.index', $module) }}">Kembali ke daftar</a>
+            @if($row)
+                @if(!empty($activeInvoice))
+                    <a class="btn secondary" href="{{ route('invoices.detail', $activeInvoice->id) }}">Lihat Invoice ({{ $activeInvoice->invoice_number }})</a>
+                @elseif($row->status !== 'Dibatalkan' && \App\Support\MenuAccess::allowsAction(auth()->user(), 'invoices', 'create'))
+                    <form method="POST" action="{{ route('invoices.from-order', $row->id) }}" style="display:inline">
+                        @csrf
+                        <button class="btn secondary" type="submit">Buat Invoice dari Pesanan</button>
+                    </form>
+                @endif
+            @endif
+        </div>
     </div>
 
     <form class="panel form-panel" method="POST"

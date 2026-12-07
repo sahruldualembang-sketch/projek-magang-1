@@ -15,9 +15,11 @@ class SidebarNavigationTest extends TestCase
         $roles = ['super_admin', 'director', 'hr', 'finance', 'operations', 'staff'];
         $sections = [
             'MENU UTAMA' => [],
-            'SUMBER DAYA MANUSIA' => ['employees', 'attendances', 'payrolls', 'tim1_schedules', 'tim1_payroll'],
-            'OPERASIONAL & BISNIS' => ['activities', 'assets', 'partners', 'clients', 'products', 'orders', 'tim1_visits', 'tim1_schedule_approvals'],
+            'SUMBER DAYA MANUSIA' => ['employees', 'attendances', 'payrolls', 'tim1_schedules', 'tim1_schedule_approvals', 'tim1_payroll'],
+            'OPERASIONAL & BISNIS' => ['activities', 'assets', 'asset_categories', 'partners', 'clients', 'products', 'orders', 'system_design', 'tim1_visits'],
             'DOKUMEN & KEUANGAN' => ['contracts', 'legal_documents', 'invoices', 'payments', 'piutang', 'utang', 'expenses', 'expense_categories', 'money_debts', 'goods_debts'],
+            'ANALISIS & LAPORAN' => ['reports', 'final_report'],
+            'PENGELOLAAN SISTEM' => ['users', 'authorization', 'settings'],
         ];
 
         foreach ($roles as $role) {
@@ -50,14 +52,6 @@ class SidebarNavigationTest extends TestCase
                         break;
                     }
                 }
-            }
-
-            // PRD Modul Perancang Sistem: menu Rancangan Sistem kini
-            // diberikan ke semua peran, sehingga seksi PENGELOLAAN SISTEM
-            // selalu tampil (paling tidak berisi menu itu).
-            $expectedCaptions[] = 'PENGELOLAAN SISTEM';
-            if (in_array($role, ['super_admin', 'director', 'finance'], true)) {
-                $expectedCaptions[] = 'ANALISIS & LAPORAN';
             }
 
             $expectedCaptions[] = 'AKUN';

@@ -16,6 +16,19 @@
         <a class="btn primary" href="{{ route('modules.index', 'payments') }}">+ Catat Pembayaran</a>
     </div>
 
+    @php
+        $u = auth()->user();
+    @endphp
+    <x-module-tabs :tabs="array_filter([
+        \App\Support\MenuAccess::allowsMenu($u, 'invoices')
+            ? ['label' => 'Invoice', 'url' => route('modules.index', 'invoices'), 'active' => false]
+            : null,
+        ['label' => 'Piutang & Aging', 'url' => route('piutang'), 'active' => true],
+        \App\Support\MenuAccess::allowsMenu($u, 'payments')
+            ? ['label' => 'Pembayaran Masuk', 'url' => route('modules.index', 'payments'), 'active' => false]
+            : null,
+    ])" />
+
     {{-- KPI ringkasan --}}
     <div class="stat-grid">
         <div class="stat-card">
@@ -110,6 +123,9 @@
                             <td class="actions-col">
                                 <div class="row-actions">
                                     <a href="{{ route('invoices.detail', $row['id']) }}">Detail</a>
+                                    @if(! $row['is_paid'] && \App\Support\MenuAccess::allowsAction(auth()->user(), 'payments', 'create'))
+                                        <a href="{{ route('modules.create', ['payments', 'invoice_id' => $row['id']]) }}">+ Bayar</a>
+                                    @endif
                                     <details class="followup-details">
                                         <summary class="link-primary">Tindak lanjut</summary>
                                         <form class="followup-form" method="POST" action="{{ route('piutang.followup', $row['id']) }}">

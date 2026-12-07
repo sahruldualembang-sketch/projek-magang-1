@@ -10,6 +10,11 @@
         </div>
     </div>
 
+    <x-module-tabs :tabs="[
+        ['label' => 'Daftar Pengguna', 'url' => route('users.index'), 'active' => false],
+        ['label' => 'Manajemen Otorisasi', 'url' => route('authorization.index'), 'active' => true],
+    ]" />
+
     <section class="panel">
         <div class="panel-head">
             <div>

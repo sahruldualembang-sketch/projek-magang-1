@@ -12,6 +12,7 @@
 @php
     $currentUser = auth()->user();
     $canMenu = fn (string $key): bool => \App\Support\MenuAccess::allowsMenu($currentUser, $key);
+    $canPiutang = $canMenu('piutang') && $currentUser->hasRole(\App\Http\Controllers\ReceivableController::ROLES);
     $navigation = [
         ['label' => 'MENU UTAMA', 'items' => [
             ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => '▦', 'active' => request()->routeIs('dashboard'), 'url' => route('dashboard')],
@@ -22,42 +23,50 @@
             ($canMenu('tim1_payroll') || $canMenu('payrolls'))
                 ? ['label' => 'Penggajian', 'icon' => 'Rp', 'group' => 'HR', 'url' => route('tim1.payroll.index'), 'active' => request()->routeIs('tim1.payroll.*') || request()->is('modul/payrolls*')]
                 : null,
-            ['menu' => 'tim1_schedules', 'label' => 'Jadwal Kerja', 'icon' => '◴', 'group' => 'HR', 'url' => route('tim1.schedules.index'), 'active' => request()->routeIs('tim1.schedules.*') && ! request()->routeIs('tim1.schedules.approvals*')],
+            ($canMenu('tim1_schedules') || $canMenu('tim1_schedule_approvals'))
+                ? ['label' => 'Jadwal Kerja', 'icon' => '◴', 'group' => 'HR', 'url' => $canMenu('tim1_schedules') ? route('tim1.schedules.index') : route('tim1.schedules.approvals'), 'active' => request()->routeIs('tim1.schedules.*')]
+                : null,
         ]],
         ['label' => 'OPERASIONAL & BISNIS', 'items' => [
-            ['slug' => 'activities', 'label' => 'Aktivitas Karyawan', 'icon' => '☷', 'group' => 'OPERASIONAL'],
-            ['slug' => 'assets', 'label' => 'Inventaris Perusahaan', 'icon' => '▦', 'group' => 'OPERASIONAL'],
-            ['slug' => 'asset_categories', 'label' => 'Kategori Aset', 'icon' => '▦', 'group' => 'OPERASIONAL'],
-            ['slug' => 'partners', 'label' => 'Mitra Kerja Sama', 'icon' => 'M', 'group' => 'BISNIS'],
-            ['slug' => 'clients', 'label' => 'Data Klien', 'icon' => '♧', 'group' => 'BISNIS'],
+            ($canMenu('activities') || $canMenu('tim1_visits'))
+                ? ['label' => 'Aktivitas & Kunjungan', 'icon' => '☷', 'group' => 'OPERASIONAL', 'url' => $canMenu('activities') ? route('modules.index', 'activities') : route('tim1.visits.index'), 'active' => request()->is('modul/activities*') || request()->routeIs('tim1.visits.*')]
+                : null,
+            ($canMenu('clients') || $canMenu('partners'))
+                ? ['label' => 'Relasi Bisnis', 'icon' => '♧', 'group' => 'BISNIS', 'url' => $canMenu('clients') ? route('modules.index', 'clients') : route('modules.index', 'partners'), 'active' => request()->is('modul/clients*') || request()->is('modul/partners*')]
+                : null,
             ['slug' => 'products', 'label' => 'Produk', 'icon' => 'P', 'group' => 'BISNIS'],
             ['slug' => 'orders', 'label' => 'Pemesanan / Penjualan', 'icon' => '▤', 'group' => 'BISNIS'],
-            ['menu' => 'tim1_visits', 'label' => 'Laporan Kunjungan', 'icon' => '⌖', 'group' => 'OPERASIONAL', 'url' => route('tim1.visits.index'), 'active' => request()->routeIs('tim1.visits.*')],
-            ['menu' => 'tim1_schedule_approvals', 'label' => 'Persetujuan Jadwal', 'icon' => '✓', 'group' => 'OPERASIONAL', 'url' => route('tim1.schedules.approvals'), 'active' => request()->routeIs('tim1.schedules.approvals*')],
+            $canMenu('system_design')
+                ? ['label' => 'Rancangan Sistem', 'icon' => '⌘', 'group' => 'BISNIS', 'active' => request()->routeIs('system-design.*'), 'url' => route('system-design.index')]
+                : null,
+            ($canMenu('assets') || $canMenu('asset_categories'))
+                ? ['label' => 'Inventaris Perusahaan', 'icon' => '▦', 'group' => 'OPERASIONAL', 'url' => $canMenu('assets') ? route('modules.index', 'assets') : route('modules.index', 'asset_categories'), 'active' => request()->is('modul/assets*') || request()->is('modul/asset_categories*')]
+                : null,
         ]],
         ['label' => 'DOKUMEN & KEUANGAN', 'items' => [
-            ['slug' => 'contracts', 'label' => 'Arsip Kontrak', 'icon' => '▣', 'group' => 'DOKUMEN'],
-            ['slug' => 'legal_documents', 'label' => 'Legalitas Perusahaan', 'icon' => '⌑', 'group' => 'DOKUMEN'],
-            ['slug' => 'invoices', 'label' => 'Invoice', 'icon' => '▧', 'group' => 'KEUANGAN'],
-            ['slug' => 'payments', 'label' => 'Transaksi Pembayaran', 'icon' => 'Rp', 'group' => 'KEUANGAN'],
-            ['route' => 'piutang', 'label' => 'Piutang', 'icon' => 'P', 'group' => 'KEUANGAN', 'url' => route('piutang'), 'roles' => ['super_admin', 'director', 'finance', 'operations'], 'active' => request()->routeIs('piutang')],
+            ($canMenu('contracts') || $canMenu('legal_documents'))
+                ? ['label' => 'Dokumen & Legal', 'icon' => '▣', 'group' => 'DOKUMEN', 'url' => $canMenu('contracts') ? route('modules.index', 'contracts') : route('modules.index', 'legal_documents'), 'active' => request()->is('modul/contracts*') || request()->is('modul/legal_documents*')]
+                : null,
+            ($canMenu('invoices') || $canPiutang || $canMenu('payments'))
+                ? ['label' => 'Tagihan & Piutang', 'icon' => '▧', 'group' => 'KEUANGAN', 'url' => $canMenu('invoices') ? route('modules.index', 'invoices') : ($canPiutang ? route('piutang') : route('modules.index', 'payments')), 'active' => request()->is('modul/invoices*') || request()->is('modul/payments*') || request()->routeIs('piutang')]
+                : null,
             ($canMenu('money_debts') || $canMenu('goods_debts') || $canMenu('utang'))
                 ? ['label' => 'Utang', 'icon' => '⇤', 'group' => 'KEUANGAN', 'url' => route('debts.index'), 'active' => request()->routeIs('debts.*') || request()->is('modul/utang*') || request()->is('modul/money_debts*') || request()->is('modul/goods_debts*')]
                 : null,
-            ['slug' => 'expenses', 'label' => 'Pengeluaran Perusahaan', 'icon' => '↗', 'group' => 'KEUANGAN'],
-            ['slug' => 'expense_categories', 'label' => 'Kategori Pengeluaran', 'icon' => '◈', 'group' => 'KEUANGAN'],
-        ]],
-        ['label' => 'PENGELOLAAN SISTEM', 'items' => array_values(array_filter([
-            $canMenu('users') ? ['label' => 'Pengguna Sistem', 'icon' => '♙', 'active' => request()->routeIs('users.*'), 'url' => route('users.index')] : null,
-            $canMenu('authorization') ? ['label' => 'Manajemen Otorisasi', 'icon' => '⚿', 'active' => request()->routeIs('authorization.*'), 'url' => route('authorization.index')] : null,
-            $canMenu('system_design') ? ['label' => 'Rancangan Sistem', 'icon' => '⌘', 'active' => request()->routeIs('system-design.*'), 'url' => route('system-design.index')] : null,
-            $canMenu('settings') ? ['label' => 'Pengaturan', 'icon' => '⚙', 'active' => request()->routeIs('settings.attendance'), 'url' => route('settings.attendance')] : null,
-        ]))],
-        ['label' => 'ANALISIS & LAPORAN', 'items' => array_values(array_filter([
-            $canMenu('reports')
-                ? ['label' => 'Laporan Terpadu', 'icon' => '◫', 'active' => request()->routeIs('reports.index') || request()->routeIs('profit-loss'), 'url' => route('reports.index')]
+            ($canMenu('expenses') || $canMenu('expense_categories'))
+                ? ['label' => 'Pengeluaran Perusahaan', 'icon' => '↗', 'group' => 'KEUANGAN', 'url' => $canMenu('expenses') ? route('modules.index', 'expenses') : route('modules.index', 'expense_categories'), 'active' => request()->is('modul/expenses*') || request()->is('modul/expense_categories*')]
                 : null,
-            $canMenu('final_report') ? ['label' => 'Laporan Akhir', 'icon' => '◎', 'active' => request()->routeIs('reports.final'), 'url' => route('reports.final')] : null,
+        ]],
+        ['label' => 'ANALISIS & LAPORAN', 'items' => array_values(array_filter([
+            ($canMenu('reports') || $canMenu('final_report'))
+                ? ['label' => 'Laporan Terpadu', 'icon' => '◫', 'active' => request()->routeIs('reports.*') || request()->routeIs('profit-loss'), 'url' => $canMenu('reports') ? route('reports.index') : route('reports.final')]
+                : null,
+        ]))],
+        ['label' => 'PENGELOLAAN SISTEM', 'items' => array_values(array_filter([
+            ($canMenu('users') || $canMenu('authorization'))
+                ? ['label' => 'Pengguna & Otorisasi', 'icon' => '♙', 'active' => request()->routeIs('users.*') || request()->routeIs('authorization.*'), 'url' => $canMenu('users') ? route('users.index') : route('authorization.index')]
+                : null,
+            $canMenu('settings') ? ['label' => 'Pengaturan', 'icon' => '⚙', 'active' => request()->routeIs('settings.attendance'), 'url' => route('settings.attendance')] : null,
         ]))],
     ];
     $navigation = array_values(array_filter(array_map(function ($section) use ($canMenu, $currentUser) {

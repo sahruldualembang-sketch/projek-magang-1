@@ -58,6 +58,7 @@ class ReceivableController extends Controller
             $dueRaw = $row->due_date ?: $row->issue_date;
             $due = $dueRaw ? Carbon::parse($dueRaw)->startOfDay() : $today;
             $overdueDays = $due->lt($today) ? (int) $due->diffInDays($today) : 0;
+            $isDueToday = ! empty($row->due_date) && Carbon::parse($row->due_date)->startOfDay()->equalTo($today);
 
             if ($overdueDays <= 0) { $aging = 'belum_jatuh_tempo'; }
             elseif ($overdueDays <= 30) { $aging = '1_30'; }
@@ -83,6 +84,7 @@ class ReceivableController extends Controller
                 'is_paid' => $isPaid,
                 'is_partial' => $isPartial,
                 'is_overdue' => $overdueDays > 0,
+                'is_due_today' => $isDueToday,
                 'not_due' => $overdueDays <= 0,
                 'status_penagihan' => $lastStatus[$row->id] ?? null,
             ];
@@ -95,8 +97,8 @@ class ReceivableController extends Controller
         // terapkan filter
         $filtered = $items->filter(function ($it) use ($filter) {
             return match ($filter) {
-                'belum_jatuh_tempo' => $it['not_due'] && ! $it['is_paid'],
-                'jatuh_tempo' => $it['overdue_days'] === 0 && ! $it['is_paid'] && $it['due_date'],
+                'belum_jatuh_tempo' => $it['not_due'] && ! $it['is_due_today'] && ! $it['is_paid'],
+                'jatuh_tempo' => $it['is_due_today'] && ! $it['is_paid'],
                 'terlambat' => $it['is_overdue'] && ! $it['is_paid'],
                 'sebagian_dibayar' => $it['is_partial'],
                 'lunas' => $it['is_paid'],

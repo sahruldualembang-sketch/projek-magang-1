@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\User; use Illuminate\Http\Request; use Illuminate\Support\Facades\DB; use Illuminate\Support\Facades\Validator; use Illuminate\Validation\Rule;
+use App\Models\User; use App\Support\MenuAccess; use Illuminate\Http\Request; use Illuminate\Support\Facades\DB; use Illuminate\Support\Facades\Validator; use Illuminate\Validation\Rule;
 class UserManagementController extends Controller
 {
  public function index(Request $request)
@@ -50,8 +50,14 @@ class UserManagementController extends Controller
 
      $users = $query->paginate(15)->withQueryString();
 
+     $summaries = [];
+     foreach ($users as $u) {
+         $summaries[$u->id] = MenuAccess::summary($u);
+     }
+
      return view('users.index', compact(
          'users',
+         'summaries',
          'search',
          'roleFilter',
          'activeFilter',
@@ -61,6 +67,6 @@ class UserManagementController extends Controller
  public function create(){ $employees=DB::table('employees')->orderBy('name')->pluck('name','id'); return view('users.form', ['account'=>null,'employees'=>$employees]); }
  public function store(Request $r){$data=$r->validate(['name'=>'required|string|max:150','email'=>'required|email|max:150|unique:users,email','password'=>'required|string|min:12','role'=>['required',Rule::in(['super_admin','director','hr','finance','operations','staff'])],'employee_id'=>'required_if:role,staff|nullable|exists:employees,id|unique:users,employee_id','is_active'=>'nullable|boolean']);$data['is_active']=$r->boolean('is_active');$user=User::create($data);$this->audit('created',$user);return redirect()->route('users.index')->with('success','Akun pengguna berhasil dibuat.');}
  public function edit(User $user){$employees=DB::table('employees')->orderBy('name')->pluck('name','id');return view('users.form',['account'=>$user,'employees'=>$employees]);}
- public function update(Request $r,User $user){abort_if($user->id===auth()->id() && (!$r->boolean('is_active') || $r->input('role')!==$user->role),422,'Anda tidak dapat menonaktifkan atau mengubah peran akun sendiri.');$data=$r->validate(['name'=>'required|string|max:150','email'=>['required','email','max:150',Rule::unique('users','email')->ignore($user->id)],'password'=>'nullable|string|min:12','role'=>['required',Rule::in(['super_admin','director','hr','finance','operations','staff'])],'employee_id'=>['required_if:role,staff','nullable','exists:employees,id',Rule::unique('users','employee_id')->ignore($user->id)],'is_active'=>'nullable|boolean']);if($user->role==='super_admin' && ($data['role']!=='super_admin' || !$r->boolean('is_active')) && User::where('role','super_admin')->where('is_active',true)->count()<=1)abort(422,'Sistem harus memiliki minimal satu Super Admin aktif.');if(empty($data['password']))unset($data['password']);$data['is_active']=$r->boolean('is_active');$user->update($data);$this->audit('updated',$user);return redirect()->route('users.index')->with('success','Akun pengguna berhasil diperbarui.');}
+ public function update(Request $r,User $user){abort_if($user->id===auth()->id() && (!$r->boolean('is_active') || $r->input('role')!==$user->role),422,'Anda tidak dapat menonaktifkan atau mengubah peran akun sendiri.');$data=$r->validate(['name'=>'required|string|max:150','email'=>['required','email','max:150',Rule::unique('users','email')->ignore($user->id)],'password'=>'nullable|string|min:12','role'=>['required',Rule::in(['super_admin','director','hr','finance','operations','staff'])],'employee_id'=>['required_if:role,staff','nullable','exists:employees,id',Rule::unique('users','employee_id')->ignore($user->id)],'is_active'=>'nullable|boolean']);if($user->role==='super_admin' && ($data['role']!=='super_admin' || !$r->boolean('is_active')) && User::where('role','super_admin')->where('is_active',true)->count()<=1)abort(422,'Sistem harus memiliki minimal satu Super Admin aktif.');if(empty($data['password']))unset($data['password']);$data['is_active']=$r->boolean('is_active');$user->update($data);if(!$data['is_active'] || !empty($data['password'])){$user->setRememberToken(\Illuminate\Support\Str::random(60));$user->save();}$this->audit('updated',$user);return redirect()->route('users.index')->with('success','Akun pengguna berhasil diperbarui.');}
  private function audit(string $action,User $user):void{DB::table('audit_logs')->insert(['user_id'=>auth()->id(),'module'=>'users','action'=>$action,'record_id'=>$user->id,'after_data'=>json_encode(['name'=>$user->name,'email'=>$user->email,'role'=>$user->role,'employee_id'=>$user->employee_id,'is_active'=>$user->is_active]),'ip_address'=>request()->ip(),'created_at'=>now(),'updated_at'=>now()]);}
 }

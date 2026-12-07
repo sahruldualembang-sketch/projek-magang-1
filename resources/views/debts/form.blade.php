@@ -15,16 +15,15 @@
           action="{{ route('debts.store') }}"
           x-data="{
               debtType: @js($defaultType),
-              selectedCreditor: '',
-              applyCreditor(name) {
+              selectedCreditorId: @js(old('creditor_id', '')),
+              selectedPartnerId: @js(old('partner_id', '')),
+              applyPartyName(selectEl) {
+                  const opt = selectEl?.options?.[selectEl.selectedIndex];
+                  const name = opt?.dataset?.name || '';
                   if (!name) return;
-                  if (this.debtType === 'money_debts') {
-                      const el = document.getElementById('creditor');
-                      if (el) el.value = name;
-                  } else {
-                      const el = document.getElementById('supplier');
-                      if (el) el.value = name;
-                  }
+                  const targetId = this.debtType === 'money_debts' ? 'creditor' : 'supplier';
+                  const el = document.getElementById(targetId);
+                  if (el) el.value = name;
               }
           }">
         @csrf
@@ -52,14 +51,28 @@
 
             @if($creditors->isNotEmpty())
                 <div class="field">
-                    <label for="creditor_preset">Ambil dari Master Kreditur (opsional)</label>
-                    <select id="creditor_preset" x-model="selectedCreditor" @change="applyCreditor(selectedCreditor)">
+                    <label for="creditor_id">Ambil dari Master Kreditur (opsional)</label>
+                    <select id="creditor_id" name="creditor_id" x-model="selectedCreditorId" @change="applyPartyName($event.target)">
                         <option value="">— Isi manual —</option>
-                        @foreach($creditors as $cName)
-                            <option value="{{ $cName }}">{{ $cName }}</option>
+                        @foreach($creditors as $cId => $cName)
+                            <option value="{{ $cId }}" data-name="{{ $cName }}" @selected((string) old('creditor_id') === (string) $cId)>{{ $cName }}</option>
                         @endforeach
                     </select>
-                    <small>Memilih kreditur akan mengisi nama kreditur/pemasok secara otomatis.</small>
+                    <small>Memilih kreditur menautkan kewajiban ke Master Kreditur dan mengisi nama otomatis.</small>
+                    @error('creditor_id')<small class="field-error">{{ $message }}</small>@enderror
+                </div>
+            @endif
+
+            @if(!empty($partners) && $partners->isNotEmpty())
+                <div class="field">
+                    <label for="debt_partner_id">Mitra Terkait (opsional)</label>
+                    <select id="debt_partner_id" name="partner_id" x-model="selectedPartnerId" @change="applyPartyName($event.target)">
+                        <option value="">— Tidak ditautkan —</option>
+                        @foreach($partners as $pId => $pName)
+                            <option value="{{ $pId }}" data-name="{{ $pName }}" @selected((string) old('partner_id') === (string) $pId)>{{ $pName }}</option>
+                        @endforeach
+                    </select>
+                    @error('partner_id')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
             @endif
         </div>
@@ -78,7 +91,7 @@
                 <div class="field">
                     <label for="creditor">Kreditur / Pemberi Pinjaman <em>*</em></label>
                     <input id="creditor" type="text" name="creditor" value="{{ old('creditor') }}"
-                           :disabled="debtType !== 'money_debts'" required>
+                           :disabled="debtType !== 'money_debts'" :required="debtType === 'money_debts' && !selectedCreditorId && !selectedPartnerId">
                     @error('creditor')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
 
@@ -142,7 +155,7 @@
                 <div class="field">
                     <label for="supplier">Pemasok <em>*</em></label>
                     <input id="supplier" type="text" name="supplier" value="{{ old('supplier') }}"
-                           :disabled="debtType !== 'goods_debts'" required>
+                           :disabled="debtType !== 'goods_debts'" :required="debtType === 'goods_debts' && !selectedCreditorId && !selectedPartnerId">
                     @error('supplier')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
 

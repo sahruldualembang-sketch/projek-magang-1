@@ -13,6 +13,18 @@
         @endcan
     </div>
 
+    @php
+        $u = auth()->user();
+    @endphp
+    <x-module-tabs :tabs="array_filter([
+        \App\Support\MenuAccess::allowsMenu($u, 'activities')
+            ? ['label' => 'Aktivitas Karyawan', 'url' => route('modules.index', 'activities'), 'active' => false]
+            : null,
+        \App\Support\MenuAccess::allowsMenu($u, 'tim1_visits')
+            ? ['label' => 'Laporan Kunjungan', 'url' => route('tim1.visits.index'), 'active' => true]
+            : null,
+    ])" />
+
     <div class="stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px;">
         <div class="stat-card">
             <span class="stat-card-label">Total Laporan</span>

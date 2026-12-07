@@ -12,6 +12,7 @@ use App\Support\MenuAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -123,6 +124,9 @@ class VisitReportController extends Controller
 
         return view('tim1.visits.form', [
             'report' => null,
+            'activities' => $this->activityOptions(auth()->user()),
+            'clients' => $this->clientOptions(),
+            'partners' => $this->partnerOptions(),
         ]);
     }
 
@@ -147,8 +151,15 @@ class VisitReportController extends Controller
         Gate::authorize('view', $report);
         $report->load(['user', 'employee', 'reviewer', 'photos']);
 
+        $linkedClient = $report->client_id ? DB::table('clients')->where('id', $report->client_id)->first(['id', 'company_name']) : null;
+        $linkedPartner = $report->partner_id ? DB::table('partners')->where('id', $report->partner_id)->first(['id', 'name']) : null;
+        $linkedActivity = $report->activity_id ? DB::table('activities')->where('id', $report->activity_id)->first(['id', 'title', 'activity_date']) : null;
+
         return view('tim1.visits.show', [
             'report' => $report,
+            'linkedClient' => $linkedClient,
+            'linkedPartner' => $linkedPartner,
+            'linkedActivity' => $linkedActivity,
         ]);
     }
 
@@ -159,7 +170,30 @@ class VisitReportController extends Controller
 
         return view('tim1.visits.form', [
             'report' => $report,
+            'activities' => $this->activityOptions(auth()->user()),
+            'clients' => $this->clientOptions(),
+            'partners' => $this->partnerOptions(),
         ]);
+    }
+
+    private function clientOptions()
+    {
+        return DB::table('clients')->orderBy('company_name')->get(['id', 'company_name', 'contact_name', 'phone']);
+    }
+
+    private function partnerOptions()
+    {
+        return DB::table('partners')->orderBy('name')->get(['id', 'name', 'contact_name', 'phone']);
+    }
+
+    private function activityOptions(\App\Models\User $user)
+    {
+        return DB::table('activities')
+            ->when($user->role === 'staff' && $user->employee_id, fn ($q) => $q->where('employee_id', $user->employee_id))
+            ->orderByDesc('activity_date')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get(['id', 'title', 'activity_date']);
     }
 
     /**
@@ -275,6 +309,9 @@ class VisitReportController extends Controller
 
         return $request->validate([
             'report_type' => ['required', Rule::in(['kunjungan', 'pekerjaan'])],
+            'activity_id' => ['nullable', 'integer', 'exists:activities,id'],
+            'client_id' => ['nullable', 'integer', 'exists:clients,id'],
+            'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
             'title' => ['nullable', 'string', 'max:180'],
             'report_date' => ['required', 'date_format:Y-m-d'],
             'visit_time' => ['nullable', 'date_format:H:i'],

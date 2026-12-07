@@ -4,6 +4,27 @@
         ->where('attachable_id', $attachableId)
         ->orderByDesc('id')->get();
     $uploader = fn ($uid) => $uid ? \Illuminate\Support\Facades\DB::table('users')->where('id', $uid)->value('name') : '—';
+    $attachmentModuleMap = [
+        'orders' => 'orders',
+        'order' => 'orders',
+        'contracts' => 'contracts',
+        'contract' => 'contracts',
+        'kontrak' => 'contracts',
+        'partners' => 'partners',
+        'partner' => 'partners',
+        'invoices' => 'invoices',
+    ];
+    $attachmentModule = $attachmentModuleMap[$attachableType] ?? $attachableType;
+    $authUser = auth()->user();
+    $canDownload = $authUser && \App\Support\MenuAccess::allowsAction($authUser, $attachmentModule, 'download');
+    $canUpload = $authUser
+        && \App\Support\MenuAccess::allowsMenu($authUser, $attachmentModule)
+        && (\App\Support\MenuAccess::allowsAction($authUser, $attachmentModule, 'create')
+            || \App\Support\MenuAccess::allowsAction($authUser, $attachmentModule, 'update'));
+    $canDelete = $authUser
+        && \App\Support\MenuAccess::allowsMenu($authUser, $attachmentModule)
+        && (\App\Support\MenuAccess::allowsAction($authUser, $attachmentModule, 'update')
+            || \App\Support\MenuAccess::allowsAction($authUser, $attachmentModule, 'delete'));
 @endphp
 
 <div class="panel" style="margin-top:16px">
@@ -15,16 +36,24 @@
             <tbody>
                 @foreach($attachments as $a)
                     <tr>
-                        <td><a class="table-link" href="{{ route('attachments.download', $a->id) }}">{{ $a->original_name }}</a></td>
+                        <td>
+                            @if($canDownload)
+                                <a class="table-link" href="{{ route('attachments.download', $a->id) }}">{{ $a->original_name }}</a>
+                            @else
+                                {{ $a->original_name }}
+                            @endif
+                        </td>
                         <td>{{ $a->mime }}</td>
                         <td>{{ number_format($a->size / 1024, 1) }} KB</td>
                         <td>{{ $uploader($a->uploaded_by) }}</td>
                         <td>{{ \Carbon\Carbon::parse($a->created_at)->format('d/m/Y H:i') }}</td>
                         <td>{{ $a->category ?: '—' }}</td>
                         <td>
-                            <form method="POST" action="{{ route('attachments.destroy', $a->id) }}" onsubmit="return confirm('Hapus lampiran?')">
-                                @csrf @method('DELETE') <button class="link-danger" type="submit">Hapus</button>
-                            </form>
+                            @if($canDelete)
+                                <form method="POST" action="{{ route('attachments.destroy', $a->id) }}" onsubmit="return confirm('Hapus lampiran?')">
+                                    @csrf @method('DELETE') <button class="link-danger" type="submit">Hapus</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
@@ -34,6 +63,7 @@
         <div class="panel-body"><p class="muted">Belum ada lampiran.</p></div>
     @endif
 
+    @if($canUpload)
     <div class="panel-body">
     <form method="POST" enctype="multipart/form-data" action="{{ route('attachments.store', [$attachableType, $attachableId]) }}" class="form-grid" style="margin-top:8px">
         @csrf
@@ -43,4 +73,5 @@
         <div class="filter-actions" style="grid-column:1/-1"><button class="btn primary" type="submit">Unggah lampiran</button></div>
     </form>
     </div>
+    @endif
 </div>

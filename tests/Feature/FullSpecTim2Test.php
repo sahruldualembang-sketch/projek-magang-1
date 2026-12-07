@@ -78,7 +78,7 @@ class FullSpecTim2Test extends TestCase
         DB::table('order_items')->insert(['order_id' => $order, 'product_name' => 'Item', 'item_type' => 'Produk', 'quantity' => 1, 'unit_price' => 1000000, 'discount' => 0, 'total' => 1000000, 'created_at' => now(), 'updated_at' => now()]);
 
         // invoice dari pesanan
-        $this->actingAs($this->admin)->get(route('invoices.from-order', $order))->assertRedirect(route('modules.index', 'invoices'));
+        $this->actingAs($this->admin)->post(route('invoices.from-order', $order))->assertRedirect(route('modules.index', 'invoices'));
         $invoice = DB::table('invoices')->first();
         $this->assertSame('ORD-1', DB::table('orders')->where('id', $invoice->order_id)->value('order_number'));
         $this->assertEquals(1000000.0, (float) $invoice->total_amount);

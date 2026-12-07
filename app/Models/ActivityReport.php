@@ -12,6 +12,8 @@ class ActivityReport extends Model
         'user_id',
         'employee_id',
         'activity_id',
+        'client_id',
+        'partner_id',
         'report_type',
         'title',
         'report_date',

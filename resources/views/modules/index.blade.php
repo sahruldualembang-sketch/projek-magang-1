@@ -25,6 +25,67 @@
         </div>
     </div>
 
+    @php
+        $u = auth()->user();
+        $canPiutang = \App\Support\MenuAccess::allowsMenu($u, 'piutang')
+            && $u->hasRole(\App\Http\Controllers\ReceivableController::ROLES);
+        $moduleTabs = match (true) {
+            in_array($module, ['invoices', 'payments'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'invoices')
+                    ? ['label' => 'Invoice', 'url' => route('modules.index', 'invoices'), 'active' => $module === 'invoices']
+                    : null,
+                $canPiutang
+                    ? ['label' => 'Piutang & Aging', 'url' => route('piutang'), 'active' => false]
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'payments')
+                    ? ['label' => 'Pembayaran Masuk', 'url' => route('modules.index', 'payments'), 'active' => $module === 'payments']
+                    : null,
+            ]),
+            in_array($module, ['assets', 'asset_categories'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'assets')
+                    ? ['label' => 'Inventaris Perusahaan', 'url' => route('modules.index', 'assets'), 'active' => $module === 'assets']
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'asset_categories')
+                    ? ['label' => 'Kategori Aset', 'url' => route('modules.index', 'asset_categories'), 'active' => $module === 'asset_categories']
+                    : null,
+            ]),
+            in_array($module, ['expenses', 'expense_categories'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'expenses')
+                    ? ['label' => 'Pengeluaran Perusahaan', 'url' => route('modules.index', 'expenses'), 'active' => $module === 'expenses']
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'expense_categories')
+                    ? ['label' => 'Kategori Pengeluaran', 'url' => route('modules.index', 'expense_categories'), 'active' => $module === 'expense_categories']
+                    : null,
+            ]),
+            $module === 'activities' => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'activities')
+                    ? ['label' => 'Aktivitas Karyawan', 'url' => route('modules.index', 'activities'), 'active' => true]
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'tim1_visits')
+                    ? ['label' => 'Laporan Kunjungan', 'url' => route('tim1.visits.index'), 'active' => false]
+                    : null,
+            ]),
+            in_array($module, ['clients', 'partners'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'clients')
+                    ? ['label' => 'Data Klien', 'url' => route('modules.index', 'clients'), 'active' => $module === 'clients']
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'partners')
+                    ? ['label' => 'Mitra Kerja Sama', 'url' => route('modules.index', 'partners'), 'active' => $module === 'partners']
+                    : null,
+            ]),
+            in_array($module, ['contracts', 'legal_documents'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'contracts')
+                    ? ['label' => 'Arsip Kontrak', 'url' => route('modules.index', 'contracts'), 'active' => $module === 'contracts']
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'legal_documents')
+                    ? ['label' => 'Legalitas Perusahaan', 'url' => route('modules.index', 'legal_documents'), 'active' => $module === 'legal_documents']
+                    : null,
+            ]),
+            default => [],
+        };
+    @endphp
+    <x-module-tabs :tabs="$moduleTabs" />
+
     @if(session('generated_credentials'))
         <section class="panel credentials-panel">
             <div class="panel-head">
@@ -120,10 +181,13 @@
         </form>
 
         <div class="table-wrap">
+            @php
+                $tableFields = array_values(array_filter($d['fields'], fn ($f) => ($f['table'] ?? true) !== false));
+            @endphp
             <table>
                 <thead>
                     <tr>
-                        @foreach($d['fields'] as $field)
+                        @foreach($tableFields as $field)
                             <th>{{ $field['label'] }}</th>
                         @endforeach
                         <th class="actions-col">Aksi</th>
@@ -132,7 +196,7 @@
                 <tbody>
                     @forelse($rows as $row)
                         <tr>
-                            @foreach($d['fields'] as $field)
+                            @foreach($tableFields as $field)
                                 @php $value = $row->{$field['name']} ?? ''; @endphp
                                 <td>
                                     @if(($field['type'] === 'number' && str_contains($field['name'], 'salary')) || in_array($field['name'], ['total_amount', 'unit_price', 'amount', 'contract_value', 'acquisition_cost', 'basic_salary', 'allowance', 'deduction', 'net_salary', 'subtotal', 'tax_amount', 'amount_paid', 'price', 'credit_limit', 'due_amount']))
@@ -208,6 +272,9 @@
                                     @if($module === 'invoices')
                                         <a href="{{ route('invoices.detail', $row->id) }}">Detail</a>
                                         <a href="{{ route('invoices.print', $row->id) }}" target="_blank" rel="noopener">Cetak</a>
+                                        @if(! in_array($row->status, ['Lunas', 'Terbayar', 'Dibatalkan'], true) && \App\Support\MenuAccess::allowsAction(auth()->user(), 'payments', 'create'))
+                                            <a href="{{ route('modules.create', ['payments', 'invoice_id' => $row->id]) }}">+ Bayar</a>
+                                        @endif
                                     @endif
 
                                     @if($canSubmit)
@@ -314,7 +381,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count($d['fields']) + 1 }}" class="empty">
+                            <td colspan="{{ count($tableFields) + 1 }}" class="empty">
                                 Belum ada data {{ strtolower($d['singular']) }}.
                                 @if(auth()->user()->role !== 'staff')
                                     Silakan tambahkan data pertama menggunakan tombol di atas.

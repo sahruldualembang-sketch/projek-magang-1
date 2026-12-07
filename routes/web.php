@@ -112,7 +112,7 @@ Route::middleware('auth')->group(function (): void {
 
     // Tim 2 — buat invoice dari pesanan. Rute statis didaftarkan
     // sebelum pola dinamis agar tidak tertukar dengan {module}/{id}.
-    Route::get('/modul/invoices/dari-pesanan/{order}', [ModuleController::class, 'createFromOrder'])
+    Route::post('/modul/invoices/dari-pesanan/{order}', [ModuleController::class, 'createFromOrder'])
         ->whereNumber('order')
         ->middleware('menu.access:invoices')
         ->name('invoices.from-order');

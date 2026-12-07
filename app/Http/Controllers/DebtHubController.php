@@ -214,6 +214,7 @@ class DebtHubController extends Controller
         }
 
         $creditors = DB::table('utang')->where('status', 'Aktif')->orderBy('name')->pluck('name', 'id');
+        $partners = DB::table('partners')->where('status', 'Aktif')->orderBy('name')->pluck('name', 'id');
         $moduleController = app(ModuleController::class);
 
         return view('debts.form', [
@@ -221,6 +222,7 @@ class DebtHubController extends Controller
             'canGoods' => $canGoods,
             'defaultType' => in_array($requestedType, ['money_debts', 'goods_debts'], true) ? $requestedType : 'money_debts',
             'creditors' => $creditors,
+            'partners' => $partners,
             'defaultMoneyNumber' => $moduleController->generateNumber('money_debts'),
             'defaultGoodsNumber' => $moduleController->generateNumber('goods_debts'),
         ]);

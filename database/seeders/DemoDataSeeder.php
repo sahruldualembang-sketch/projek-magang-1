@@ -100,16 +100,16 @@ class DemoDataSeeder extends Seeder
 
             // 4. Pesanan selama enam bulan agar grafik dashboard terisi.
             $orderRows = [
-                ['order_number' => 'DEMO-ORD-2026-001', 'client' => 'DEMO-KLN-001', 'months_ago' => 5, 'day' => 5, 'description' => 'Pengembangan website profil perusahaan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 18500000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-002', 'client' => 'DEMO-KLN-002', 'months_ago' => 4, 'day' => 10, 'description' => 'Pemeliharaan aplikasi internal dan dukungan teknis (data demonstrasi).', 'quantity' => 3, 'unit_price' => 3500000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-003', 'client' => 'DEMO-KLN-003', 'months_ago' => 4, 'day' => 21, 'description' => 'Implementasi dashboard pemantauan operasional (data demonstrasi).', 'quantity' => 1, 'unit_price' => 27500000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-004', 'client' => 'DEMO-KLN-005', 'months_ago' => 3, 'day' => 8, 'description' => 'Pengadaan dan konfigurasi perangkat jaringan (data demonstrasi).', 'quantity' => 5, 'unit_price' => 4200000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-005', 'client' => 'DEMO-KLN-001', 'months_ago' => 2, 'day' => 12, 'description' => 'Pembuatan modul laporan dan ekspor data (data demonstrasi).', 'quantity' => 2, 'unit_price' => 7800000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-006', 'client' => 'DEMO-KLN-004', 'months_ago' => 2, 'day' => 20, 'description' => 'Analisis kebutuhan sistem informasi koperasi (data demonstrasi).', 'quantity' => 1, 'unit_price' => 9500000, 'status' => 'Penawaran'],
-                ['order_number' => 'DEMO-ORD-2026-007', 'client' => 'DEMO-KLN-002', 'months_ago' => 1, 'day' => 7, 'description' => 'Pembaruan antarmuka aplikasi layanan pelanggan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 16500000, 'status' => 'Diproses'],
-                ['order_number' => 'DEMO-ORD-2026-008', 'client' => 'DEMO-KLN-005', 'months_ago' => 1, 'day' => 18, 'description' => 'Integrasi API dan sinkronisasi data (data demonstrasi).', 'quantity' => 2, 'unit_price' => 6200000, 'status' => 'Disetujui'],
-                ['order_number' => 'DEMO-ORD-2026-009', 'client' => 'DEMO-KLN-003', 'months_ago' => 0, 'day' => 4, 'description' => 'Layanan dukungan infrastruktur TI bulanan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 12500000, 'status' => 'Selesai'],
-                ['order_number' => 'DEMO-ORD-2026-010', 'client' => 'DEMO-KLN-001', 'months_ago' => 0, 'day' => 11, 'description' => 'Pengembangan fitur manajemen dokumen (data demonstrasi).', 'quantity' => 1, 'unit_price' => 22000000, 'status' => 'Menunggu'],
+                ['order_number' => 'DEMO-ORD-2026-001', 'client' => 'DEMO-KLN-001', 'months_ago' => 5, 'day' => 5, 'description' => 'Pengembangan website profil perusahaan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 18500000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-002', 'client' => 'DEMO-KLN-002', 'months_ago' => 4, 'day' => 10, 'description' => 'Pemeliharaan aplikasi internal dan dukungan teknis (data demonstrasi).', 'quantity' => 3, 'unit_price' => 3500000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-003', 'client' => 'DEMO-KLN-003', 'months_ago' => 4, 'day' => 21, 'description' => 'Implementasi dashboard pemantauan operasional (data demonstrasi).', 'quantity' => 1, 'unit_price' => 27500000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-004', 'client' => 'DEMO-KLN-005', 'months_ago' => 3, 'day' => 8, 'description' => 'Pengadaan dan konfigurasi perangkat jaringan (data demonstrasi).', 'quantity' => 5, 'unit_price' => 4200000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-005', 'client' => 'DEMO-KLN-001', 'months_ago' => 2, 'day' => 12, 'description' => 'Pembuatan modul laporan dan ekspor data (data demonstrasi).', 'quantity' => 2, 'unit_price' => 7800000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-006', 'client' => 'DEMO-KLN-004', 'months_ago' => 2, 'day' => 20, 'description' => 'Analisis kebutuhan sistem informasi koperasi (data demonstrasi).', 'quantity' => 1, 'unit_price' => 9500000, 'status' => 'Penawaran', 'progress' => 0],
+                ['order_number' => 'DEMO-ORD-2026-007', 'client' => 'DEMO-KLN-002', 'months_ago' => 1, 'day' => 7, 'description' => 'Pembaruan antarmuka aplikasi layanan pelanggan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 16500000, 'status' => 'Diproses', 'progress' => 65],
+                ['order_number' => 'DEMO-ORD-2026-008', 'client' => 'DEMO-KLN-005', 'months_ago' => 1, 'day' => 18, 'description' => 'Integrasi API dan sinkronisasi data (data demonstrasi).', 'quantity' => 2, 'unit_price' => 6200000, 'status' => 'Disetujui', 'progress' => 0],
+                ['order_number' => 'DEMO-ORD-2026-009', 'client' => 'DEMO-KLN-003', 'months_ago' => 0, 'day' => 4, 'description' => 'Layanan dukungan infrastruktur TI bulanan (data demonstrasi).', 'quantity' => 1, 'unit_price' => 12500000, 'status' => 'Selesai', 'progress' => 100],
+                ['order_number' => 'DEMO-ORD-2026-010', 'client' => 'DEMO-KLN-001', 'months_ago' => 0, 'day' => 11, 'description' => 'Pengembangan fitur manajemen dokumen (data demonstrasi).', 'quantity' => 1, 'unit_price' => 22000000, 'status' => 'Menunggu', 'progress' => 0],
             ];
 
             $orders = [];
@@ -129,6 +129,7 @@ class DemoDataSeeder extends Seeder
                         'unit_price' => $unitPrice,
                         'total_amount' => round($quantity * $unitPrice, 2),
                         'status' => $row['status'],
+                        'progress' => $row['progress'],
                     ]
                 );
                 $orderDates[$row['order_number']] = $orderDate;
@@ -178,16 +179,17 @@ class DemoDataSeeder extends Seeder
 
             // 5. Kontrak, termasuk kontrak yang akan segera berakhir untuk kartu dashboard.
             $contractRows = [
-                ['contract_number' => 'DEMO-KTR-001/2026', 'client' => 'DEMO-KLN-001', 'title' => 'Kontrak Pemeliharaan Website', 'start_offset' => -180, 'end_offset' => 15, 'contract_value' => 24000000, 'status' => 'Aktif', 'notes' => 'Contoh kontrak demonstrasi; berakhir dalam sekitar dua minggu.'],
-                ['contract_number' => 'DEMO-KTR-002/2026', 'client' => 'DEMO-KLN-002', 'title' => 'Kontrak Dukungan Aplikasi', 'start_offset' => -120, 'end_offset' => 24, 'contract_value' => 18000000, 'status' => 'Aktif', 'notes' => 'Contoh kontrak demonstrasi; perlu ditinjau sebelum perpanjangan.'],
-                ['contract_number' => 'DEMO-KTR-003/2026', 'client' => 'DEMO-KLN-003', 'title' => 'Kontrak Implementasi Sistem', 'start_offset' => -60, 'end_offset' => 305, 'contract_value' => 67500000, 'status' => 'Aktif', 'notes' => 'Kontrak aktif contoh.'],
-                ['contract_number' => 'DEMO-KTR-004/2026', 'client' => 'DEMO-KLN-005', 'title' => 'Perjanjian Pengadaan Perangkat', 'start_offset' => -30, 'end_offset' => null, 'contract_value' => 21000000, 'status' => 'Draft', 'notes' => 'Draft contoh yang menunggu persetujuan.'],
-                ['contract_number' => 'DEMO-KTR-005/2025', 'client' => 'DEMO-KLN-006', 'title' => 'Kontrak Layanan Lama', 'start_offset' => -420, 'end_offset' => -35, 'contract_value' => 12000000, 'status' => 'Berakhir', 'notes' => 'Contoh kontrak yang sudah berakhir.'],
+                ['contract_number' => 'DEMO-KTR-001/2026', 'client' => 'DEMO-KLN-001', 'order' => 'DEMO-ORD-2026-001', 'title' => 'Kontrak Pemeliharaan Website', 'start_offset' => -180, 'end_offset' => 15, 'contract_value' => 24000000, 'status' => 'Aktif', 'notes' => 'Contoh kontrak demonstrasi; berakhir dalam sekitar dua minggu.'],
+                ['contract_number' => 'DEMO-KTR-002/2026', 'client' => 'DEMO-KLN-002', 'order' => 'DEMO-ORD-2026-002', 'title' => 'Kontrak Dukungan Aplikasi', 'start_offset' => -120, 'end_offset' => 24, 'contract_value' => 18000000, 'status' => 'Aktif', 'notes' => 'Contoh kontrak demonstrasi; perlu ditinjau sebelum perpanjangan.'],
+                ['contract_number' => 'DEMO-KTR-003/2026', 'client' => 'DEMO-KLN-003', 'order' => 'DEMO-ORD-2026-003', 'title' => 'Kontrak Implementasi Sistem', 'start_offset' => -60, 'end_offset' => 305, 'contract_value' => 67500000, 'status' => 'Aktif', 'notes' => 'Kontrak aktif contoh.'],
+                ['contract_number' => 'DEMO-KTR-004/2026', 'client' => 'DEMO-KLN-005', 'order' => 'DEMO-ORD-2026-004', 'title' => 'Perjanjian Pengadaan Perangkat', 'start_offset' => -30, 'end_offset' => null, 'contract_value' => 21000000, 'status' => 'Draft', 'notes' => 'Draft contoh yang menunggu persetujuan.'],
+                ['contract_number' => 'DEMO-KTR-005/2025', 'client' => 'DEMO-KLN-006', 'order' => null, 'title' => 'Kontrak Layanan Lama', 'start_offset' => -420, 'end_offset' => -35, 'contract_value' => 12000000, 'status' => 'Berakhir', 'notes' => 'Contoh kontrak yang sudah berakhir.'],
             ];
 
             foreach ($contractRows as $row) {
                 $this->upsert('contracts', ['contract_number' => $row['contract_number']], [
                     'client_id' => $clients[$row['client']],
+                    'order_id' => $row['order'] ? ($orders[$row['order']] ?? null) : null,
                     'title' => $row['title'],
                     'start_date' => $today->copy()->addDays($row['start_offset'])->toDateString(),
                     'end_date' => $row['end_offset'] === null ? null : $today->copy()->addDays($row['end_offset'])->toDateString(),
@@ -216,17 +218,20 @@ class DemoDataSeeder extends Seeder
             }
 
             $assetRows = [
-                ['asset_code' => 'DEMO-AST-001', 'name' => 'Laptop Operasional 01', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-02-12', 'acquisition_cost' => 12500000, 'asset_condition' => 'Baik', 'assigned_to' => 'Fajar Ramadhan', 'status' => 'Dipakai'],
-                ['asset_code' => 'DEMO-AST-002', 'name' => 'Laptop Operasional 02', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-04-18', 'acquisition_cost' => 11800000, 'asset_condition' => 'Baik', 'assigned_to' => 'Rina Puspita', 'status' => 'Dipakai'],
-                ['asset_code' => 'DEMO-AST-003', 'name' => 'Printer Kantor', 'category' => 'Peralatan Kantor', 'acquisition_date' => '2023-08-10', 'acquisition_cost' => 3200000, 'asset_condition' => 'Perlu Perbaikan', 'assigned_to' => 'Dewi Kartika', 'status' => 'Dipakai'],
-                ['asset_code' => 'DEMO-AST-004', 'name' => 'Router Utama', 'category' => 'Jaringan', 'acquisition_date' => '2025-01-20', 'acquisition_cost' => 4500000, 'asset_condition' => 'Baik', 'assigned_to' => 'Muhammad Rizky', 'status' => 'Dipakai'],
-                ['asset_code' => 'DEMO-AST-005', 'name' => 'Proyektor Ruang Rapat', 'category' => 'Peralatan Kantor', 'acquisition_date' => '2023-10-04', 'acquisition_cost' => 6800000, 'asset_condition' => 'Baik', 'assigned_to' => null, 'status' => 'Tersedia'],
-                ['asset_code' => 'DEMO-AST-006', 'name' => 'Switch Jaringan 24 Port', 'category' => 'Jaringan', 'acquisition_date' => '2024-07-15', 'acquisition_cost' => 5600000, 'asset_condition' => 'Baik', 'assigned_to' => 'Muhammad Rizky', 'status' => 'Dipakai'],
-                ['asset_code' => 'DEMO-AST-007', 'name' => 'Kursi Kerja Ergonomis', 'category' => 'Furnitur', 'acquisition_date' => '2022-11-01', 'acquisition_cost' => 1750000, 'asset_condition' => 'Rusak', 'assigned_to' => null, 'status' => 'Dihapuskan'],
+                ['asset_code' => 'DEMO-AST-001', 'name' => 'Laptop Operasional 01', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-02-12', 'acquisition_cost' => 12500000, 'asset_condition' => 'Baik', 'assigned_to' => 'Fajar Ramadhan', 'assigned_code' => 'DEMO-KRY-004', 'status' => 'Dipakai'],
+                ['asset_code' => 'DEMO-AST-002', 'name' => 'Laptop Operasional 02', 'category' => 'Perangkat IT', 'acquisition_date' => '2024-04-18', 'acquisition_cost' => 11800000, 'asset_condition' => 'Baik', 'assigned_to' => 'Rina Puspita', 'assigned_code' => 'DEMO-KRY-008', 'status' => 'Dipakai'],
+                ['asset_code' => 'DEMO-AST-003', 'name' => 'Printer Kantor', 'category' => 'Peralatan Kantor', 'acquisition_date' => '2023-08-10', 'acquisition_cost' => 3200000, 'asset_condition' => 'Perlu Perbaikan', 'assigned_to' => 'Dewi Kartika', 'assigned_code' => 'DEMO-KRY-006', 'status' => 'Dipakai'],
+                ['asset_code' => 'DEMO-AST-004', 'name' => 'Router Utama', 'category' => 'Jaringan', 'acquisition_date' => '2025-01-20', 'acquisition_cost' => 4500000, 'asset_condition' => 'Baik', 'assigned_to' => 'Muhammad Rizky', 'assigned_code' => 'DEMO-KRY-005', 'status' => 'Dipakai'],
+                ['asset_code' => 'DEMO-AST-005', 'name' => 'Proyektor Ruang Rapat', 'category' => 'Peralatan Kantor', 'acquisition_date' => '2023-10-04', 'acquisition_cost' => 6800000, 'asset_condition' => 'Baik', 'assigned_to' => null, 'assigned_code' => null, 'status' => 'Tersedia'],
+                ['asset_code' => 'DEMO-AST-006', 'name' => 'Switch Jaringan 24 Port', 'category' => 'Jaringan', 'acquisition_date' => '2024-07-15', 'acquisition_cost' => 5600000, 'asset_condition' => 'Baik', 'assigned_to' => 'Muhammad Rizky', 'assigned_code' => 'DEMO-KRY-005', 'status' => 'Dipakai'],
+                ['asset_code' => 'DEMO-AST-007', 'name' => 'Kursi Kerja Ergonomis', 'category' => 'Furnitur', 'acquisition_date' => '2022-11-01', 'acquisition_cost' => 1750000, 'asset_condition' => 'Rusak', 'assigned_to' => null, 'assigned_code' => null, 'status' => 'Dihapuskan'],
             ];
             foreach ($assetRows as $row) {
+                $assignedCode = $row['assigned_code'];
+                unset($row['assigned_code']);
                 $this->upsert('assets', ['asset_code' => $row['asset_code']], $row + [
                     'asset_category_id' => $assetCategories[$row['category']] ?? null,
+                    'assigned_employee_id' => $assignedCode ? ($employees[$assignedCode] ?? null) : null,
                 ]);
             }
 
@@ -351,20 +356,23 @@ class DemoDataSeeder extends Seeder
 
             // 8. Pengeluaran, termasuk status yang tampil pada dashboard dan laporan.
             $expenseRows = [
-                ['expense_number' => 'DEMO-EXP-001/2026', 'days_ago' => 2, 'category' => 'Operasional Kantor', 'description' => 'Pembelian alat tulis kantor (data demonstrasi).', 'amount' => 1250000, 'payment_method' => 'Transfer', 'status' => 'Menunggu Persetujuan'],
-                ['expense_number' => 'DEMO-EXP-002/2026', 'days_ago' => 4, 'category' => 'Transportasi', 'description' => 'Transportasi kunjungan klien (data demonstrasi).', 'amount' => 850000, 'payment_method' => 'Tunai', 'status' => 'Draft'],
-                ['expense_number' => 'DEMO-EXP-003/2026', 'days_ago' => 7, 'category' => 'Infrastruktur TI', 'description' => 'Pembelian kabel dan perangkat jaringan (data demonstrasi).', 'amount' => 2750000, 'payment_method' => 'Transfer', 'status' => 'Disetujui'],
-                ['expense_number' => 'DEMO-EXP-004/2026', 'days_ago' => 11, 'category' => 'Langganan Software', 'description' => 'Perpanjangan lisensi software kerja (data demonstrasi).', 'amount' => 1800000, 'payment_method' => 'Kartu', 'status' => 'Dibayar'],
-                ['expense_number' => 'DEMO-EXP-005/2026', 'days_ago' => 15, 'category' => 'Pemeliharaan', 'description' => 'Pemeliharaan perangkat kantor (data demonstrasi).', 'amount' => 2200000, 'payment_method' => 'Transfer', 'status' => 'Disetujui'],
-                ['expense_number' => 'DEMO-EXP-006/2026', 'days_ago' => 21, 'category' => 'Konsumsi Rapat', 'description' => 'Konsumsi rapat koordinasi (data demonstrasi).', 'amount' => 675000, 'payment_method' => 'Tunai', 'status' => 'Dibayar'],
-                ['expense_number' => 'DEMO-EXP-007/2026', 'days_ago' => 35, 'category' => 'Perjalanan Dinas', 'description' => 'Perjalanan dinas tim operasional (data demonstrasi).', 'amount' => 3400000, 'payment_method' => 'Transfer', 'status' => 'Dibayar'],
-                ['expense_number' => 'DEMO-EXP-008/2026', 'days_ago' => 46, 'category' => 'Pelatihan', 'description' => 'Pelatihan internal tim (data demonstrasi).', 'amount' => 1500000, 'payment_method' => 'Transfer', 'status' => 'Dibatalkan'],
+                ['expense_number' => 'DEMO-EXP-001/2026', 'days_ago' => 2, 'category' => 'Operasional Kantor', 'description' => 'Pembelian alat tulis kantor (data demonstrasi).', 'recipient' => 'CV Karya Bersama Printing', 'pic_code' => 'DEMO-KRY-006', 'pic_name' => 'Dewi Kartika', 'amount' => 1250000, 'payment_method' => 'Transfer', 'status' => 'Menunggu Persetujuan'],
+                ['expense_number' => 'DEMO-EXP-002/2026', 'days_ago' => 4, 'category' => 'Transportasi', 'description' => 'Transportasi kunjungan klien (data demonstrasi).', 'recipient' => 'Operasional Lapangan', 'pic_code' => 'DEMO-KRY-005', 'pic_name' => 'Muhammad Rizky', 'amount' => 850000, 'payment_method' => 'Tunai', 'status' => 'Draft'],
+                ['expense_number' => 'DEMO-EXP-003/2026', 'days_ago' => 7, 'category' => 'Infrastruktur TI', 'description' => 'Pembelian kabel dan perangkat jaringan (data demonstrasi).', 'recipient' => 'PT Solusi Jaringan Nusantara', 'pic_code' => 'DEMO-KRY-002', 'pic_name' => 'Andi Pratama', 'amount' => 2750000, 'payment_method' => 'Transfer', 'status' => 'Disetujui'],
+                ['expense_number' => 'DEMO-EXP-004/2026', 'days_ago' => 11, 'category' => 'Langganan Software', 'description' => 'Perpanjangan lisensi software kerja (data demonstrasi).', 'recipient' => 'PT Global Sarana Teknologi', 'pic_code' => 'DEMO-KRY-004', 'pic_name' => 'Fajar Ramadhan', 'amount' => 1800000, 'payment_method' => 'Kartu', 'status' => 'Dibayar'],
+                ['expense_number' => 'DEMO-EXP-005/2026', 'days_ago' => 15, 'category' => 'Pemeliharaan', 'description' => 'Pemeliharaan perangkat kantor (data demonstrasi).', 'recipient' => 'Teknisi Mitra Makassar', 'pic_code' => 'DEMO-KRY-005', 'pic_name' => 'Muhammad Rizky', 'amount' => 2200000, 'payment_method' => 'Transfer', 'status' => 'Disetujui'],
+                ['expense_number' => 'DEMO-EXP-006/2026', 'days_ago' => 21, 'category' => 'Konsumsi Rapat', 'description' => 'Konsumsi rapat koordinasi (data demonstrasi).', 'recipient' => 'Katering Mandiri', 'pic_code' => 'DEMO-KRY-006', 'pic_name' => 'Dewi Kartika', 'amount' => 675000, 'payment_method' => 'Tunai', 'status' => 'Dibayar'],
+                ['expense_number' => 'DEMO-EXP-007/2026', 'days_ago' => 35, 'category' => 'Perjalanan Dinas', 'description' => 'Perjalanan dinas tim operasional (data demonstrasi).', 'recipient' => 'Maskapai & Hotel Dinas', 'pic_code' => 'DEMO-KRY-002', 'pic_name' => 'Andi Pratama', 'amount' => 3400000, 'payment_method' => 'Transfer', 'status' => 'Dibayar'],
+                ['expense_number' => 'DEMO-EXP-008/2026', 'days_ago' => 46, 'category' => 'Pelatihan', 'description' => 'Pelatihan internal tim (data demonstrasi).', 'recipient' => 'Lembaga Pelatihan TI', 'pic_code' => 'DEMO-KRY-001', 'pic_name' => 'Siti Rahmawati', 'amount' => 1500000, 'payment_method' => 'Transfer', 'status' => 'Dibatalkan'],
             ];
             foreach ($expenseRows as $row) {
                 $this->upsert('expenses', ['expense_number' => $row['expense_number']], [
                     'expense_date' => $today->copy()->subDays($row['days_ago'])->toDateString(),
                     'expense_category_id' => $categories[$row['category']] ?? null,
                     'category' => $row['category'],
+                    'recipient' => $row['recipient'],
+                    'pic_employee_id' => $employees[$row['pic_code']] ?? null,
+                    'pic_name' => $row['pic_name'],
                     'description' => $row['description'],
                     'amount' => $row['amount'],
                     'payment_method' => $row['payment_method'],
@@ -406,26 +414,28 @@ class DemoDataSeeder extends Seeder
 
             // 10. Aktivitas tim yang menunjukkan variasi progres dan status.
             $activityRows = [
-                ['employee' => 'DEMO-KRY-001', 'days_ago' => 1, 'title' => 'Pembaruan data administrasi karyawan', 'description' => 'Memeriksa dan memperbarui data administrasi karyawan contoh.', 'progress' => 100, 'status' => 'Selesai'],
-                ['employee' => 'DEMO-KRY-001', 'days_ago' => 3, 'title' => 'Penyusunan jadwal evaluasi bulanan', 'description' => 'Menyusun jadwal evaluasi dan kebutuhan tim.', 'progress' => 65, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-002', 'days_ago' => 2, 'title' => 'Koordinasi proyek klien', 'description' => 'Koordinasi pekerjaan dan pembagian tugas tim proyek.', 'progress' => 75, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-002', 'days_ago' => 8, 'title' => 'Pemeriksaan hasil pekerjaan lapangan', 'description' => 'Pemeriksaan hasil pekerjaan operasional.', 'progress' => 100, 'status' => 'Selesai'],
-                ['employee' => 'DEMO-KRY-003', 'days_ago' => 1, 'title' => 'Verifikasi invoice demonstrasi', 'description' => 'Mencocokkan catatan invoice dan status pembayaran contoh.', 'progress' => 80, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-003', 'days_ago' => 6, 'title' => 'Pemeriksaan pengeluaran bulanan', 'description' => 'Meninjau bukti dan kategori pengeluaran contoh.', 'progress' => 100, 'status' => 'Selesai'],
-                ['employee' => 'DEMO-KRY-004', 'days_ago' => 1, 'title' => 'Pengembangan modul dashboard', 'description' => 'Melanjutkan pengembangan komponen dashboard aplikasi.', 'progress' => 70, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-004', 'days_ago' => 5, 'title' => 'Perbaikan validasi formulir', 'description' => 'Melakukan pengujian validasi formulir pada aplikasi.', 'progress' => 100, 'status' => 'Selesai'],
-                ['employee' => 'DEMO-KRY-005', 'days_ago' => 2, 'title' => 'Pengecekan perangkat jaringan', 'description' => 'Pemeriksaan perangkat jaringan pada lokasi kerja contoh.', 'progress' => 45, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-006', 'days_ago' => 4, 'title' => 'Digitalisasi arsip dokumen', 'description' => 'Mengelompokkan arsip administrasi contoh.', 'progress' => 30, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-007', 'days_ago' => 3, 'title' => 'Tindak lanjut calon klien', 'description' => 'Menyiapkan tindak lanjut penawaran layanan contoh.', 'progress' => 20, 'status' => 'Belum Dimulai'],
-                ['employee' => 'DEMO-KRY-008', 'days_ago' => 1, 'title' => 'Penyempurnaan desain antarmuka', 'description' => 'Merapikan komponen antarmuka dan konsistensi tampilan.', 'progress' => 55, 'status' => 'Proses'],
-                ['employee' => 'DEMO-KRY-008', 'days_ago' => 9, 'title' => 'Review desain halaman login', 'description' => 'Mengumpulkan dan menerapkan masukan desain.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-001', 'days_ago' => 1, 'order' => null, 'title' => 'Pembaruan data administrasi karyawan', 'description' => 'Memeriksa dan memperbarui data administrasi karyawan contoh.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-001', 'days_ago' => 3, 'order' => null, 'title' => 'Penyusunan jadwal evaluasi bulanan', 'description' => 'Menyusun jadwal evaluasi dan kebutuhan tim.', 'progress' => 65, 'status' => 'Proses'],
+                ['employee' => 'DEMO-KRY-002', 'days_ago' => 2, 'order' => 'DEMO-ORD-2026-007', 'title' => 'Koordinasi proyek klien', 'description' => 'Koordinasi pekerjaan dan pembagian tugas tim proyek.', 'progress' => 75, 'status' => 'Proses'],
+                ['employee' => 'DEMO-KRY-002', 'days_ago' => 8, 'order' => 'DEMO-ORD-2026-004', 'title' => 'Pemeriksaan hasil pekerjaan lapangan', 'description' => 'Pemeriksaan hasil pekerjaan operasional.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-003', 'days_ago' => 1, 'order' => 'DEMO-ORD-2026-005', 'title' => 'Verifikasi invoice demonstrasi', 'description' => 'Mencocokkan catatan invoice dan status pembayaran contoh.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-003', 'days_ago' => 6, 'order' => null, 'title' => 'Pemeriksaan pengeluaran bulanan', 'description' => 'Meninjau bukti dan kategori pengeluaran contoh.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-004', 'days_ago' => 1, 'order' => 'DEMO-ORD-2026-003', 'title' => 'Pengembangan modul dashboard', 'description' => 'Melanjutkan pengembangan komponen dashboard aplikasi.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-004', 'days_ago' => 5, 'order' => 'DEMO-ORD-2026-001', 'title' => 'Perbaikan validasi formulir', 'description' => 'Melakukan pengujian validasi formulir pada aplikasi.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-005', 'days_ago' => 2, 'order' => 'DEMO-ORD-2026-009', 'title' => 'Pengecekan perangkat jaringan', 'description' => 'Pemeriksaan perangkat jaringan pada lokasi kerja contoh.', 'progress' => 100, 'status' => 'Selesai'],
+                ['employee' => 'DEMO-KRY-006', 'days_ago' => 4, 'order' => 'DEMO-ORD-2026-010', 'title' => 'Digitalisasi arsip dokumen', 'description' => 'Mengelompokkan arsip administrasi contoh.', 'progress' => 0, 'status' => 'Tertunda'],
+                ['employee' => 'DEMO-KRY-007', 'days_ago' => 3, 'order' => 'DEMO-ORD-2026-006', 'title' => 'Tindak lanjut calon klien', 'description' => 'Menyiapkan tindak lanjut penawaran layanan contoh.', 'progress' => 0, 'status' => 'Belum Dimulai'],
+                ['employee' => 'DEMO-KRY-008', 'days_ago' => 1, 'order' => 'DEMO-ORD-2026-007', 'title' => 'Penyempurnaan desain antarmuka', 'description' => 'Merapikan komponen antarmuka dan konsistensi tampilan.', 'progress' => 55, 'status' => 'Proses'],
+                ['employee' => 'DEMO-KRY-008', 'days_ago' => 9, 'order' => 'DEMO-ORD-2026-001', 'title' => 'Review desain halaman login', 'description' => 'Mengumpulkan dan menerapkan masukan desain.', 'progress' => 100, 'status' => 'Selesai'],
             ];
+            $activityIds = [];
             foreach ($activityRows as $index => $row) {
                 $identity = [
                     'employee_id' => $employees[$row['employee']],
                     'title' => '[DEMO] '.$row['title'],
                 ];
-                $this->upsert('activities', $identity, [
+                $activityIds[$row['title']] = $this->upsert('activities', $identity, [
+                    'order_id' => $row['order'] ? ($orders[$row['order']] ?? null) : null,
                     'activity_date' => $today->copy()->subDays($row['days_ago'])->toDateString(),
                     'description' => $row['description'],
                     'progress' => $row['progress'],
@@ -476,7 +486,29 @@ class DemoDataSeeder extends Seeder
             // Status 'Jatuh Tempo' di bawah konsisten dengan yang dihasilkan
             // perintah debts:mark-overdue untuk utang yang lewat jatuh tempo
             // dan masih bersisa.
+            $creditorDanaId = $this->upsert('utang', ['creditor_code' => 'DEMO-UTG-001'], [
+                'name' => 'CV Dana Bersama (contoh)',
+                'type' => 'Lembaga Pembiayaan',
+                'contact_name' => 'Hendra Wijaya',
+                'phone' => '000000000401',
+                'credit_limit' => 25000000,
+                'due_amount' => 12000000,
+                'status' => 'Aktif',
+                'notes' => 'Master kreditur contoh yang tertaut ke utang uang demo.',
+            ]);
+            $creditorBankId = $this->upsert('utang', ['creditor_code' => 'DEMO-UTG-002'], [
+                'name' => 'Bank Demo Sejahtera (contoh)',
+                'type' => 'Perbankan',
+                'contact_name' => 'Lestari Putri',
+                'phone' => '000000000402',
+                'credit_limit' => 50000000,
+                'due_amount' => 15000000,
+                'status' => 'Aktif',
+                'notes' => 'Master kreditur contoh yang tertaut ke utang uang demo.',
+            ]);
+
             $this->upsert('money_debts', ['debt_number' => 'DEMO-UTU-001/2026'], [
+                'creditor_id' => $creditorDanaId,
                 'creditor' => 'CV Dana Bersama (contoh)',
                 'principal' => 12000000,
                 'transaction_date' => $today->copy()->subDays(40)->toDateString(),
@@ -488,6 +520,7 @@ class DemoDataSeeder extends Seeder
                 'requested_by' => $adminId,
             ]);
             $partialDebtId = $this->upsert('money_debts', ['debt_number' => 'DEMO-UTU-002/2026'], [
+                'creditor_id' => $creditorBankId,
                 'creditor' => 'Bank Demo Sejahtera (contoh)',
                 'principal' => 20000000,
                 'transaction_date' => $today->copy()->subDays(20)->toDateString(),
@@ -500,11 +533,11 @@ class DemoDataSeeder extends Seeder
             ]);
             $this->upsert('debt_payments', [
                 'money_debt_id' => $partialDebtId,
+                'note' => 'Cicilan pertama (data demonstrasi).',
+            ], [
                 'payment_date' => $today->copy()->subDays(5)->toDateString(),
                 'amount' => 5000000,
-            ], [
                 'method' => 'Transfer',
-                'note' => 'Cicilan pertama (data demonstrasi).',
                 'recorded_by' => $adminId,
             ]);
 
@@ -537,17 +570,17 @@ class DemoDataSeeder extends Seeder
             foreach ($scheduleRows as $row) {
                 $this->upsert('employee_work_schedules', [
                     'employee_id' => $employees[$row['employee']],
+                    'work_type' => $row['work_type'],
+                    'notes' => 'Contoh jadwal kerja demonstrasi.',
+                ], [
                     'schedule_date' => $dayDate($row['offset']),
                     'start_at' => $dayTime($row['offset'], $row['start']),
-                ], [
                     'end_at' => $dayTime($row['offset'], $row['end']),
                     'kind' => $row['kind'],
                     'status' => $row['status'],
-                    'work_type' => $row['work_type'],
                     'reason' => $row['reason'],
                     'location' => $row['location'],
                     'responsible_person' => $row['responsible'],
-                    'notes' => 'Contoh jadwal kerja demonstrasi.',
                     'requested_by' => $row['requested_by'],
                     'submitted_at' => $row['submitted'] === null ? null : $dayTime($row['submitted'], '09:00:00'),
                     'approved_by' => $row['approved_by'],
@@ -565,13 +598,14 @@ class DemoDataSeeder extends Seeder
             // satu berakhir; satu mitra juga pemasok dan satu tertaut ke
             // klien yang sudah ada supaya relasi Mitra <-> Klien terisi.
             $partnerRows = [
-                ['partner_code' => 'DEMO-MTR-001', 'name' => 'PT Solusi Jaringan Nusantara', 'type' => 'Teknologi', 'contact_name' => 'Budi Santoso', 'email' => 'budi@solusi-jaringan-demo.local', 'phone' => '000000000301', 'address' => 'Panakkukang, Makassar, Sulawesi Selatan', 'npwp' => '00.000.000.0-000.000', 'start' => '2026-01-15', 'end' => '2026-12-31', 'internal_pic' => 'Andi Pratama', 'client' => 'DEMO-KLN-001', 'status' => 'Aktif', 'notes' => 'Mitra teknologi untuk implementasi jaringan (data demonstrasi).'],
-                ['partner_code' => 'DEMO-MTR-002', 'name' => 'CV Karya Bersama Printing', 'type' => 'Jasa', 'contact_name' => 'Siti Aminah', 'email' => 'siti@karya-bersama-demo.local', 'phone' => '000000000302', 'address' => 'Rappocini, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => '2026-03-01', 'end' => '2027-02-28', 'internal_pic' => 'Dewi Kartika', 'client' => null, 'status' => 'Aktif', 'notes' => 'Mitra jasa percetakan dan kebutuhan kantor (data demonstrasi).'],
-                ['partner_code' => 'DEMO-MTR-003', 'name' => 'Universitas Hasanuddin', 'type' => 'Pendidikan', 'contact_name' => 'Dr. Ahmad Yani', 'email' => 'ahmad.yani@unhas-demo.local', 'phone' => '000000000303', 'address' => 'Tamalanrea, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => null, 'end' => null, 'internal_pic' => 'Siti Rahmawati', 'client' => null, 'status' => 'Calon Mitra', 'notes' => 'Calon mitra pendidikan; penjajakan kerja sama magang (data demonstrasi).'],
-                ['partner_code' => 'DEMO-MTR-004', 'name' => 'PT Global Sarana Teknologi', 'type' => 'Produk', 'contact_name' => 'Hendra Gunawan', 'email' => 'hendra@global-sarana-demo.local', 'phone' => '000000000304', 'address' => 'Jakarta Selatan, DKI Jakarta', 'npwp' => '00.000.000.0-000.001', 'start' => '2025-06-01', 'end' => '2026-06-30', 'internal_pic' => 'Andi Pratama', 'client' => 'DEMO-KLN-005', 'status' => 'Berakhir', 'notes' => 'Mitra produk yang masa kerja samanya sudah berakhir (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-001', 'name' => 'PT Solusi Jaringan Nusantara', 'type' => 'Teknologi', 'contact_name' => 'Budi Santoso', 'email' => 'budi@solusi-jaringan-demo.local', 'phone' => '000000000301', 'address' => 'Panakkukang, Makassar, Sulawesi Selatan', 'npwp' => '00.000.000.0-000.000', 'start' => '2026-01-15', 'end' => '2026-12-31', 'internal_pic' => 'Andi Pratama', 'pic_code' => 'DEMO-KRY-002', 'client' => 'DEMO-KLN-001', 'status' => 'Aktif', 'notes' => 'Mitra teknologi untuk implementasi jaringan (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-002', 'name' => 'CV Karya Bersama Printing', 'type' => 'Jasa', 'contact_name' => 'Siti Aminah', 'email' => 'siti@karya-bersama-demo.local', 'phone' => '000000000302', 'address' => 'Rappocini, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => '2026-03-01', 'end' => '2027-02-28', 'internal_pic' => 'Dewi Kartika', 'pic_code' => 'DEMO-KRY-006', 'client' => null, 'status' => 'Aktif', 'notes' => 'Mitra jasa percetakan dan kebutuhan kantor (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-003', 'name' => 'Universitas Hasanuddin', 'type' => 'Pendidikan', 'contact_name' => 'Dr. Ahmad Yani', 'email' => 'ahmad.yani@unhas-demo.local', 'phone' => '000000000303', 'address' => 'Tamalanrea, Makassar, Sulawesi Selatan', 'npwp' => null, 'start' => null, 'end' => null, 'internal_pic' => 'Siti Rahmawati', 'pic_code' => 'DEMO-KRY-001', 'client' => null, 'status' => 'Calon Mitra', 'notes' => 'Calon mitra pendidikan; penjajakan kerja sama magang (data demonstrasi).'],
+                ['partner_code' => 'DEMO-MTR-004', 'name' => 'PT Global Sarana Teknologi', 'type' => 'Produk', 'contact_name' => 'Hendra Gunawan', 'email' => 'hendra@global-sarana-demo.local', 'phone' => '000000000304', 'address' => 'Jakarta Selatan, DKI Jakarta', 'npwp' => '00.000.000.0-000.001', 'start' => '2025-06-01', 'end' => '2026-06-30', 'internal_pic' => 'Andi Pratama', 'pic_code' => 'DEMO-KRY-002', 'client' => 'DEMO-KLN-005', 'status' => 'Berakhir', 'notes' => 'Mitra produk yang masa kerja samanya sudah berakhir (data demonstrasi).'],
             ];
+            $partners = [];
             foreach ($partnerRows as $row) {
-                $this->upsert('partners', ['partner_code' => $row['partner_code']], [
+                $partners[$row['partner_code']] = $this->upsert('partners', ['partner_code' => $row['partner_code']], [
                     'name' => $row['name'],
                     'type' => $row['type'],
                     'contact_name' => $row['contact_name'],
@@ -582,34 +616,44 @@ class DemoDataSeeder extends Seeder
                     'start_date' => $row['start'],
                     'end_date' => $row['end'],
                     'internal_pic' => $row['internal_pic'],
+                    'pic_employee_id' => $employees[$row['pic_code']] ?? null,
                     'client_id' => $row['client'] === null ? null : $clients[$row['client']],
                     'status' => $row['status'],
                     'notes' => $row['notes'],
                 ]);
             }
 
+            // Tautkan mitra pada kontrak & pengeluaran demo yang relevan.
+            DB::table('contracts')->where('contract_number', 'DEMO-KTR-001/2026')->update(['partner_id' => $partners['DEMO-MTR-001']]);
+            DB::table('contracts')->where('contract_number', 'DEMO-KTR-004/2026')->update(['partner_id' => $partners['DEMO-MTR-004']]);
+            DB::table('expenses')->where('expense_number', 'DEMO-EXP-001/2026')->update(['partner_id' => $partners['DEMO-MTR-002']]);
+            DB::table('expenses')->where('expense_number', 'DEMO-EXP-003/2026')->update(['partner_id' => $partners['DEMO-MTR-001']]);
+            DB::table('expenses')->where('expense_number', 'DEMO-EXP-004/2026')->update(['partner_id' => $partners['DEMO-MTR-004']]);
+
             // 14c. Laporan kunjungan contoh ke klien dan mitra yang sudah
             // ada; status bervariasi (Diajukan, Disetujui, Perlu Revisi,
             // Ditolak, Draft) supaya ringkasan di halaman terisi. Titik
             // GPS memakai koordinat sekitar Makassar (data demonstrasi).
             $visitRows = [
-                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'offset' => -1, 'time' => '10:00:00', 'visited' => 'Rizal Akbar', 'company' => 'PT Cakrawala Digital Nusantara', 'phone' => '000000000201', 'title' => 'Kunjungan koordinasi pengembangan website', 'purpose' => 'Koordinasi lanjutan pengembangan website profil perusahaan.', 'result' => 'Disepakati revisi halaman layanan dan jadwal serah terima.', 'discussion' => 'Klien meminta penambahan halaman portofolio dan perbaikan tampilan di ponsel.', 'follow_up' => 'Kirim draf revisi paling lambat 5 Desember 2026.', 'lat' => -5.1390, 'lng' => 119.4445, 'status' => 'Disetujui', 'reviewed_by' => $opsUserId, 'reviewed' => 0, 'review_note' => null, 'submitted' => -1],
-                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'offset' => 0, 'time' => '09:00:00', 'visited' => 'Arman Saputra', 'company' => 'PT Bahari Logistik Timur', 'phone' => '000000000203', 'title' => 'Survei lokasi instalasi perangkat jaringan', 'purpose' => 'Survei lokasi dan kebutuhan instalasi perangkat jaringan.', 'result' => 'Lokasi siap; dibutuhkan 2 unit switch dan 40 meter kabel.', 'discussion' => 'Ruang server sudah tersedia; jalur kabel melewati plafon lantai satu.', 'follow_up' => 'Siapkan perangkat sebelum kunjungan instalasi 7 Desember 2026.', 'lat' => -5.1523, 'lng' => 119.4210, 'status' => 'Diajukan', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => 0],
-                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-005', 'offset' => -5, 'time' => '13:00:00', 'visited' => 'Maya Salsabila', 'company' => 'CV Sulawesi Karya Mandiri', 'phone' => '000000000202', 'title' => 'Tindak lanjut pemeliharaan aplikasi internal', 'purpose' => 'Menindaklanjuti pemeliharaan aplikasi internal dan dukungan teknis.', 'result' => 'Ditemukan 2 bug minor; dijadwalkan perbaikan minggu depan.', 'discussion' => 'Bug pada ekspor laporan dan tampilan daftar pengguna.', 'follow_up' => 'Perbaiki bug dan uji ulang bersama pengguna.', 'lat' => -5.1612, 'lng' => 119.4350, 'status' => 'Disetujui', 'reviewed_by' => $hrUserId, 'reviewed' => -4, 'review_note' => null, 'submitted' => -5],
-                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-007', 'offset' => -7, 'time' => '10:30:00', 'visited' => 'Indah Permata', 'company' => 'Koperasi Sejahtera Bersama', 'phone' => '000000000204', 'title' => 'Presentasi analisis kebutuhan sistem informasi', 'purpose' => 'Mempresentasikan hasil analisis kebutuhan sistem informasi koperasi.', 'result' => 'Koperasi meminta penawaran tertulis sebelum memutuskan.', 'discussion' => 'Koperasi membutuhkan modul simpan pinjam dan laporan anggota.', 'follow_up' => 'Kirim penawaran tertulis paling lambat 5 Desember 2026.', 'lat' => -5.1310, 'lng' => 119.4100, 'status' => 'Perlu Revisi', 'reviewed_by' => $directorUserId, 'reviewed' => -6, 'review_note' => 'Lengkapi hasil diskusi dan rencana tindak lanjut sebelum diajukan ulang.', 'submitted' => -7],
-                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-006', 'offset' => -8, 'time' => '14:00:00', 'visited' => 'Dimas Kurniawan', 'company' => 'PT Pilar Teknologi Indonesia', 'phone' => '000000000205', 'title' => 'Pengiriman perangkat dan konfigurasi awal', 'purpose' => 'Mengantar perangkat dan melakukan konfigurasi awal di lokasi klien.', 'result' => 'Perangkat terpasang; konfigurasi belum selesai karena akses jaringan belum siap.', 'discussion' => 'Akses jaringan dari pihak klien dijadwalkan minggu depan.', 'follow_up' => 'Jadwalkan kunjungan lanjutan setelah akses jaringan siap.', 'lat' => -5.1488, 'lng' => 119.4500, 'status' => 'Ditolak', 'reviewed_by' => $opsUserId, 'reviewed' => -7, 'review_note' => 'Laporan tidak sesuai format kunjungan; mohon ajukan ulang dengan foto lokasi.', 'submitted' => -8],
-                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-008', 'offset' => -2, 'time' => '11:00:00', 'visited' => 'Budi Santoso', 'company' => 'PT Solusi Jaringan Nusantara', 'phone' => '000000000301', 'title' => 'Koordinasi jadwal implementasi dashboard', 'purpose' => 'Koordinasi jadwal implementasi dashboard pemantauan operasional.', 'result' => 'Jadwal implementasi disepakati mulai 8 Desember 2026.', 'discussion' => 'Mitra menyiapkan tim dan akses ke lingkungan pengujian.', 'follow_up' => 'Konfirmasi ulang jadwal sehari sebelum pelaksanaan.', 'lat' => -5.1555, 'lng' => 119.4280, 'status' => 'Draft', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => null],
+                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'client' => 'DEMO-KLN-001', 'partner' => null, 'activity' => 'Perbaikan validasi formulir', 'offset' => -1, 'time' => '10:00:00', 'visited' => 'Rizal Akbar', 'company' => 'PT Cakrawala Digital Nusantara', 'phone' => '000000000201', 'title' => 'Kunjungan koordinasi pengembangan website', 'purpose' => 'Koordinasi lanjutan pengembangan website profil perusahaan.', 'result' => 'Disepakati revisi halaman layanan dan jadwal serah terima.', 'discussion' => 'Klien meminta penambahan halaman portofolio dan perbaikan tampilan di ponsel.', 'follow_up' => 'Kirim draf revisi paling lambat 5 Desember 2026.', 'lat' => -5.1390, 'lng' => 119.4445, 'status' => 'Disetujui', 'reviewed_by' => $opsUserId, 'reviewed' => 0, 'review_note' => null, 'submitted' => -1],
+                ['user' => $staffUserId, 'employee' => 'DEMO-KRY-004', 'client' => 'DEMO-KLN-003', 'partner' => null, 'activity' => 'Pengecekan perangkat jaringan', 'offset' => 0, 'time' => '09:00:00', 'visited' => 'Arman Saputra', 'company' => 'PT Bahari Logistik Timur', 'phone' => '000000000203', 'title' => 'Survei lokasi instalasi perangkat jaringan', 'purpose' => 'Survei lokasi dan kebutuhan instalasi perangkat jaringan.', 'result' => 'Lokasi siap; dibutuhkan 2 unit switch dan 40 meter kabel.', 'discussion' => 'Ruang server sudah tersedia; jalur kabel melewati plafon lantai satu.', 'follow_up' => 'Siapkan perangkat sebelum kunjungan instalasi 7 Desember 2026.', 'lat' => -5.1523, 'lng' => 119.4210, 'status' => 'Diajukan', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => 0],
+                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-005', 'client' => 'DEMO-KLN-002', 'partner' => null, 'activity' => 'Koordinasi proyek klien', 'offset' => -5, 'time' => '13:00:00', 'visited' => 'Maya Salsabila', 'company' => 'CV Sulawesi Karya Mandiri', 'phone' => '000000000202', 'title' => 'Tindak lanjut pemeliharaan aplikasi internal', 'purpose' => 'Menindaklanjuti pemeliharaan aplikasi internal dan dukungan teknis.', 'result' => 'Ditemukan 2 bug minor; dijadwalkan perbaikan minggu depan.', 'discussion' => 'Bug pada ekspor laporan dan tampilan daftar pengguna.', 'follow_up' => 'Perbaiki bug dan uji ulang bersama pengguna.', 'lat' => -5.1612, 'lng' => 119.4350, 'status' => 'Disetujui', 'reviewed_by' => $hrUserId, 'reviewed' => -4, 'review_note' => null, 'submitted' => -5],
+                ['user' => $opsUserId, 'employee' => 'DEMO-KRY-007', 'client' => 'DEMO-KLN-004', 'partner' => null, 'activity' => 'Tindak lanjut calon klien', 'offset' => -7, 'time' => '10:30:00', 'visited' => 'Indah Permata', 'company' => 'Koperasi Sejahtera Bersama', 'phone' => '000000000204', 'title' => 'Presentasi analisis kebutuhan sistem informasi', 'purpose' => 'Mempresentasikan hasil analisis kebutuhan sistem informasi koperasi.', 'result' => 'Koperasi meminta penawaran tertulis sebelum memutuskan.', 'discussion' => 'Koperasi membutuhkan modul simpan pinjam dan laporan anggota.', 'follow_up' => 'Kirim penawaran tertulis paling lambat 5 Desember 2026.', 'lat' => -5.1310, 'lng' => 119.4100, 'status' => 'Perlu Revisi', 'reviewed_by' => $directorUserId, 'reviewed' => -6, 'review_note' => 'Lengkapi hasil diskusi dan rencana tindak lanjut sebelum diajukan ulang.', 'submitted' => -7],
+                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-006', 'client' => 'DEMO-KLN-005', 'partner' => null, 'activity' => 'Pemeriksaan hasil pekerjaan lapangan', 'offset' => -8, 'time' => '14:00:00', 'visited' => 'Dimas Kurniawan', 'company' => 'PT Pilar Teknologi Indonesia', 'phone' => '000000000205', 'title' => 'Pengiriman perangkat dan konfigurasi awal', 'purpose' => 'Mengantar perangkat dan melakukan konfigurasi awal di lokasi klien.', 'result' => 'Perangkat terpasang; konfigurasi belum selesai karena akses jaringan belum siap.', 'discussion' => 'Akses jaringan dari pihak klien dijadwalkan minggu depan.', 'follow_up' => 'Jadwalkan kunjungan lanjutan setelah akses jaringan siap.', 'lat' => -5.1488, 'lng' => 119.4500, 'status' => 'Ditolak', 'reviewed_by' => $opsUserId, 'reviewed' => -7, 'review_note' => 'Laporan tidak sesuai format kunjungan; mohon ajukan ulang dengan foto lokasi.', 'submitted' => -8],
+                ['user' => $hrUserId, 'employee' => 'DEMO-KRY-008', 'client' => null, 'partner' => 'DEMO-MTR-001', 'activity' => 'Pengembangan modul dashboard', 'offset' => -2, 'time' => '11:00:00', 'visited' => 'Budi Santoso', 'company' => 'PT Solusi Jaringan Nusantara', 'phone' => '000000000301', 'title' => 'Koordinasi jadwal implementasi dashboard', 'purpose' => 'Koordinasi jadwal implementasi dashboard pemantauan operasional.', 'result' => 'Jadwal implementasi disepakati mulai 8 Desember 2026.', 'discussion' => 'Mitra menyiapkan tim dan akses ke lingkungan pengujian.', 'follow_up' => 'Konfirmasi ulang jadwal sehari sebelum pelaksanaan.', 'lat' => -5.1555, 'lng' => 119.4280, 'status' => 'Draft', 'reviewed_by' => null, 'reviewed' => null, 'review_note' => null, 'submitted' => null],
             ];
             foreach ($visitRows as $row) {
                 $this->upsert('activity_reports', [
                     'user_id' => $row['user'],
-                    'report_date' => $dayDate($row['offset']),
+                    'title' => $row['title'],
                     'visited_name' => $row['visited'],
                 ], [
                     'employee_id' => $employees[$row['employee']],
-                    'activity_id' => null,
+                    'report_date' => $dayDate($row['offset']),
+                    'activity_id' => $row['activity'] ? ($activityIds[$row['activity']] ?? null) : null,
+                    'client_id' => $row['client'] ? ($clients[$row['client']] ?? null) : null,
+                    'partner_id' => $row['partner'] ? ($partners[$row['partner']] ?? null) : null,
                     'report_type' => 'kunjungan',
-                    'title' => $row['title'],
                     'visit_time' => $row['time'],
                     'company_name' => $row['company'],
                     'phone' => $row['phone'],
@@ -638,26 +682,26 @@ class DemoDataSeeder extends Seeder
             // keduanya berkolaborasi pada Perancangan 3. Super Admin
             // melihat semuanya. Sertakan contoh file desain dan backup.
             $designRows = [
-                ['title' => 'Aplikasi Layanan Pelanggan PT Cakrawala Digital', 'client' => 'PT Cakrawala Digital Nusantara — Rizal Akbar', 'modules' => [
+                ['title' => 'Aplikasi Layanan Pelanggan PT Cakrawala Digital', 'order' => 'DEMO-ORD-2026-001', 'client' => 'PT Cakrawala Digital Nusantara — Rizal Akbar', 'modules' => [
                     ['name' => 'Manajemen Tiket Layanan', 'description' => 'Buat, lacak, dan tutup tiket keluhan pelanggan.'],
                     ['name' => 'Basis Pengetahuan', 'description' => 'Artikel bantuan yang dapat dicari pelanggan.'],
                     ['name' => 'Laporan Kepuasan', 'description' => 'Survei kepuasan dan rekap bulanan.'],
                 ], 'spec' => 'Aplikasi web layanan pelanggan: pelanggan membuat tiket, tim support menindaklanjuti, dan manajemen memantau SLA. Teknologi: Laravel + MySQL.'],
-                ['title' => 'Sistem Inventaris Gudang CV Sulawesi Karya Mandiri', 'client' => 'CV Sulawesi Karya Mandiri — Maya Salsabila', 'modules' => [
+                ['title' => 'Sistem Inventaris Gudang CV Sulawesi Karya Mandiri', 'order' => 'DEMO-ORD-2026-002', 'client' => 'CV Sulawesi Karya Mandiri — Maya Salsabila', 'modules' => [
                     ['name' => 'Stok Barang', 'description' => 'Pencatatan stok masuk, keluar, dan opname.'],
                     ['name' => 'Peringatan Stok Minimum', 'description' => 'Notifikasi saat stok di bawah batas.'],
                 ], 'spec' => 'Sistem inventaris gudang dengan pencatatan stok real-time dan laporan opname bulanan.'],
-                ['title' => 'Aplikasi Kasir & Stok Koperasi Sejahtera Bersama', 'client' => 'Koperasi Sejahtera Bersama — Indah Permata', 'modules' => [
+                ['title' => 'Aplikasi Kasir & Stok Koperasi Sejahtera Bersama', 'order' => 'DEMO-ORD-2026-006', 'client' => 'Koperasi Sejahtera Bersama — Indah Permata', 'modules' => [
                     ['name' => 'Kasir', 'description' => 'Transaksi penjualan dan cetak struk.'],
                     ['name' => 'Simpan Pinjam', 'description' => 'Pencatatan simpanan dan pinjaman anggota.'],
                     ['name' => 'Laporan Anggota', 'description' => 'Laporan transaksi dan SHU per anggota.'],
                 ], 'spec' => 'Aplikasi kasir dan stok untuk koperasi, termasuk modul simpan pinjam anggota.'],
-                ['title' => 'Portal Pendaftaran Pelatihan PT Pilar Teknologi', 'client' => 'PT Pilar Teknologi Indonesia — Dimas Kurniawan', 'modules' => [
+                ['title' => 'Portal Pendaftaran Pelatihan PT Pilar Teknologi', 'order' => 'DEMO-ORD-2026-008', 'client' => 'PT Pilar Teknologi Indonesia — Dimas Kurniawan', 'modules' => [
                     ['name' => 'Katalog Pelatihan', 'description' => 'Daftar pelatihan, jadwal, dan kuota peserta.'],
                     ['name' => 'Pendaftaran & Pembayaran', 'description' => 'Pendaftaran peserta dan konfirmasi pembayaran.'],
                     ['name' => 'Sertifikat', 'description' => 'Penerbitan sertifikat digital setelah pelatihan.'],
                 ], 'spec' => 'Portal pendaftaran pelatihan daring dengan pembayaran dan sertifikat digital.'],
-                ['title' => 'Sistem Penjadwalan Teknisi PT Bahari Logistik Timur', 'client' => 'PT Bahari Logistik Timur — Arman Saputra', 'modules' => [
+                ['title' => 'Sistem Penjadwalan Teknisi PT Bahari Logistik Timur', 'order' => 'DEMO-ORD-2026-003', 'client' => 'PT Bahari Logistik Timur — Arman Saputra', 'modules' => [
                     ['name' => 'Jadwal Teknisi', 'description' => 'Penjadwalan kunjungan teknisi ke lokasi klien.'],
                     ['name' => 'Pelacakan Kunjungan', 'description' => 'Check-in lokasi dan laporan hasil kunjungan.'],
                 ], 'spec' => 'Sistem penjadwalan teknisi lapangan dengan pelacakan kunjungan dan laporan hasil.'],
@@ -667,11 +711,29 @@ class DemoDataSeeder extends Seeder
                 $designIds[$i + 1] = $this->upsert('system_designs', [
                     'title' => $row['title'],
                 ], [
+                    'order_id' => $orders[$row['order']] ?? null,
                     'client_info' => $row['client'],
                     'modules' => json_encode($row['modules']),
                     'specifications' => $row['spec'],
                     'created_by' => $adminId,
                 ]);
+            }
+
+            // Tautkan aktivitas proyek ke rancangan sistem terkait.
+            foreach ([
+                'Perbaikan validasi formulir' => 1,
+                'Review desain halaman login' => 1,
+                'Koordinasi proyek klien' => 2,
+                'Penyempurnaan desain antarmuka' => 2,
+                'Tindak lanjut calon klien' => 3,
+                'Pengembangan modul dashboard' => 5,
+            ] as $actTitle => $designIndex) {
+                if (! empty($activityIds[$actTitle]) && ! empty($designIds[$designIndex])) {
+                    DB::table('activities')->where('id', $activityIds[$actTitle])->update([
+                        'system_design_id' => $designIds[$designIndex],
+                        'updated_at' => now(),
+                    ]);
+                }
             }
             $designAssignments = [
                 1 => [$staffUserId],

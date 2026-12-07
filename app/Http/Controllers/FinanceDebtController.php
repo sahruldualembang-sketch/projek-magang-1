@@ -109,9 +109,10 @@ class FinanceDebtController extends Controller
             ],
         ];
 
-        DB::transaction(function () use ($info, $id, $payment, $update, $after, $before, $module): void {
+        DB::transaction(function () use ($info, $id, $payment, $update, $after, $before, $module, $rest, $row): void {
             DB::table('debt_payments')->insert($payment);
             DB::table($info['table'])->where('id', $id)->update($update + ['updated_at' => now()]);
+            ModuleController::recalcCreditorDueAmount($row->creditor_id ?? null);
             DB::table('audit_logs')->insert([
                 'user_id' => auth()->id(),
                 'module' => $module,
@@ -123,6 +124,42 @@ class FinanceDebtController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            $expense = DB::table('expenses')
+                ->where('debt_module', $module)
+                ->where('debt_id', $id)
+                ->first();
+
+            if ($expense && $rest <= 0 && $expense->status !== 'Dibatalkan') {
+                DB::table('expenses')->where('id', $expense->id)->update([
+                    'status' => 'Dibayar',
+                    'payment_status' => 'Dibayar',
+                    'paid_at' => $payment['payment_date'],
+                    'paid_by' => auth()->id(),
+                    'payment_method' => $payment['method'],
+                    'payment_reference' => $payment['reference'] ?? $expense->payment_reference,
+                    'updated_at' => now(),
+                ]);
+                DB::table('audit_logs')->insert([
+                    'user_id' => auth()->id(),
+                    'module' => 'expenses',
+                    'action' => 'paid_from_debt',
+                    'record_id' => $expense->id,
+                    'before_data' => json_encode([
+                        'status' => $expense->status,
+                        'payment_status' => $expense->payment_status,
+                    ]),
+                    'after_data' => json_encode([
+                        'status' => 'Dibayar',
+                        'payment_status' => 'Dibayar',
+                        'debt_module' => $module,
+                        'debt_id' => $id,
+                    ]),
+                    'ip_address' => request()->ip(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         });
 
         // Halaman daftar utang lama sudah tidak ada; selalu kembali ke Pusat Utang

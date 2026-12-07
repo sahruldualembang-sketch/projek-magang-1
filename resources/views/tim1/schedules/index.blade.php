@@ -22,6 +22,18 @@
         </div>
     </div>
 
+    @php
+        $u = auth()->user();
+    @endphp
+    <x-module-tabs :tabs="array_filter([
+        \App\Support\MenuAccess::allowsMenu($u, 'tim1_schedules')
+            ? ['label' => 'Jadwal & Kalender', 'url' => route('tim1.schedules.index'), 'active' => true]
+            : null,
+        \App\Support\MenuAccess::allowsMenu($u, 'tim1_schedule_approvals')
+            ? ['label' => 'Antrean Persetujuan', 'url' => route('tim1.schedules.approvals'), 'active' => false, 'badge' => $pendingCount]
+            : null,
+    ])" />
+
     <div class="stat-grid two">
         <div class="stat-card">
             <div class="stat-card-top">

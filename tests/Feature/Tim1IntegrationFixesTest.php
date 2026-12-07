@@ -78,18 +78,17 @@ class Tim1IntegrationFixesTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertSee('Jadwal Kerja')
-            ->assertSee('Persetujuan Jadwal')
-            ->assertSee('Laporan Kunjungan');
+            ->assertSee('Aktivitas &amp; Kunjungan', false)
+            ->assertDontSee('<span>Persetujuan Jadwal</span>', false);
 
-        // Cabut izin menu HR untuk akun ini -> tautan harus hilang dari sidebar.
+        // Cabut izin menu HR & operasional untuk akun ini -> tautan harus hilang dari sidebar.
         MenuAccess::sync($operations, ['menu:clients']);
 
         $this->actingAs($operations)
             ->get('/')
             ->assertOk()
             ->assertDontSee('Jadwal Kerja')
-            ->assertDontSee('Persetujuan Jadwal')
-            ->assertDontSee('Laporan Kunjungan');
+            ->assertDontSee('Aktivitas &amp; Kunjungan', false);
     }
 
     public function test_profit_loss_is_merged_into_unified_reports_hub(): void

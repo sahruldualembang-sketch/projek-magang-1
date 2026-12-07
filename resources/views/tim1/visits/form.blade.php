@@ -51,6 +51,19 @@
             </div>
 
             <div class="field">
+                <label for="activity_id">Aktivitas Terkait (opsional)</label>
+                <select id="activity_id" name="activity_id">
+                    <option value="">— Tidak ditautkan —</option>
+                    @foreach(($activities ?? []) as $act)
+                        <option value="{{ $act->id }}" @selected((string) old('activity_id', $report?->activity_id) === (string) $act->id)>
+                            {{ $act->activity_date }} · {{ $act->title }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('activity_id')<small class="field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="field">
                 <label for="report_date">Tanggal Kunjungan / Laporan <em>*</em></label>
                 <input id="report_date" type="date" name="report_date" value="{{ old('report_date', $report?->report_date?->toDateString() ?? now()->toDateString()) }}" required>
                 @error('report_date')<small class="field-error">{{ $message }}</small>@enderror
@@ -74,6 +87,42 @@
                        :required="reportType === 'kunjungan'"
                        placeholder="Nama PIC / pejabat yang ditemui">
                 @error('visited_name')<small class="field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="field">
+                <label for="client_id">Klien Terkait (opsional)</label>
+                <select id="client_id" name="client_id"
+                        @change="const o=$event.target.options[$event.target.selectedIndex]; if(o?.dataset?.company && !document.getElementById('company_name').value){document.getElementById('company_name').value=o.dataset.company;} if(o?.dataset?.contact && !document.getElementById('visited_name').value){document.getElementById('visited_name').value=o.dataset.contact;} if(o?.dataset?.phone && !document.getElementById('phone').value){document.getElementById('phone').value=o.dataset.phone;}">
+                    <option value="">— Tidak ditautkan —</option>
+                    @foreach(($clients ?? []) as $cl)
+                        <option value="{{ $cl->id }}"
+                                data-company="{{ $cl->company_name }}"
+                                data-contact="{{ $cl->contact_name }}"
+                                data-phone="{{ $cl->phone }}"
+                                @selected((string) old('client_id', $report?->client_id) === (string) $cl->id)>
+                            {{ $cl->company_name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('client_id')<small class="field-error">{{ $message }}</small>@enderror
+            </div>
+
+            <div class="field">
+                <label for="partner_id">Mitra Terkait (opsional)</label>
+                <select id="partner_id" name="partner_id"
+                        @change="const o=$event.target.options[$event.target.selectedIndex]; if(o?.dataset?.company && !document.getElementById('company_name').value){document.getElementById('company_name').value=o.dataset.company;} if(o?.dataset?.contact && !document.getElementById('visited_name').value){document.getElementById('visited_name').value=o.dataset.contact;} if(o?.dataset?.phone && !document.getElementById('phone').value){document.getElementById('phone').value=o.dataset.phone;}">
+                    <option value="">— Tidak ditautkan —</option>
+                    @foreach(($partners ?? []) as $pt)
+                        <option value="{{ $pt->id }}"
+                                data-company="{{ $pt->name }}"
+                                data-contact="{{ $pt->contact_name }}"
+                                data-phone="{{ $pt->phone }}"
+                                @selected((string) old('partner_id', $report?->partner_id) === (string) $pt->id)>
+                            {{ $pt->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('partner_id')<small class="field-error">{{ $message }}</small>@enderror
             </div>
 
             <div class="field">

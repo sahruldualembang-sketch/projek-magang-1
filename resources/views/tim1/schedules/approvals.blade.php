@@ -11,6 +11,18 @@
         <a class="btn ghost" href="{{ route('tim1.schedules.index') }}">← Manajemen Jadwal</a>
     </div>
 
+    @php
+        $u = auth()->user();
+    @endphp
+    <x-module-tabs :tabs="array_filter([
+        \App\Support\MenuAccess::allowsMenu($u, 'tim1_schedules')
+            ? ['label' => 'Jadwal & Kalender', 'url' => route('tim1.schedules.index'), 'active' => false]
+            : null,
+        \App\Support\MenuAccess::allowsMenu($u, 'tim1_schedule_approvals')
+            ? ['label' => 'Antrean Persetujuan', 'url' => route('tim1.schedules.approvals'), 'active' => true, 'badge' => $decidableCount + $otherCount]
+            : null,
+    ])" />
+
     <div class="stat-grid three">
         <div class="stat-card">
             <div class="stat-card-top">

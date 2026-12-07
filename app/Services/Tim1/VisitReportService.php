@@ -21,22 +21,28 @@ class VisitReportService
                 : 'Draft';
 
             $reportType = $data['report_type'] ?? 'kunjungan';
-            $visitedName = trim((string) ($data['visited_name'] ?? ''));
-            if ($visitedName === '' && $reportType === 'pekerjaan') {
-                $visitedName = $data['title'] ?? 'Laporan Pekerjaan Internal';
-            }
+            $clientId = ! empty($data['client_id']) ? (int) $data['client_id'] : null;
+            $partnerId = ! empty($data['partner_id']) ? (int) $data['partner_id'] : null;
+            [$visitedName, $companyName, $phone] = $this->resolvePartyDetails(
+                $reportType,
+                $data,
+                $clientId,
+                $partnerId
+            );
 
             $report = ActivityReport::create([
                 'user_id' => $actor->id,
                 'employee_id' => $actor->employee_id,
                 'activity_id' => $data['activity_id'] ?? null,
+                'client_id' => $clientId,
+                'partner_id' => $partnerId,
                 'report_type' => $reportType,
                 'title' => $data['title'] ?? null,
                 'report_date' => $data['report_date'],
                 'visit_time' => $data['visit_time'] ?? null,
                 'visited_name' => $visitedName,
-                'company_name' => $data['company_name'] ?? null,
-                'phone' => $data['phone'] ?? null,
+                'company_name' => $companyName,
+                'phone' => $phone,
                 'purpose' => $data['purpose'] ?? null,
                 'result' => $data['result'] ?? null,
                 'discussion' => $data['discussion'] ?? null,
@@ -88,10 +94,18 @@ class VisitReportService
 
             $before = $locked->toArray();
             $reportType = $data['report_type'] ?? $locked->report_type;
-            $visitedName = trim((string) ($data['visited_name'] ?? ''));
-            if ($visitedName === '' && $reportType === 'pekerjaan') {
-                $visitedName = $data['title'] ?? 'Laporan Pekerjaan Internal';
-            }
+            $clientId = array_key_exists('client_id', $data)
+                ? (! empty($data['client_id']) ? (int) $data['client_id'] : null)
+                : $locked->client_id;
+            $partnerId = array_key_exists('partner_id', $data)
+                ? (! empty($data['partner_id']) ? (int) $data['partner_id'] : null)
+                : $locked->partner_id;
+            [$visitedName, $companyName, $phone] = $this->resolvePartyDetails(
+                $reportType,
+                $data,
+                $clientId,
+                $partnerId
+            );
 
             $newStatus = $submitNow
                 ? config('tim1.visit.pending_status', 'Diajukan')
@@ -99,13 +113,15 @@ class VisitReportService
 
             $locked->update([
                 'activity_id' => $data['activity_id'] ?? $locked->activity_id,
+                'client_id' => $clientId,
+                'partner_id' => $partnerId,
                 'report_type' => $reportType,
                 'title' => $data['title'] ?? null,
                 'report_date' => $data['report_date'],
                 'visit_time' => $data['visit_time'] ?? null,
                 'visited_name' => $visitedName,
-                'company_name' => $data['company_name'] ?? null,
-                'phone' => $data['phone'] ?? null,
+                'company_name' => $companyName,
+                'phone' => $phone,
                 'purpose' => $data['purpose'] ?? null,
                 'result' => $data['result'] ?? null,
                 'discussion' => $data['discussion'] ?? null,
@@ -262,6 +278,46 @@ class VisitReportService
                 'sort_order' => $sortBase + $index + 1,
             ]);
         }
+    }
+
+    /**
+     * Lengkapi nama perusahaan/kontak/telepon dari Klien atau Mitra bila kosong.
+     *
+     * @return array{0: string, 1: ?string, 2: ?string}
+     */
+    private function resolvePartyDetails(string $reportType, array $data, ?int $clientId, ?int $partnerId): array
+    {
+        $visitedName = trim((string) ($data['visited_name'] ?? ''));
+        $companyName = isset($data['company_name']) && trim((string) $data['company_name']) !== ''
+            ? trim((string) $data['company_name'])
+            : null;
+        $phone = isset($data['phone']) && trim((string) $data['phone']) !== ''
+            ? trim((string) $data['phone'])
+            : null;
+
+        if ($clientId) {
+            $client = DB::table('clients')->where('id', $clientId)->first(['company_name', 'contact_name', 'phone']);
+            if ($client) {
+                $companyName = $companyName ?: ($client->company_name ?: null);
+                $visitedName = $visitedName !== '' ? $visitedName : (string) ($client->contact_name ?? '');
+                $phone = $phone ?: ($client->phone ?: null);
+            }
+        }
+
+        if ($partnerId) {
+            $partner = DB::table('partners')->where('id', $partnerId)->first(['name', 'contact_name', 'phone']);
+            if ($partner) {
+                $companyName = $companyName ?: ($partner->name ?: null);
+                $visitedName = $visitedName !== '' ? $visitedName : (string) ($partner->contact_name ?? '');
+                $phone = $phone ?: ($partner->phone ?: null);
+            }
+        }
+
+        if ($visitedName === '' && $reportType === 'pekerjaan') {
+            $visitedName = (string) ($data['title'] ?? 'Laporan Pekerjaan Internal');
+        }
+
+        return [$visitedName, $companyName, $phone];
     }
 
     private function resolveLocationSource(array $data): ?string

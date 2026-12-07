@@ -106,12 +106,18 @@ class ReportTotalsAndFinalActivityTest extends TestCase
 
         $this->actingAs($admin)->get(route('reports.index', ['type' => 'penggajian']))->assertOk()
             ->assertDontSee('Tim 1');
-        // Tab Karyawan sudah dipindah ke Laporan Akhir; URL lama dialihkan.
+        // Tab Laporan Akhir Karyawan tergabung langsung di Pusat Laporan Terpadu
+        // agar mendukung filter periode dan ekspor Excel/PDF, sementara /laporan-akhir tetap aktif.
         $this->actingAs($admin)->get(route('reports.index', ['type' => 'karyawan']))
-            ->assertRedirect(route('reports.final', [
-                'start' => now()->startOfMonth()->toDateString(),
-                'end' => now()->endOfMonth()->toDateString(),
-            ]));
+            ->assertOk()
+            ->assertSee('Laporan Akhir Aktivitas Karyawan')
+            ->assertDontSee('Tim 1')
+            ->assertDontSee('Tim 2')
+            ->assertDontSee('Tim 3')
+            ->assertDontSee('Tim 4');
+        $this->actingAs($admin)->get(route('reports.final'))
+            ->assertOk()
+            ->assertSee('Laporan Akhir Aktivitas Karyawan');
         $this->actingAs($admin)->get(route('system-design.docs'))->assertOk()
             ->assertDontSee('Tim 1')
             ->assertDontSee('Tim 2')

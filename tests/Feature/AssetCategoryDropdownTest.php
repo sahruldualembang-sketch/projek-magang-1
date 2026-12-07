@@ -146,9 +146,14 @@ class AssetCategoryDropdownTest extends TestCase
 
     public function test_sidebar_menampilkan_menu_kategori_aset(): void
     {
-        $content = $this->actingAs($this->admin())->get('/')->assertOk()->getContent();
+        $admin = $this->admin();
 
-        $this->assertStringContainsString('Kategori Aset', $content);
-        $this->assertStringContainsString('/modul/asset_categories', $content);
+        // Sidebar diringkas ke Inventaris Perusahaan; tab Kategori Aset tersedia di dalamnya.
+        $sidebar = $this->actingAs($admin)->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('Inventaris Perusahaan', $sidebar);
+
+        $assetsPage = $this->actingAs($admin)->get('/modul/assets')->assertOk()->getContent();
+        $this->assertStringContainsString('Kategori Aset', $assetsPage);
+        $this->assertStringContainsString('/modul/asset_categories', $assetsPage);
     }
 }

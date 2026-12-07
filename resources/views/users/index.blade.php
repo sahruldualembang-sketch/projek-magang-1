@@ -11,6 +11,16 @@
         <a class="btn primary" href="{{ route('users.create') }}">＋ Tambah Pengguna</a>
     </div>
 
+    @php
+        $uAuth = auth()->user();
+    @endphp
+    <x-module-tabs :tabs="array_filter([
+        ['label' => 'Daftar Pengguna', 'url' => route('users.index'), 'active' => true],
+        \App\Support\MenuAccess::allowsMenu($uAuth, 'authorization')
+            ? ['label' => 'Manajemen Otorisasi', 'url' => route('authorization.index'), 'active' => false]
+            : null,
+    ])" />
+
     <section class="panel">
         <div class="panel-head">
             <div>
@@ -68,7 +78,7 @@
 
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nama Pengguna</th><th>Email</th><th>Peran</th><th>Data Karyawan</th><th>Status Akun</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Nama Pengguna</th><th>Email</th><th>Peran</th><th>Data Karyawan</th><th>Hak Akses</th><th>Status Akun</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @forelse($users as $u)
                         <tr>
@@ -76,14 +86,16 @@
                             <td>{{ $u->email }}</td>
                             <td><span class="role-tag">{{ str_replace('_', ' ', $u->role) }}</span></td>
                             <td>{{ $u->employee?->name ?? '—' }}</td>
+                            <td>{{ $summaries[$u->id]['menus'] ?? 0 }} menu · {{ $summaries[$u->id]['actions'] ?? 0 }} aksi</td>
                             <td><span class="status {{ $u->is_active ? 'aktif' : 'nonaktif' }}">{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                             <td><div class="row-actions">
                                 <a href="{{ route('users.edit', $u) }}">Ubah akun</a>
+                                <a href="{{ route('authorization.edit', $u) }}">Atur hak akses</a>
                                 <a href="{{ route('audit.show', ['users', $u->id]) }}">Riwayat</a>
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="empty">Belum ada pengguna yang terdaftar.</td></tr>
+                        <tr><td colspan="7" class="empty">Belum ada pengguna yang terdaftar.</td></tr>
                     @endforelse
                 </tbody>
             </table>

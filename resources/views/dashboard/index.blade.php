@@ -81,7 +81,7 @@
                         @if(isset($stats['pending_invoices']))
                             <div class="quick-item">
                                 <span class="quick-icon">▧</span>
-                                <span class="quick-copy"><strong>Invoice belum lunas</strong><small>Invoice terkirim atau jatuh tempo</small></span>
+                                <span class="quick-copy"><strong>Invoice belum lunas</strong><small>Invoice terkirim, sebagian dibayar, atau jatuh tempo</small></span>
                                 <span class="quick-value">{{ number_format($stats['pending_invoices']) }}</span>
                             </div>
                         @endif
@@ -135,7 +135,7 @@
             </div>
         @endif
 
-        @if(auth()->user()->hasRole(['super_admin', 'director', 'finance']))
+        @if(\App\Support\MenuAccess::allowsMenu(auth()->user(), 'reports'))
             {{-- Laba/Rugi hanya punya satu tempat: tab di Pusat Laporan Terpadu. --}}
             <a class="notice notice-link" href="{{ route('reports.index', ['type' => 'laba-rugi']) }}">
                 <strong>Catatan laporan keuangan <span class="notice-link-arrow">→</span></strong>
