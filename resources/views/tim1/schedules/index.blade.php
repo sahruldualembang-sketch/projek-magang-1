@@ -202,7 +202,7 @@
                             <td>
                                 <div class="strong">{{ $schedule->start_at->format('d/m/Y H:i') }} → {{ $schedule->end_at->format('d/m/Y H:i') }}</div>
                                 @if($schedule->crossesMidnight())
-                                    <small style="color: var(--blue); font-weight: 600;">Lintas tanggal (+1 hari)</small>
+                                    <small style="color: var(--blue-ink); font-weight: 600;">Lintas tanggal (+1 hari)</small>
                                 @endif
                             </td>
                             <td>{{ number_format($schedule->durationMinutes() / 60, 1) }} jam</td>

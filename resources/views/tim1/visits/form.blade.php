@@ -188,7 +188,7 @@
             </div>
 
             <div x-show="gpsStatus" style="padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 12px;"
-                 :style="gpsError ? 'background: var(--red-soft); color: var(--red); border: 1px solid #f4cccc;' : 'background: var(--blue-soft); color: var(--navy); border: 1px solid #d7e5f8;'">
+                 :style="gpsError ? 'background: var(--red-soft); color: var(--red); border: 1px solid #f4cccc;' : 'background: var(--blue-soft); color: var(--navy); border: 1px solid #b7e3ce;'">
                 <span x-text="gpsStatus"></span>
             </div>
 

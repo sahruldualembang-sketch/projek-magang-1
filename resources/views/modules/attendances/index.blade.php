@@ -363,7 +363,7 @@
                             <td>
                                 {{ \Illuminate\Support\Carbon::parse($row->attendance_date)->format('d/m/Y') }}
                                 @if(! empty($row->schedule_id))
-                                    <br><small style="color: var(--blue); font-weight: 600;">Fleksibel</small>
+                                    <br><small style="color: var(--blue-ink); font-weight: 600;">Fleksibel</small>
                                 @endif
                             </td>
                             <td>
@@ -375,7 +375,7 @@
                             <td>
                                 {{ $row->check_out ? substr($row->check_out, 0, 5) : '—' }}
                                 @if(! empty($row->check_in_at) && ! empty($row->check_out_at) && substr($row->check_in_at, 0, 10) !== substr($row->check_out_at, 0, 10))
-                                    <br><small style="color: var(--blue);">({{ \Illuminate\Support\Carbon::parse($row->check_out_at)->format('d/m') }})</small>
+                                    <br><small style="color: var(--blue-ink);">({{ \Illuminate\Support\Carbon::parse($row->check_out_at)->format('d/m') }})</small>
                                 @endif
                                 @if(isset($row->worked_minutes) && $row->worked_minutes !== null)
                                     <br><small class="muted">{{ intdiv((int) $row->worked_minutes, 60) }}j {{ (int) $row->worked_minutes % 60 }}m</small>

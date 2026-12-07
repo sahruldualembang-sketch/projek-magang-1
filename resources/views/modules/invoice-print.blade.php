@@ -9,12 +9,12 @@
         $tgl = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : '—';
         $qty = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'), ',');
         $statusColor = match ($invoice->status) {
-            'Lunas' => ['bg' => '#dcfce7', 'fg' => '#15803d', 'bd' => '#86efac'],
+            'Lunas' => ['bg' => '#d1fae5', 'fg' => '#047857', 'bd' => '#6ee7b7'],
             'Dibatalkan' => ['bg' => '#fee2e2', 'fg' => '#b91c1c', 'bd' => '#fca5a5'],
             'Draft' => ['bg' => '#f1f5f9', 'fg' => '#475569', 'bd' => '#cbd5e1'],
             'Jatuh Tempo' => ['bg' => '#fef3c7', 'fg' => '#b45309', 'bd' => '#fcd34d'],
             'Sebagian Dibayar' => ['bg' => '#e0e7ff', 'fg' => '#4338ca', 'bd' => '#c7d2fe'],
-            default => ['bg' => '#dbeafe', 'fg' => '#1d4ed8', 'bd' => '#bfdbfe'],
+            default => ['bg' => '#d1fae5', 'fg' => '#047857', 'bd' => '#a7f3d0'],
         };
     @endphp
     <style>
@@ -40,7 +40,7 @@
             display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid transparent;
             font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; line-height: 1.2;
         }
-        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary { background: #047857; color: #fff; }
         .btn-secondary { background: transparent; color: #e2e8f0; border-color: #475569; }
         .page {
             max-width: 820px; margin: 24px auto; background: #fff; padding: 40px;
@@ -93,9 +93,9 @@
         table.summary tr.total td {
             border-top: 2px solid #0f172a; padding-top: 10px; font-size: 14px; font-weight: 800; color: #0f172a;
         }
-        table.summary tr.paid td.value { color: #15803d; }
+        table.summary tr.paid td.value { color: #047857; }
         table.summary tr.outstanding td.value { color: #b91c1c; font-size: 14px; }
-        .terms { margin-top: 24px; padding: 14px 16px; background: #f8fafc; border-left: 3px solid #2563eb; border-radius: 4px; font-size: 12px; color: #475569; }
+        .terms { margin-top: 24px; padding: 14px 16px; background: #f8fafc; border-left: 3px solid #10b981; border-radius: 4px; font-size: 12px; color: #475569; }
         .terms strong { color: #0f172a; }
         .signatures { display: flex; justify-content: space-between; gap: 40px; margin-top: 46px; }
         .signatures div { flex: 1; text-align: center; font-size: 12px; color: #475569; }

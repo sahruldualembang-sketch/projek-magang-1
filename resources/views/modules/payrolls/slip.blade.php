@@ -38,14 +38,14 @@
             </div>
         </div>
         <div style="text-align: right;">
-            <span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">
+            <span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #d1fae5; color: #047857; border: 1px solid #a7f3d0;">
                 SLIP GAJI RESMI
             </span>
             <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #0f172a;">
                 Periode: {{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $payroll->payroll_period)->translatedFormat('F Y') }}
             </p>
             <p style="margin: 2px 0 0; font-size: 10px; color: #64748b;">
-                Status: <strong style="color: {{ $payroll->status === 'Dibayar' ? '#16a34a' : (str_contains((string) $payroll->status, 'Disetujui') ? '#2563eb' : '#d97706') }};">{{ $payroll->status }}</strong>
+                Status: <strong style="color: {{ $payroll->status === 'Dibayar' ? '#047857' : (str_contains((string) $payroll->status, 'Disetujui') ? '#047857' : '#b45309') }};">{{ $payroll->status }}</strong>
                 @if($payroll->paid_at)
                     · Tgl Bayar: {{ \Illuminate\Support\Carbon::parse($payroll->paid_at)->format('d/m/Y') }}
                 @endif
