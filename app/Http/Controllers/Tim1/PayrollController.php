@@ -66,12 +66,20 @@ class PayrollController extends Controller
 
         $payrolls = $query->paginate(15)->withQueryString();
 
-        $pendingDirectorCount = Payroll::where('status', config('tim1.payroll.pending_status'))->count();
-        $approvedReadyPayCount = Payroll::whereIn('status', array_values(array_unique(array_filter(array_merge(
-            [config('tim1.payroll.approved_status')],
-            config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])
-        )))))->count();
-        $draftCount = Payroll::whereIn('status', config('tim1.payroll.editable_statuses', ['Draft', 'Ditolak Direktur']))->count();
+        $pendingDirectorCount = 0;
+        $approvedReadyPayCount = 0;
+        $draftCount = 0;
+
+        if ($user->role !== 'staff') {
+            $approvedReadyPayCount = Payroll::whereIn('status', array_values(array_unique(array_filter(array_merge(
+                [config('tim1.payroll.approved_status')],
+                config('tim1.payroll.legacy_approved_statuses', ['Disetujui'])
+            )))))->count();
+            if ($user->role !== 'finance') {
+                $pendingDirectorCount = Payroll::where('status', config('tim1.payroll.pending_status'))->count();
+                $draftCount = Payroll::whereIn('status', config('tim1.payroll.editable_statuses', ['Draft', 'Ditolak Direktur']))->count();
+            }
+        }
 
         return view('tim1.payroll.index', [
             'payrolls' => $payrolls,
@@ -119,11 +127,19 @@ class PayrollController extends Controller
             'items' => ['nullable', 'array'],
             'items.*.component_type' => ['required_with:items.*.name', Rule::in(config('tim1.payroll.component_types', ['allowance', 'incentive', 'deduction']))],
             'items.*.name' => ['nullable', 'string', 'max:120'],
-            'items.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'items.*.note' => ['nullable', 'string', 'max:1000'],
             'items.*.period' => ['nullable', 'date_format:Y-m'],
             'action' => ['nullable', Rule::in(['draft', 'submit'])],
         ]);
+
+        if (($data['action'] ?? 'draft') === 'submit') {
+            abort_unless(
+                \App\Support\MenuAccess::allowsAction($request->user(), 'tim1_payroll', 'submit'),
+                403,
+                'Anda tidak memiliki izin mengajukan payroll.'
+            );
+        }
 
         $year = (int) substr($data['payroll_period'], 0, 4);
         $yearFrom = now()->year - 2;
@@ -161,6 +177,15 @@ class PayrollController extends Controller
             'period' => ['required', 'date_format:Y-m'],
         ]);
 
+        $year = (int) substr($data['period'], 0, 4);
+        $yearFrom = now()->year - 2;
+        $yearTo = now()->year + 2;
+        if ($year < $yearFrom || $year > $yearTo) {
+            return back()->withErrors([
+                'period' => "Periode gaji harus berada dalam rentang tahun {$yearFrom}–{$yearTo}.",
+            ]);
+        }
+
         $count = $this->payrollService->generateBatch($data['period'], $request->user(), $request->ip());
 
         return redirect()->route('tim1.payroll.index', ['periode' => $data['period']])
@@ -196,7 +221,7 @@ class PayrollController extends Controller
             'items' => ['nullable', 'array'],
             'items.*.component_type' => ['required_with:items.*.name', Rule::in(config('tim1.payroll.component_types', ['allowance', 'incentive', 'deduction']))],
             'items.*.name' => ['nullable', 'string', 'max:120'],
-            'items.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'items.*.note' => ['nullable', 'string', 'max:1000'],
             'items.*.period' => ['nullable', 'date_format:Y-m'],
         ]);

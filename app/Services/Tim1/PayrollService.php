@@ -291,6 +291,11 @@ class PayrollService
                 403,
                 'Hanya Direktur yang dapat menolak slip gaji.'
             );
+            abort_if(
+                $director->employee_id && (int) $director->employee_id === (int) $locked->employee_id,
+                403,
+                'Direktur tidak dapat menolak slip gaji miliknya sendiri.'
+            );
             abort_unless(
                 $locked->status === config('tim1.payroll.pending_status', 'Menunggu Persetujuan Direktur'),
                 409,
@@ -347,6 +352,11 @@ class PayrollService
                 403,
                 'Hanya Direktur yang dapat mengembalikan slip gaji ke Draft.'
             );
+            abort_if(
+                $director->employee_id && (int) $director->employee_id === (int) $locked->employee_id,
+                403,
+                'Direktur tidak dapat mengembalikan slip gaji miliknya sendiri.'
+            );
 
             $returnable = array_values(array_unique(array_filter(array_merge(
                 [config('tim1.payroll.pending_status'), config('tim1.payroll.approved_status')],
@@ -360,6 +370,10 @@ class PayrollService
             $locked->update([
                 'status' => $draftStatus,
                 'return_note' => $reason,
+                'approved_by' => null,
+                'approved_by_name' => null,
+                'approved_at' => null,
+                'approval_note' => null,
             ]);
 
             PayrollApproval::create([
@@ -474,7 +488,7 @@ class PayrollService
                 'amount' => $amount,
                 'note' => $note !== '' ? $note : null,
                 'period' => $itemPeriod,
-                'sort_order' => $index + 1,
+                'sort_order' => count($normalized) + 1,
             ];
         }
 
@@ -506,6 +520,11 @@ class PayrollService
         $deduction = round($deduction, 2);
         $gross = round($basicSalary + $allowance + $incentive, 2);
         $net = round($gross - $deduction, 2);
+        if ($net < 0) {
+            throw ValidationException::withMessages([
+                'items' => 'Total potongan tidak boleh melebihi penghasilan kotor (gaji bersih tidak boleh negatif).',
+            ]);
+        }
 
         return [
             'allowance' => $allowance,

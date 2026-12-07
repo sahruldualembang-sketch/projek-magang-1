@@ -5,6 +5,7 @@ namespace App\Services\Tim1;
 use App\Models\ActivityPhoto;
 use App\Models\ActivityReport;
 use App\Models\User;
+use App\Support\MenuAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -51,7 +52,7 @@ class VisitReportService
                 'latitude' => $data['latitude'] ?? null,
                 'longitude' => $data['longitude'] ?? null,
                 'location_accuracy_m' => $data['location_accuracy_m'] ?? null,
-                'location_recorded_at' => ! empty($data['latitude']) && ! empty($data['longitude'])
+                'location_recorded_at' => (isset($data['latitude'], $data['longitude']) && $data['latitude'] !== '' && $data['longitude'] !== '')
                     ? ($data['location_recorded_at'] ?? now())
                     : null,
                 'location_source' => $this->resolveLocationSource($data),
@@ -111,8 +112,10 @@ class VisitReportService
                 ? config('tim1.visit.pending_status', 'Diajukan')
                 : $locked->status;
 
+            $hasCoords = isset($data['latitude'], $data['longitude']) && $data['latitude'] !== '' && $data['longitude'] !== '';
+
             $locked->update([
-                'activity_id' => $data['activity_id'] ?? $locked->activity_id,
+                'activity_id' => array_key_exists('activity_id', $data) ? $data['activity_id'] : $locked->activity_id,
                 'client_id' => $clientId,
                 'partner_id' => $partnerId,
                 'report_type' => $reportType,
@@ -130,13 +133,13 @@ class VisitReportService
                 'latitude' => array_key_exists('latitude', $data) ? $data['latitude'] : $locked->latitude,
                 'longitude' => array_key_exists('longitude', $data) ? $data['longitude'] : $locked->longitude,
                 'location_accuracy_m' => array_key_exists('location_accuracy_m', $data) ? $data['location_accuracy_m'] : $locked->location_accuracy_m,
-                'location_recorded_at' => ! empty($data['latitude']) && ! empty($data['longitude'])
+                'location_recorded_at' => $hasCoords
                     ? ($data['location_recorded_at'] ?? now())
-                    : $locked->location_recorded_at,
-                'location_source' => $this->resolveLocationSource($data) ?? $locked->location_source,
-                'location_note' => $data['location_note'] ?? $locked->location_note,
-                'location_address' => $data['location_address'] ?? $locked->location_address,
-                'location_maps_url' => $data['location_maps_url'] ?? $locked->location_maps_url,
+                    : (array_key_exists('latitude', $data) && $data['latitude'] === null ? null : $locked->location_recorded_at),
+                'location_source' => $this->resolveLocationSource($data) ?? (array_key_exists('latitude', $data) && $data['latitude'] === null ? null : $locked->location_source),
+                'location_note' => array_key_exists('location_note', $data) ? $data['location_note'] : $locked->location_note,
+                'location_address' => array_key_exists('location_address', $data) ? $data['location_address'] : $locked->location_address,
+                'location_maps_url' => array_key_exists('location_maps_url', $data) ? $data['location_maps_url'] : $locked->location_maps_url,
                 'submitted_at' => $submitNow ? now() : $locked->submitted_at,
                 'status' => $newStatus,
             ]);
@@ -191,7 +194,7 @@ class VisitReportService
             $locked = ActivityReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
 
             abort_unless(
-                $reviewer->hasRole(config('tim1.visit.reviewer_roles', ['operations', 'hr', 'director', 'super_admin'])),
+                MenuAccess::allowsAction($reviewer, 'tim1_visits', 'review'),
                 403,
                 'Anda tidak berwenang memeriksa laporan.'
             );
@@ -261,7 +264,9 @@ class VisitReportService
                 continue;
             }
 
-            $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+            $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+            $detectedExt = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg'));
+            $ext = in_array($detectedExt, $allowedExts, true) ? $detectedExt : 'jpg';
             $safeName = Str::uuid()->toString().'.'.$ext;
             $directory = 'visit-reports/'.$report->id;
             $path = $file->storeAs($directory, $safeName, $disk);
@@ -325,7 +330,7 @@ class VisitReportService
         if (! empty($data['location_source'])) {
             return (string) $data['location_source'];
         }
-        if (! empty($data['latitude']) && ! empty($data['longitude'])) {
+        if (isset($data['latitude'], $data['longitude']) && $data['latitude'] !== '' && $data['longitude'] !== '') {
             return 'gps';
         }
         if (! empty($data['location_note'])) {

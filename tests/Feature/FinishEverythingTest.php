@@ -48,7 +48,7 @@ class FinishEverythingTest extends TestCase
     public function test_separate_utang_module(): void
     {
         $this->actingAs($this->admin)->post(route('modules.store', 'utang'), ['creditor_code' => 'K-1', 'name' => 'Bank Pemberi Pinjaman', 'status' => 'Aktif', 'credit_limit' => 50000000, 'due_amount' => 1000000]);
-        $this->assertDatabaseHas('utang', ['creditor_code' => 'K-1', 'credit_limit' => 50000000.0, 'due_amount' => 1000000.0]);
+        $this->assertDatabaseHas('utang', ['creditor_code' => 'K-1', 'credit_limit' => 50000000.0, 'due_amount' => 0.0]);
 
         $this->actingAs($this->admin)->get(route('modules.index', 'utang'))->assertOk();
     }

@@ -79,7 +79,8 @@ class PayrollPolicy
         ))));
 
         return MenuAccess::allowsAction($user, 'tim1_payroll', 'return')
-            && in_array($payroll->status, $returnable, true);
+            && in_array($payroll->status, $returnable, true)
+            && (! $user->employee_id || (int) $user->employee_id !== (int) $payroll->employee_id);
     }
 
     public function pay(User $user, Payroll $payroll): bool

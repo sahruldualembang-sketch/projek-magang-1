@@ -35,6 +35,7 @@
                 @error('title')<small class="field-error">{{ $message }}</small>@enderror
             </div>
 
+            @if($canOrders ?? $orders->isNotEmpty())
             <div class="field">
                 <label for="order_id">Pesanan Sumber</label>
                 <select id="order_id" name="order_id">
@@ -46,6 +47,7 @@
                 <small>Kosongkan informasi klien untuk mengisi otomatis dari pesanan yang dipilih.</small>
                 @error('order_id')<small class="field-error">{{ $message }}</small>@enderror
             </div>
+            @endif
 
             <div class="field">
                 <label for="client_info">Informasi Klien</label>
@@ -81,6 +83,7 @@
             @endforeach
         </div>
 
+        @if(!$design || ($canManage ?? false))
         <div class="panel-head form-panel-head">
             <div>
                 <h2>Hak Akses Proyek</h2>
@@ -101,6 +104,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
         <div class="form-actions">
             <a class="btn ghost" href="{{ $design ? route('system-design.show', $design) : route('system-design.index') }}">Batal</a>

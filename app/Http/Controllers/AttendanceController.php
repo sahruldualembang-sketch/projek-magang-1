@@ -107,13 +107,13 @@ class AttendanceController extends Controller
                 foreach ($exportRows as $index => $row) {
                     fputcsv($output, [
                         $index + 1,
-                        $row->employee_code ?? '—',
-                        $row->employee_name,
+                        $this->sanitizeCsvCell($row->employee_code ?? '—'),
+                        $this->sanitizeCsvCell($row->employee_name),
                         \Illuminate\Support\Carbon::parse($row->attendance_date)->format('d/m/Y'),
                         $row->check_in ? substr($row->check_in, 0, 5) : '—',
                         $row->check_out ? substr($row->check_out, 0, 5) : '—',
-                        $row->status,
-                        $row->notes ?? '—',
+                        $this->sanitizeCsvCell($row->status),
+                        $this->sanitizeCsvCell($row->notes ?? '—'),
                     ]);
                 }
 
@@ -348,6 +348,13 @@ class AttendanceController extends Controller
         DB::transaction(function () use ($data, $id, $request): void {
             $before = DB::table('attendances')->where('id', $id)->lockForUpdate()->first();
             abort_unless($before, 404);
+            abort_if(
+                $request->user()->role !== 'super_admin'
+                    && $request->user()->employee_id
+                    && (int) $request->user()->employee_id === (int) $before->employee_id,
+                403,
+                'Anda tidak dapat mengoreksi absensi milik Anda sendiri.'
+            );
 
             $tz = config('app.timezone');
             $checkInAt = $data['check_in']
@@ -516,6 +523,13 @@ class AttendanceController extends Controller
         DB::transaction(function () use ($approved, $data, $id, $request): void {
             $leaveRequest = DB::table('attendance_requests')->where('id', $id)->lockForUpdate()->first();
             abort_unless($leaveRequest, 404);
+            abort_if(
+                $request->user()->role !== 'super_admin'
+                    && $request->user()->employee_id
+                    && (int) $request->user()->employee_id === (int) $leaveRequest->employee_id,
+                403,
+                'Anda tidak dapat memproses pengajuan absensi milik Anda sendiri.'
+            );
             abort_unless($leaveRequest->status === 'Pending', 409, 'Pengajuan ini sudah diproses.');
 
             if ($approved) {
@@ -576,6 +590,16 @@ class AttendanceController extends Controller
             'success',
             $approved ? 'Pengajuan disetujui dan absensi diperbarui.' : 'Pengajuan ditolak.'
         );
+    }
+
+    private function sanitizeCsvCell(?string $value): string
+    {
+        $text = (string) ($value ?? '');
+        if ($text !== '' && in_array(ltrim($text)[0] ?? '', ['=', '+', '-', '@', "\t", "\r"], true) || preg_match('/^[=+\-@\t\r]/', $text) === 1) {
+            return "'" . $text;
+        }
+
+        return $text;
     }
 
     private function staffEmployeeId($user): int

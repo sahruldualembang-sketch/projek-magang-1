@@ -50,6 +50,7 @@ class FinanceDebtController extends Controller
         $row = $this->row($module, $id);
         abort_if((float) $row->remaining_amount <= 0, 409, 'Utang sudah lunas.');
         abort_if($row->{$info['status']} === 'Dibatalkan', 409, 'Utang dibatalkan tidak dapat dibayar.');
+        abort_if($module === 'goods_debts' && ($row->receipt_status ?? '') === 'Dibatalkan', 409, 'Penerimaan barang dibatalkan tidak dapat dibayar.');
 
         return view('debts.payment', compact('module', 'd', 'row', 'info'));
     }
@@ -58,14 +59,11 @@ class FinanceDebtController extends Controller
     {
         $this->config($module);
         $info = self::MODULES[$module];
-        $row = $this->row($module, $id);
-        $remaining = round((float) $row->remaining_amount, 2);
 
-        abort_if($remaining <= 0, 409, 'Utang sudah lunas.');
-        abort_if($row->{$info['status']} === 'Dibatalkan', 409, 'Utang dibatalkan tidak dapat dibayar.');
-
+        // Validasi dasar sebelum transaksi; validasi max terhadap sisa
+        // dilakukan ulang di bawah kunci baris (lockForUpdate) agar bebas race.
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:' . $remaining],
+            'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_date' => ['required', 'date'],
             'method' => ['required', 'in:Tunai,Transfer'],
             'reference' => ['nullable', 'string', 'max:120'],
@@ -78,89 +76,112 @@ class FinanceDebtController extends Controller
             $path = $data['attachment']->store('debts', 'local');
         }
 
-        $before = (array) $row;
-        $paid = round((float) $row->paid_amount + (float) $data['amount'], 2);
-        $rest = round($remaining - (float) $data['amount'], 2);
-        $payment = [
-            $info['foreign_key'] => $id,
-            'amount' => (float) $data['amount'],
-            'payment_date' => $data['payment_date'],
-            'method' => $data['method'],
-            'reference' => $data['reference'] ?? null,
-            'note' => $data['note'] ?? null,
-            'recorded_by' => auth()->id(),
-            'file_path' => $path,
-            'file_name' => $path ? $data['attachment']->getClientOriginalName() : null,
-            'file_mime' => $path ? $data['attachment']->getMimeType() : null,
-            'file_size' => $path ? $data['attachment']->getSize() : null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
-        $update = [
-            'paid_amount' => $paid,
-            'remaining_amount' => $rest,
-            $info['status'] => $rest <= 0 ? 'Lunas' : 'Dibayar Sebagian',
-        ];
-        $after = $update + [
-            'last_payment' => [
-                'amount' => $payment['amount'],
-                'payment_date' => $payment['payment_date'],
-                'method' => $payment['method'],
-            ],
-        ];
+        try {
+            DB::transaction(function () use ($info, $id, $module, $data, $path): void {
+                $row = DB::table($info['table'])->where('id', $id)->lockForUpdate()->first();
+                abort_unless($row, 404);
 
-        DB::transaction(function () use ($info, $id, $payment, $update, $after, $before, $module, $rest, $row): void {
-            DB::table('debt_payments')->insert($payment);
-            DB::table($info['table'])->where('id', $id)->update($update + ['updated_at' => now()]);
-            ModuleController::recalcCreditorDueAmount($row->creditor_id ?? null);
-            DB::table('audit_logs')->insert([
-                'user_id' => auth()->id(),
-                'module' => $module,
-                'action' => 'payment_recorded',
-                'record_id' => $id,
-                'before_data' => json_encode($before),
-                'after_data' => json_encode($after),
-                'ip_address' => request()->ip(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                $remaining = round((float) $row->remaining_amount, 2);
+                abort_if($remaining <= 0, 409, 'Utang sudah lunas.');
+                abort_if($row->{$info['status']} === 'Dibatalkan', 409, 'Utang dibatalkan tidak dapat dibayar.');
+                abort_if($module === 'goods_debts' && ($row->receipt_status ?? '') === 'Dibatalkan', 409, 'Penerimaan barang dibatalkan tidak dapat dibayar.');
 
-            $expense = DB::table('expenses')
-                ->where('debt_module', $module)
-                ->where('debt_id', $id)
-                ->first();
+                $payAmount = round((float) $data['amount'], 2);
+                if ($payAmount > $remaining + 0.005) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'amount' => 'Jumlah pembayaran tidak boleh melebihi sisa utang (' . number_format($remaining, 0, ',', '.') . ').',
+                    ]);
+                }
 
-            if ($expense && $rest <= 0 && $expense->status !== 'Dibatalkan') {
-                DB::table('expenses')->where('id', $expense->id)->update([
-                    'status' => 'Dibayar',
-                    'payment_status' => 'Dibayar',
-                    'paid_at' => $payment['payment_date'],
-                    'paid_by' => auth()->id(),
-                    'payment_method' => $payment['method'],
-                    'payment_reference' => $payment['reference'] ?? $expense->payment_reference,
+                $before = (array) $row;
+                $paid = round((float) $row->paid_amount + $payAmount, 2);
+                $rest = round(max($remaining - $payAmount, 0), 2);
+                $payment = [
+                    $info['foreign_key'] => $id,
+                    'amount' => $payAmount,
+                    'payment_date' => $data['payment_date'],
+                    'method' => $data['method'],
+                    'reference' => $data['reference'] ?? null,
+                    'note' => $data['note'] ?? null,
+                    'recorded_by' => auth()->id(),
+                    'file_path' => $path,
+                    'file_name' => $path ? $data['attachment']->getClientOriginalName() : null,
+                    'file_mime' => $path ? $data['attachment']->getMimeType() : null,
+                    'file_size' => $path ? $data['attachment']->getSize() : null,
+                    'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                $update = [
+                    'paid_amount' => $paid,
+                    'remaining_amount' => $rest,
+                    $info['status'] => $rest <= 0 ? 'Lunas' : 'Dibayar Sebagian',
+                ];
+                $after = $update + [
+                    'last_payment' => [
+                        'amount' => $payment['amount'],
+                        'payment_date' => $payment['payment_date'],
+                        'method' => $payment['method'],
+                    ],
+                ];
+
+                DB::table('debt_payments')->insert($payment);
+                DB::table($info['table'])->where('id', $id)->update($update + ['updated_at' => now()]);
+                ModuleController::recalcCreditorDueAmount($row->creditor_id ?? null);
                 DB::table('audit_logs')->insert([
                     'user_id' => auth()->id(),
-                    'module' => 'expenses',
-                    'action' => 'paid_from_debt',
-                    'record_id' => $expense->id,
-                    'before_data' => json_encode([
-                        'status' => $expense->status,
-                        'payment_status' => $expense->payment_status,
-                    ]),
-                    'after_data' => json_encode([
-                        'status' => 'Dibayar',
-                        'payment_status' => 'Dibayar',
-                        'debt_module' => $module,
-                        'debt_id' => $id,
-                    ]),
+                    'module' => $module,
+                    'action' => 'payment_recorded',
+                    'record_id' => $id,
+                    'before_data' => json_encode($before),
+                    'after_data' => json_encode($after),
                     'ip_address' => request()->ip(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                $expense = DB::table('expenses')
+                    ->where('debt_module', $module)
+                    ->where('debt_id', $id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($expense && $rest <= 0 && $expense->status !== 'Dibatalkan') {
+                    DB::table('expenses')->where('id', $expense->id)->update([
+                        'status' => 'Dibayar',
+                        'payment_status' => 'Dibayar',
+                        'paid_at' => $payment['payment_date'],
+                        'paid_by' => auth()->id(),
+                        'payment_method' => $payment['method'],
+                        'payment_reference' => $payment['reference'] ?? $expense->payment_reference,
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('audit_logs')->insert([
+                        'user_id' => auth()->id(),
+                        'module' => 'expenses',
+                        'action' => 'paid_from_debt',
+                        'record_id' => $expense->id,
+                        'before_data' => json_encode([
+                            'status' => $expense->status,
+                            'payment_status' => $expense->payment_status,
+                        ]),
+                        'after_data' => json_encode([
+                            'status' => 'Dibayar',
+                            'payment_status' => 'Dibayar',
+                            'debt_module' => $module,
+                            'debt_id' => $id,
+                        ]),
+                        'ip_address' => request()->ip(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
             }
-        });
+            throw $e;
+        }
 
         // Halaman daftar utang lama sudah tidak ada; selalu kembali ke Pusat Utang
         // dengan filter jenis yang sesuai agar pengguna tidak kehilangan konteks.

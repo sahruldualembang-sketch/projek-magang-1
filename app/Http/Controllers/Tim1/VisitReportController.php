@@ -137,6 +137,13 @@ class VisitReportController extends Controller
         $data = $this->withLocationAddress($this->validateReport($request));
         $photos = $request->file('photos', []);
         $submitNow = $request->input('submit_action', 'submit') === 'submit';
+        if ($submitNow) {
+            abort_unless(
+                MenuAccess::allowsAction($request->user(), 'tim1_visits', 'submit'),
+                403,
+                'Anda tidak memiliki izin mengajukan laporan kunjungan.'
+            );
+        }
 
         $report = $this->visitService->createReport($data, is_array($photos) ? $photos : [], $request->user(), $submitNow, $request->ip());
 
@@ -201,7 +208,12 @@ class VisitReportController extends Controller
      */
     public function resolveLocation(Request $request): JsonResponse
     {
-        Gate::authorize('create', ActivityReport::class);
+        $user = $request->user();
+        abort_unless(
+            MenuAccess::allowsAction($user, 'tim1_visits', 'create')
+                || MenuAccess::allowsAction($user, 'tim1_visits', 'update'),
+            403
+        );
 
         $data = $request->validate([
             'url' => ['required', 'string', 'max:1000'],
@@ -231,6 +243,9 @@ class VisitReportController extends Controller
         $data = $this->withLocationAddress($this->validateReport($request));
         $photos = $request->file('photos', []);
         $submitNow = $request->input('submit_action', 'draft') === 'submit';
+        if ($submitNow) {
+            Gate::authorize('submit', $report);
+        }
 
         $updated = $this->visitService->updateReport($report, $data, is_array($photos) ? $photos : [], $request->user(), $submitNow, $request->ip());
 
@@ -283,8 +298,14 @@ class VisitReportController extends Controller
         abort_unless($photo->path && Storage::disk($disk)->exists($photo->path), 404);
 
         if ($request->boolean('inline')) {
+            $inlineAllowed = ['image/jpeg', 'image/png', 'image/webp'];
+            $mime = in_array(strtolower((string) $photo->mime), $inlineAllowed, true)
+                ? $photo->mime
+                : 'application/octet-stream';
+
             return Storage::disk($disk)->response($photo->path, $photo->original_name, [
-                'Content-Type' => $photo->mime,
+                'Content-Type' => $mime,
+                'X-Content-Type-Options' => 'nosniff',
             ]);
         }
 
@@ -307,9 +328,19 @@ class VisitReportController extends Controller
         $maxKb = (int) config('tim1.visit.max_photo_kb', 2048);
         $maxPhotos = (int) config('tim1.visit.max_photos', 10);
 
+        $user = $request->user();
+        $activityRule = ['nullable', 'integer', 'exists:activities,id'];
+        if ($user && $user->role === 'staff') {
+            $activityRule = [
+                'nullable',
+                'integer',
+                Rule::exists('activities', 'id')->where(fn ($q) => $q->where('employee_id', $user->employee_id ?: 0)),
+            ];
+        }
+
         return $request->validate([
             'report_type' => ['required', Rule::in(['kunjungan', 'pekerjaan'])],
-            'activity_id' => ['nullable', 'integer', 'exists:activities,id'],
+            'activity_id' => $activityRule,
             'client_id' => ['nullable', 'integer', 'exists:clients,id'],
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
             'title' => ['nullable', 'string', 'max:180'],
@@ -347,8 +378,10 @@ class VisitReportController extends Controller
                 ->setTimezone(config('app.timezone'));
         }
 
+        $hasCoords = isset($data['latitude'], $data['longitude']) && $data['latitude'] !== '' && $data['longitude'] !== '';
+
         // Link peta dapat menjadi sumber titik bila GPS tidak diambil.
-        if ((empty($data['latitude']) || empty($data['longitude'])) && ! empty($data['location_maps_url'])) {
+        if (! $hasCoords && ! empty($data['location_maps_url'])) {
             $resolved = $this->mapsLinkResolver->resolve((string) $data['location_maps_url']);
 
             if ($resolved !== null) {
@@ -360,6 +393,7 @@ class VisitReportController extends Controller
                 if (empty($data['location_address']) && ! empty($resolved['address'])) {
                     $data['location_address'] = $resolved['address'];
                 }
+                $hasCoords = true;
             }
         }
 
@@ -367,7 +401,7 @@ class VisitReportController extends Controller
             return $data;
         }
 
-        if (empty($data['latitude']) || empty($data['longitude'])) {
+        if (! $hasCoords) {
             return $data;
         }
 

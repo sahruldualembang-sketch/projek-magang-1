@@ -311,7 +311,7 @@ class ScheduleController extends Controller
             'is_holiday_authorized' => ['nullable', 'boolean'],
         ];
 
-        if ($user->role === 'staff') {
+        if (! $canDirect) {
             abort_unless($user->employee_id, 403, 'Akun Anda belum tertaut ke data karyawan.');
             $employeeId = (int) $user->employee_id;
         } else {
@@ -319,11 +319,19 @@ class ScheduleController extends Controller
         }
 
         $data = $request->validate($rules);
-        if ($user->role !== 'staff') {
+        if ($canDirect) {
             $employeeId = (int) $data['employee_id'];
         }
         $data['employee_id'] = $employeeId;
-        $data['submit_now'] = $request->input('submit_action', 'submit') === 'submit';
+        $submitNow = $request->input('submit_action', 'submit') === 'submit';
+        if (! $isAdminDirect && $submitNow) {
+            abort_unless(
+                MenuAccess::allowsAction($user, 'tim1_schedules', 'submit'),
+                403,
+                'Anda tidak memiliki izin mengajukan jadwal kerja.'
+            );
+        }
+        $data['submit_now'] = $submitNow;
 
         $schedule = $this->scheduleService->createSchedule($data, $user, $isAdminDirect, $request->ip());
 
@@ -415,7 +423,11 @@ class ScheduleController extends Controller
                 ->with('success', 'Revisi jadwal kerja berhasil dibuat dan riwayat perubahan tercatat.');
         }
 
-        $data['submit_now'] = $request->input('submit_action', 'draft') === 'submit';
+        $submitNow = $request->input('submit_action', 'draft') === 'submit';
+        if ($submitNow) {
+            Gate::authorize('submit', $schedule);
+        }
+        $data['submit_now'] = $submitNow;
         $updated = $this->scheduleService->updateDraftOrRejected($schedule, $data, $request->user(), $request->ip());
 
         return redirect()->route('tim1.schedules.show', $updated)

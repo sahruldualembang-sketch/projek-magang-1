@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Menu Rancangan Sistem — PRD Modul Perancang Sistem (System Designer).
@@ -56,21 +57,27 @@ class SystemDesignController extends Controller
 
     public function create()
     {
+        $user = auth()->user();
+        $canManage = true;
+        $canOrders = MenuAccess::allowsMenu($user, 'orders');
         $users = User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id']);
-        $orders = DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description']);
-        $selectedOrderId = request()->integer('order_id') ?: null;
+        $orders = $canOrders
+            ? DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description'])
+            : collect();
+        $selectedOrderId = $canOrders ? (request()->integer('order_id') ?: null) : null;
 
-        return view('system-design.form', compact('users', 'orders', 'selectedOrderId') + ['design' => null]);
+        return view('system-design.form', compact('users', 'orders', 'selectedOrderId', 'canManage', 'canOrders') + ['design' => null]);
     }
 
     public function store(Request $request)
     {
         $validated = $this->validateDesign($request);
+        $canOrders = MenuAccess::allowsMenu($request->user(), 'orders');
 
-        $design = DB::transaction(function () use ($validated, $request): SystemDesign {
-            $orderId = $validated['order_id'] ?? null;
+        $design = DB::transaction(function () use ($validated, $request, $canOrders): SystemDesign {
+            $orderId = $canOrders ? ($validated['order_id'] ?? null) : null;
             $clientInfo = trim((string) ($validated['client_info'] ?? ''));
-            if ($clientInfo === '') {
+            if ($clientInfo === '' && $orderId !== null) {
                 $clientInfo = $this->clientInfoFromOrder($orderId) ?? '';
             }
 
@@ -83,7 +90,7 @@ class SystemDesignController extends Controller
                 'created_by' => auth()->id(),
             ]);
 
-            $design->users()->sync($this->normalizeAssignments($request, (int) $design->created_by));
+            $design->users()->sync($this->normalizeAssignments($request, $design->created_by ? (int) $design->created_by : null));
 
             return $design;
         });
@@ -123,11 +130,19 @@ class SystemDesignController extends Controller
     {
         $this->authorizeDesign($design);
 
-        $users = User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id']);
-        $orders = DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description']);
+        $user = auth()->user();
+        $canManage = $this->canManage($design);
+        $canOrders = MenuAccess::allowsMenu($user, 'orders');
+
+        $users = $canManage
+            ? User::with('employee:id,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email', 'role', 'employee_id'])
+            : collect();
+        $orders = $canOrders
+            ? DB::table('orders')->orderBy('order_number')->get(['id', 'order_number', 'description'])
+            : collect();
         $selectedOrderId = (int) $design->order_id;
 
-        return view('system-design.form', compact('design', 'users', 'orders', 'selectedOrderId'));
+        return view('system-design.form', compact('design', 'users', 'orders', 'selectedOrderId', 'canManage', 'canOrders'));
     }
 
     public function update(Request $request, SystemDesign $design)
@@ -136,11 +151,14 @@ class SystemDesignController extends Controller
 
         $validated = $this->validateDesign($request);
         $before = ['title' => $design->title, 'client_info' => $design->client_info];
+        $canManage = $this->canManage($design);
+        $canOrders = MenuAccess::allowsMenu($request->user(), 'orders');
+        $accessChanged = null;
 
-        DB::transaction(function () use ($validated, $request, $design): void {
-            $orderId = $validated['order_id'] ?? null;
+        DB::transaction(function () use ($validated, $request, $design, $canManage, $canOrders, &$accessChanged): void {
+            $orderId = $canOrders ? ($validated['order_id'] ?? null) : $design->order_id;
             $clientInfo = trim((string) ($validated['client_info'] ?? ''));
-            if ($clientInfo === '') {
+            if ($clientInfo === '' && $canOrders && $orderId !== null) {
                 $clientInfo = $this->clientInfoFromOrder($orderId) ?? '';
             }
 
@@ -152,10 +170,21 @@ class SystemDesignController extends Controller
                 'specifications' => $validated['specifications'] ?? null,
             ]);
 
-            $design->users()->sync($this->normalizeAssignments($request, (int) $design->created_by));
+            if ($canManage && $request->has('user_ids')) {
+                $beforeUsers = $design->users()->pluck('users.id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+                $newUsers = $this->normalizeAssignments($request, $design->created_by ? (int) $design->created_by : null);
+                sort($newUsers);
+                $design->users()->sync($newUsers);
+                if ($beforeUsers !== $newUsers) {
+                    $accessChanged = ['before' => $beforeUsers, 'after' => $newUsers];
+                }
+            }
         });
 
         $this->audit('updated', $design->id, $before, ['title' => $design->title]);
+        if ($accessChanged !== null) {
+            $this->audit('access_updated', $design->id, ['user_ids' => $accessChanged['before']], ['user_ids' => $accessChanged['after']]);
+        }
 
         return redirect()->route('system-design.show', $design)
             ->with('success', 'Perancangan berhasil diperbarui.');
@@ -165,16 +194,20 @@ class SystemDesignController extends Controller
     {
         $this->authorizeManage($design);
 
-        foreach ($design->files as $file) {
-            if ($file->file_path) {
-                Storage::disk('local')->delete($file->file_path);
-            }
-        }
-
+        $paths = $design->files()->whereNotNull('file_path')->pluck('file_path')->all();
         $title = $design->title;
-        $design->delete();
+        $designId = $design->id;
 
-        $this->audit('deleted', $design->id, ['title' => $title], null);
+        DB::transaction(function () use ($design, $designId, $title, $paths): void {
+            $design->delete();
+            $this->audit('deleted', $designId, ['title' => $title], null);
+
+            DB::afterCommit(function () use ($paths): void {
+                foreach ($paths as $path) {
+                    Storage::disk('local')->delete($path);
+                }
+            });
+        });
 
         return redirect()->route('system-design.index')
             ->with('success', 'Perancangan "' . $title . '" berhasil dihapus.');
@@ -228,7 +261,7 @@ class SystemDesignController extends Controller
 
         $validated = $request->validate([
             'file' => ['nullable', 'file', 'max:' . self::MAX_UPLOAD_KB],
-            'external_url' => ['nullable', 'url', 'max:1000'],
+            'external_url' => ['nullable', 'url:http,https', 'max:1000'],
         ]);
 
         $file = $this->storeAsset($request, $design, 'design', $validated, self::DESIGN_EXTENSIONS);
@@ -247,7 +280,7 @@ class SystemDesignController extends Controller
 
         $validated = $request->validate([
             'file' => ['nullable', 'file', 'max:' . self::MAX_UPLOAD_KB],
-            'external_url' => ['nullable', 'url', 'max:1000'],
+            'external_url' => ['nullable', 'url:http,https', 'max:1000'],
             'version' => ['nullable', 'string', 'max:50'],
             'release_notes' => ['nullable', 'string', 'max:5000'],
         ]);
@@ -271,6 +304,8 @@ class SystemDesignController extends Controller
         $this->authorizeDesign($file->design);
 
         if ($file->external_url && ! $file->file_path) {
+            abort_unless($this->isSafeHttpUrl($file->external_url), 400, 'Tautan eksternal tidak valid.');
+
             return redirect()->away($file->external_url);
         }
 
@@ -284,6 +319,8 @@ class SystemDesignController extends Controller
         $this->authorizeDesign($file->design);
 
         if ($file->external_url && ! $file->file_path) {
+            abort_unless($this->isSafeHttpUrl($file->external_url), 400, 'Tautan eksternal tidak valid.');
+
             return redirect()->away($file->external_url);
         }
 
@@ -293,10 +330,27 @@ class SystemDesignController extends Controller
             return $this->download($file);
         }
 
+        $safeName = str_replace(["\r", "\n", '"'], '_', $file->original_name ?: basename($file->file_path));
+        $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'pdf' => 'application/pdf',
+        ];
+        if (! isset($mimeMap[$ext])) {
+            return $this->download($file);
+        }
+
         return Storage::disk('local')->response(
             $file->file_path,
-            $file->original_name ?: basename($file->file_path),
-            ['Content-Disposition' => 'inline; filename="' . ($file->original_name ?: basename($file->file_path)) . '"']
+            $safeName,
+            [
+                'Content-Type' => $mimeMap[$ext],
+                'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $safeName, preg_replace('/[^\x20-\x7E]/', '_', $safeName) ?: 'preview'),
+                'Content-Security-Policy' => 'sandbox',
+                'X-Content-Type-Options' => 'nosniff',
+            ]
         );
     }
 
@@ -314,14 +368,18 @@ class SystemDesignController extends Controller
             'Hanya Super Admin, pembuat perancangan, atau pengunggah yang boleh menghapus file ini.'
         );
 
-        if ($file->file_path) {
-            Storage::disk('local')->delete($file->file_path);
-        }
-
+        $path = $file->file_path;
         $name = $file->displayName();
-        $file->delete();
+        $designId = $design->id;
 
-        $this->audit('file_deleted', $design->id, ['name' => $name], null);
+        DB::transaction(function () use ($file, $designId, $name, $path): void {
+            $file->delete();
+            $this->audit('file_deleted', $designId, ['name' => $name], null);
+
+            if ($path) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+            }
+        });
 
         return back()->with('success', 'File "' . $name . '" berhasil dihapus.');
     }
@@ -332,6 +390,12 @@ class SystemDesignController extends Controller
 
     public function docs()
     {
+        $user = auth()->user();
+        abort_unless(
+            MenuAccess::isSuper($user) || $user->hasRole(['director', 'operations']),
+            403,
+            'Anda tidak memiliki izin mengakses dokumentasi teknis sistem.'
+        );
         $groups = MenuAccess::catalog();
         $modules = [];
         foreach (config('simlji', []) as $key => $definition) {
@@ -522,18 +586,25 @@ class SystemDesignController extends Controller
     }
 
     /** Daftar id pengguna yang ditugaskan; pembuat selalu ikut. */
-    private function normalizeAssignments(Request $request, int $creatorId): array
+    private function normalizeAssignments(Request $request, ?int $creatorId): array
     {
-        $ids = array_values(array_unique(array_map(
-            'intval',
-            (array) $request->input('user_ids', [])
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) $request->input('user_ids', [])),
+            fn (int $id): bool => $id > 0
         )));
 
-        if (! in_array($creatorId, $ids, true)) {
+        if ($creatorId !== null && $creatorId > 0 && ! in_array($creatorId, $ids, true)) {
             $ids[] = $creatorId;
         }
 
         return $ids;
+    }
+
+    private function isSafeHttpUrl(string $url): bool
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true);
     }
 
     /**
@@ -561,13 +632,32 @@ class SystemDesignController extends Controller
             $extension = strtolower($uploaded->getClientOriginalExtension());
             $name = $uploaded->getClientOriginalName();
 
-            // Arsip .tar.gz dikenali dari nama file, bukan ekstensi saja.
-            $isTarGz = str_ends_with(strtolower($name), '.tar.gz');
+            // Arsip .tar.gz hanya diperbolehkan untuk cadangan/source code.
+            $isTarGz = $kind === 'backup' && str_ends_with(strtolower($name), '.tar.gz');
             abort_unless(
                 $isTarGz || in_array($extension, $allowedExtensions, true),
                 422,
                 'Ekstensi file tidak diizinkan. Yang diizinkan: ' . implode(', ', $allowedExtensions) . ($kind === 'backup' ? ' (atau .tar.gz)' : '') . '.'
             );
+
+            $detectedMime = strtolower((string) $uploaded->getMimeType());
+            $blockedMimes = [
+                'text/html', 'application/xhtml+xml', 'image/svg+xml',
+                'application/javascript', 'text/javascript',
+                'application/x-httpd-php', 'text/x-php',
+                'text/xml', 'application/xml',
+            ];
+            abort_if(in_array($detectedMime, $blockedMimes, true), 422, 'Tipe konten file tidak diizinkan.');
+
+            $realPath = $uploaded->getRealPath();
+            $head = $realPath && is_file($realPath) ? strtolower((string) file_get_contents($realPath, false, null, 0, 512)) : '';
+            if (in_array($extension, ['png', 'jpg', 'jpeg', 'pdf'], true) && $head !== '') {
+                abort_if(
+                    str_contains($head, '<script') || str_contains($head, '<html') || str_contains($head, '<!doctype') || str_contains($head, '<svg') || str_contains($head, '<?php'),
+                    422,
+                    'Isi file tidak sesuai dengan ekstensi yang diizinkan.'
+                );
+            }
 
             $data['file_path'] = $uploaded->store('system-designs/' . $design->id, 'local');
             $data['original_name'] = $name;

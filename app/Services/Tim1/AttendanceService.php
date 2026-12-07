@@ -203,6 +203,7 @@ class AttendanceService
     {
         return DB::table('attendances')
             ->where('employee_id', $employeeId)
+            ->whereDate('attendance_date', '>=', now()->subDays(2)->toDateString())
             ->where(function ($q): void {
                 $q->whereNotNull('check_in_at')->orWhereNotNull('check_in');
             })
@@ -317,6 +318,40 @@ class AttendanceService
                         $yesterdayFlex,
                         'Tidak ada absensi masuk pada jadwal fleksibel ('.$yesterdayFlex->start_at->format('H:i').'–'.$yesterdayFlex->end_at->format('H:i').').'
                     );
+                }
+            }
+
+            // 1b. Evaluasi ulang hari kemarin bila pengajuan jadwal fleksibel kemarin baru ditolak karena SLA (agar tidak lolos Alpha permanen)
+            $yesterdayCarbon = $now->copy()->subDay();
+            $isYesterdayHoliday = $yesterdayCarbon->dayOfWeekIso === 7
+                || DB::table('company_holidays')->whereDate('holiday_date', $yesterdayStr)->exists();
+            $isYesterdayRegularWorkday = ! $isYesterdayHoliday
+                && (bool) $settings->automatic_alpha
+                && in_array($yesterdayCarbon->dayOfWeekIso, $workdays, true);
+
+            if ($isYesterdayRegularWorkday && ! $yesterdayFlex && $this->employeeJoinedOnOrBefore($employee, $yesterdayStr)) {
+                $expiredYesterday = EmployeeWorkSchedule::query()
+                    ->where('employee_id', $employee->id)
+                    ->where('status', config('tim1.schedule.rejected_status', 'Ditolak'))
+                    ->whereDate('schedule_date', $yesterdayStr)
+                    ->where('rejection_reason', 'like', 'Pengajuan melewati batas waktu verifikasi%')
+                    ->whereDoesntHave('histories', fn ($q) => $q->where('action', 'rejected'))
+                    ->exists();
+
+                if ($expiredYesterday) {
+                    $yEnd = $yesterdayCarbon->dayOfWeekIso === 6 ? $settings->saturday_end_time : $settings->weekday_end_time;
+                    $yCutoff = Carbon::parse($yesterdayStr.' '.$yEnd, config('app.timezone'))->addMinutes($alphaGrace);
+                    if ($now->greaterThanOrEqualTo($yCutoff)) {
+                        $marked += $this->markSingleEmployeeAbsentIfMissing(
+                            $employee->id,
+                            $yesterdayStr,
+                            $now,
+                            null,
+                            'Tidak ada absensi masuk pada hari kerja terjadwal setelah pengajuan jadwal melewati batas verifikasi.',
+                            Carbon::parse($yesterdayStr.' '.$settings->start_time, config('app.timezone')),
+                            Carbon::parse($yesterdayStr.' '.$yEnd, config('app.timezone'))
+                        );
+                    }
                 }
             }
 

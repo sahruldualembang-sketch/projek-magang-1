@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -80,7 +81,18 @@ class MapsLinkResolver
             $url = 'https://'.$url;
         }
 
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $parts = parse_url($url);
+        if (! is_array($parts)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $port = $parts['port'] ?? null;
+
+        if ($scheme !== 'https' || isset($parts['user']) || isset($parts['pass']) || ($port !== null && (int) $port !== 443)) {
+            return null;
+        }
 
         return $this->isAllowedHost($host) ? $url : null;
     }
@@ -118,21 +130,92 @@ class MapsLinkResolver
 
     private function expand(string $url): ?string
     {
+        $current = $url;
+
         try {
-            $response = Http::withHeaders([
-                'User-Agent' => config('app.name', 'SIM-LJI').' (maps link resolver)',
-            ])->timeout(6)->withOptions([
-                'allow_redirects' => ['max' => 5, 'strict' => false],
-            ])->get($url);
+            for ($hop = 0; $hop < 5; $hop++) {
+                if (! $this->isSafeExternalTarget($current)) {
+                    return null;
+                }
 
-            $effective = $response->effectiveUri();
+                $response = Http::withHeaders([
+                    'User-Agent' => config('app.name', 'SIM-LJI').' (maps link resolver)',
+                ])->timeout(5)->withOptions([
+                    'allow_redirects' => false,
+                ])->get($current);
 
-            return $effective ? (string) $effective : null;
+                $status = $response->status();
+                if ($status >= 300 && $status < 400) {
+                    $location = trim((string) $response->header('Location'));
+                    if ($location === '') {
+                        return null;
+                    }
+                    if (str_starts_with($location, '/')) {
+                        $p = parse_url($current);
+                        $location = ($p['scheme'] ?? 'https').'://'.($p['host'] ?? '').$location;
+                    }
+                    $locHost = strtolower((string) parse_url($location, PHP_URL_HOST));
+                    if ($this->isSafeExternalTarget($location) && ! $this->isShortHost($locHost) && $this->extract($location) !== null) {
+                        return $location;
+                    }
+                    $current = $location;
+
+                    continue;
+                }
+
+                return $this->isSafeExternalTarget($current) ? $current : null;
+            }
+
+            return null;
         } catch (\Throwable $e) {
             report($e);
 
             return null;
         }
+    }
+
+    private function isSafeExternalTarget(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $port = $parts['port'] ?? null;
+
+        if ($scheme !== 'https' || $host === '' || isset($parts['user']) || isset($parts['pass']) || ($port !== null && (int) $port !== 443)) {
+            return false;
+        }
+
+        if (! $this->isAllowedHost($host)) {
+            return false;
+        }
+
+        // Jika environment memakai Http::fake(), jangan gagalkan resolusi DNS test.
+        if (app()->runningUnitTests()) {
+            return true;
+        }
+
+        $records = @dns_get_record($host, DNS_A + DNS_AAAA);
+        if (! is_array($records) || $records === []) {
+            $ip = @gethostbyname($host);
+            if ($ip === $host) {
+                return false;
+            }
+
+            return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+
+        foreach ($records as $record) {
+            $ip = $record['ip'] ?? $record['ipv6'] ?? null;
+            if (! is_string($ip) || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -161,37 +244,38 @@ class MapsLinkResolver
      */
     private function searchPlace(string $query): ?array
     {
-        $segments = array_values(array_filter(array_map('trim', explode(',', $query))));
-        $name = $segments[0] ?? $query;
-        $last = $segments === [] ? null : $segments[array_key_last($segments)];
+        return Cache::remember('maps_search:' . md5($query), now()->addHours(12), function () use ($query): ?array {
+            $segments = array_values(array_filter(array_map('trim', explode(',', $query))));
+            $name = $segments[0] ?? $query;
+            $last = $segments === [] ? null : $segments[array_key_last($segments)];
 
-        $candidates = [];
-        if (count($segments) >= 2 && is_string($last) && mb_strlen($last) >= 2 && $last !== $name) {
-            // "Nama Tempat, Kota/Kode Pos" lebih sering ditemukan Nominatim
-            // daripada alamat lengkap hasil tombol Bagikan Google Maps.
-            $candidates[] = $name.', '.$last;
-        }
-        $candidates[] = $query;
-        $candidates[] = $name;
+            $candidates = [];
+            if (count($segments) >= 2 && is_string($last) && mb_strlen($last) >= 2 && $last !== $name) {
+                // "Nama Tempat, Kota/Kode Pos" lebih sering ditemukan Nominatim
+                // daripada alamat lengkap hasil tombol Bagikan Google Maps.
+                $candidates[] = $name.', '.$last;
+            }
+            $candidates[] = $query;
+            $candidates[] = $name;
 
-        $candidates = array_values(array_unique(array_filter(
-            $candidates,
-            fn (?string $value): bool => is_string($value) && mb_strlen($value) >= 3
-        )));
+            $candidates = array_values(array_unique(array_filter(
+                $candidates,
+                fn (?string $value): bool => is_string($value) && mb_strlen($value) >= 3
+            )));
 
-        foreach ($candidates as $index => $candidate) {
-            if ($index > 0) {
-                // Kebijakan Nominatim: maksimal 1 permintaan per detik.
-                usleep(1_100_000);
+            foreach ($candidates as $index => $candidate) {
+                if ($index > 0 && ! app()->runningUnitTests()) {
+                    usleep(1_050_000);
+                }
+
+                $found = $this->searchNominatim($candidate);
+                if ($found !== null) {
+                    return $found;
+                }
             }
 
-            $found = $this->searchNominatim($candidate);
-            if ($found !== null) {
-                return $found;
-            }
-        }
-
-        return null;
+            return null;
+        });
     }
 
     /**

@@ -43,7 +43,6 @@ class MenuAccess
         'payrolls' => ['tim1_payroll'],
         'reports' => ['profit-loss'],
         'profit-loss' => ['reports'],
-        'utang' => ['money_debts', 'goods_debts'],
     ];
 
     /**

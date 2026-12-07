@@ -101,13 +101,13 @@ Route::middleware('auth')->group(function (): void {
 
     // Modul CRUD. Hak menu diperiksa backend berdasarkan {module}.
     Route::middleware('menu.access')->group(function (): void {
-        Route::get('/modul/{module}/{id}/file', [ModuleController::class, 'download'])->name('modules.file');
+        Route::get('/modul/{module}/{id}/file', [ModuleController::class, 'download'])->whereNumber('id')->name('modules.file');
         Route::get('/modul/{module}', [ModuleController::class, 'index'])->name('modules.index');
         Route::get('/modul/{module}/buat', [ModuleController::class, 'create'])->name('modules.create');
         Route::post('/modul/{module}', [ModuleController::class, 'store'])->name('modules.store');
-        Route::get('/modul/{module}/{id}/ubah', [ModuleController::class, 'edit'])->name('modules.edit');
-        Route::put('/modul/{module}/{id}', [ModuleController::class, 'update'])->name('modules.update');
-        Route::delete('/modul/{module}/{id}', [ModuleController::class, 'destroy'])->name('modules.destroy');
+        Route::get('/modul/{module}/{id}/ubah', [ModuleController::class, 'edit'])->whereNumber('id')->name('modules.edit');
+        Route::put('/modul/{module}/{id}', [ModuleController::class, 'update'])->whereNumber('id')->name('modules.update');
+        Route::delete('/modul/{module}/{id}', [ModuleController::class, 'destroy'])->whereNumber('id')->name('modules.destroy');
     });
 
     // Tim 2 — buat invoice dari pesanan. Rute statis didaftarkan
@@ -235,7 +235,7 @@ Route::middleware('auth')->group(function (): void {
 
 Route::middleware(['auth', 'role:super_admin'])->prefix('pengaturan/absensi')->name('settings.attendance.')->group(function (): void {
     Route::post('/libur', [AttendanceController::class, 'storeHoliday'])->name('holidays.store');
-    Route::delete('/libur/{id}', [AttendanceController::class, 'destroyHoliday'])->name('holidays.destroy');
+    Route::delete('/libur/{id}', [AttendanceController::class, 'destroyHoliday'])->whereNumber('id')->name('holidays.destroy');
 });
 
 Route::middleware(['auth', 'role:super_admin'])->prefix('pengaturan')->name('settings.')->group(function (): void {

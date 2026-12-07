@@ -214,7 +214,7 @@ return [
             ['name'=>'bank_name','label'=>'Bank','type'=>'text','rules'=>'nullable|string|max:150'],
             ['name'=>'bank_account','label'=>'No. Rekening','type'=>'text','rules'=>'nullable|string|max:50'],
             ['name'=>'credit_limit','label'=>'Limit Utang','type'=>'number','rules'=>'nullable|numeric|min:0'],
-            ['name'=>'due_amount','label'=>'Kewajiban','type'=>'number','rules'=>'nullable|numeric|min:0'],
+            ['name'=>'due_amount','label'=>'Kewajiban','type'=>'number','rules'=>'nullable|numeric|min:0','calculated'=>true,'form'=>false],
             ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Aktif,Nonaktif','options'=>['Aktif','Nonaktif']],
             ['name'=>'partner_id','label'=>'Mitra Kerja Sama terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners'],
             ['name'=>'notes','label'=>'Catatan','type'=>'textarea','rules'=>'nullable|string|max:2000'],

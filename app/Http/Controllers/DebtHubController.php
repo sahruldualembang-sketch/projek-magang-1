@@ -46,8 +46,8 @@ class DebtHubController extends Controller
         }
 
         $items = collect();
-        $showMoney = ($canMoney || $canMaster) && ($filters['jenis'] === '' || $filters['jenis'] === 'money_debts');
-        $showGoods = ($canGoods || $canMaster) && ($filters['jenis'] === '' || $filters['jenis'] === 'goods_debts');
+        $showMoney = $canMoney && ($filters['jenis'] === '' || $filters['jenis'] === 'money_debts');
+        $showGoods = $canGoods && ($filters['jenis'] === '' || $filters['jenis'] === 'goods_debts');
 
         if ($showMoney) {
             $moneyQuery = DB::table('money_debts');
@@ -162,16 +162,16 @@ class DebtHubController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        $moneyRemaining = ($canMoney || $canMaster)
+        $moneyRemaining = $canMoney
             ? (float) DB::table('money_debts')->whereNotIn('status', ['Lunas', 'Dibatalkan'])->sum('remaining_amount')
             : 0.0;
-        $goodsRemaining = ($canGoods || $canMaster)
+        $goodsRemaining = $canGoods
             ? (float) DB::table('goods_debts')->whereNotIn('payment_status', ['Lunas', 'Dibatalkan'])->sum('remaining_amount')
             : 0.0;
-        $unpaidMoney = ($canMoney || $canMaster)
+        $unpaidMoney = $canMoney
             ? (int) DB::table('money_debts')->whereNotIn('status', ['Lunas', 'Dibatalkan'])->count()
             : 0;
-        $unpaidGoods = ($canGoods || $canMaster)
+        $unpaidGoods = $canGoods
             ? (int) DB::table('goods_debts')->whereNotIn('payment_status', ['Lunas', 'Dibatalkan'])->count()
             : 0;
 

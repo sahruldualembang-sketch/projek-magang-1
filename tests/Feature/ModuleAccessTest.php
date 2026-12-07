@@ -352,7 +352,11 @@ class ModuleAccessTest extends TestCase
    }
 
    $this->get(route('modules.index', $module))->assertOk();
-   $this->get(route('modules.create', $module))->assertOk();
+   if ($module === 'attendances') {
+    $this->get(route('modules.create', $module))->assertForbidden();
+   } else {
+    $this->get(route('modules.create', $module))->assertOk();
+   }
   }
 
   // Halaman mandiri sudah digabung: /laporan-laba-rugi mengalihkan ke tab.

@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\EmployeeWorkSchedule;
 use App\Models\User;
 use App\Models\WorkScheduleHistory;
+use App\Support\MenuAccess;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,19 +25,16 @@ class WorkScheduleService
             }
 
             $tz = config('app.timezone');
-            $startAt = Carbon::parse($data['start_at'], $tz);
-            $endAt = Carbon::parse($data['end_at'], $tz);
+            $startAt = Carbon::parse($data['start_at'], $tz)->setTimezone($tz);
+            $endAt = Carbon::parse($data['end_at'], $tz)->setTimezone($tz);
 
             $this->validateTimeAndDuration($startAt, $endAt);
             $this->assertNoOverlap($employee->id, $startAt, $endAt);
 
             $isHoliday = $this->isHolidayDate($startAt->toDateString(), $employee->id);
-            $holidayAuthorized = (bool) ($data['is_holiday_authorized'] ?? false);
-
-            if ($isHoliday && ! $isAdminDirect && ! $holidayAuthorized) {
-                // Pengajuan karyawan pada hari libur harus ditandai dan baru sah bila diotorisasi pemeriksa
-                $holidayAuthorized = false;
-            }
+            $holidayAuthorized = $isAdminDirect
+                ? ((bool) ($data['is_holiday_authorized'] ?? false) || $isHoliday)
+                : false;
 
             $now = now();
             $submitImmediately = (bool) ($data['submit_now'] ?? true);
@@ -69,7 +67,7 @@ class WorkScheduleService
                 'approved_at' => $isAdminDirect ? $now : null,
                 'reviewed_by' => $isAdminDirect ? $actor->id : null,
                 'reviewed_at' => $isAdminDirect ? $now : null,
-                'is_holiday_authorized' => $isAdminDirect ? ($holidayAuthorized || $isHoliday) : $holidayAuthorized,
+                'is_holiday_authorized' => $holidayAuthorized,
             ]);
 
             $this->recordHistory(
@@ -96,9 +94,11 @@ class WorkScheduleService
                 abort(409, 'Jadwal yang sudah disetujui hanya dapat diubah melalui mekanisme revisi.');
             }
 
+            Employee::whereKey($locked->employee_id)->lockForUpdate()->firstOrFail();
+
             $tz = config('app.timezone');
-            $startAt = Carbon::parse($data['start_at'], $tz);
-            $endAt = Carbon::parse($data['end_at'], $tz);
+            $startAt = Carbon::parse($data['start_at'], $tz)->setTimezone($tz);
+            $endAt = Carbon::parse($data['end_at'], $tz)->setTimezone($tz);
 
             $this->validateTimeAndDuration($startAt, $endAt);
             $this->assertNoOverlap($locked->employee_id, $startAt, $endAt, $locked->id);
@@ -145,6 +145,13 @@ class WorkScheduleService
                 'Revisi hanya berlaku untuk jadwal berstatus Disetujui.'
             );
 
+            $employee = Employee::whereKey($locked->employee_id)->lockForUpdate()->firstOrFail();
+            if (! $employee->isActive()) {
+                throw ValidationException::withMessages([
+                    'employee_id' => 'Karyawan berstatus Nonaktif tidak dapat dibuatkan revisi jadwal kerja.',
+                ]);
+            }
+
             $changeNote = trim((string) ($data['change_note'] ?? ''));
             if ($changeNote === '') {
                 throw ValidationException::withMessages([
@@ -153,8 +160,8 @@ class WorkScheduleService
             }
 
             $tz = config('app.timezone');
-            $startAt = Carbon::parse($data['start_at'], $tz);
-            $endAt = Carbon::parse($data['end_at'], $tz);
+            $startAt = Carbon::parse($data['start_at'], $tz)->setTimezone($tz);
+            $endAt = Carbon::parse($data['end_at'], $tz)->setTimezone($tz);
 
             $this->validateTimeAndDuration($startAt, $endAt);
             $this->assertNoOverlap($locked->employee_id, $startAt, $endAt, $locked->id);
@@ -197,6 +204,14 @@ class WorkScheduleService
             ]);
 
             $this->recordHistory($revised, 'revised_created', null, $revised->status, $actor, $changeNote);
+            DB::table('attendances')
+                ->where('schedule_id', $locked->id)
+                ->update([
+                    'schedule_id' => $revised->id,
+                    'scheduled_start_at' => $revised->start_at->toDateTimeString(),
+                    'scheduled_end_at' => $revised->end_at->toDateTimeString(),
+                    'updated_at' => $now,
+                ]);
             $this->writeAudit($actor, 'revised', $revised->id, $before, $revised->toArray(), $ip);
 
             return $revised->fresh(['employee', 'requester', 'approver', 'histories']);
@@ -209,6 +224,7 @@ class WorkScheduleService
             $locked = EmployeeWorkSchedule::whereKey($schedule->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'Draft', 409, 'Hanya jadwal berstatus Draft yang dapat diajukan.');
 
+            Employee::whereKey($locked->employee_id)->lockForUpdate()->firstOrFail();
             $this->assertNoOverlap($locked->employee_id, $locked->start_at, $locked->end_at, $locked->id);
 
             $pendingStatus = config('tim1.schedule.pending_status', 'Menunggu Persetujuan');
@@ -232,7 +248,7 @@ class WorkScheduleService
             $locked = EmployeeWorkSchedule::whereKey($schedule->id)->lockForUpdate()->firstOrFail();
 
             abort_unless(
-                $approver->hasRole(config('tim1.schedule.approver_roles', ['operations', 'hr', 'super_admin'])),
+                MenuAccess::allowsAction($approver, 'tim1_schedule_approvals', 'approve'),
                 403,
                 'Anda tidak berwenang menyetujui jadwal kerja.'
             );
@@ -249,6 +265,7 @@ class WorkScheduleService
             );
 
             // Kunci & cek overlap terhadap jadwal lain yang sudah disetujui untuk karyawan sama
+            Employee::whereKey($locked->employee_id)->lockForUpdate()->firstOrFail();
             $this->assertNoOverlap($locked->employee_id, $locked->start_at, $locked->end_at, $locked->id);
 
             $approvedStatus = config('tim1.schedule.approved_status', 'Disetujui');
@@ -256,7 +273,6 @@ class WorkScheduleService
             $now = now();
 
             $isHoliday = $this->isHolidayDate($locked->start_at->toDateString(), $locked->employee_id);
-            $holidayAuthorized = $locked->is_holiday_authorized || $authorizeHoliday || ($isHoliday && $note !== null);
 
             $locked->update([
                 'status' => $approvedStatus,
@@ -265,7 +281,7 @@ class WorkScheduleService
                 'reviewed_by' => $approver->id,
                 'reviewed_at' => $now,
                 'change_note' => $note ?: $locked->change_note,
-                'is_holiday_authorized' => $isHoliday ? ($authorizeHoliday || $locked->is_holiday_authorized || true) : $locked->is_holiday_authorized,
+                'is_holiday_authorized' => $isHoliday ? ($authorizeHoliday || $locked->is_holiday_authorized) : $locked->is_holiday_authorized,
             ]);
 
             $this->recordHistory($locked, 'approved', $before['status'], $approvedStatus, $approver, $note ?: 'Jadwal disetujui.');
@@ -292,7 +308,7 @@ class WorkScheduleService
             $locked = EmployeeWorkSchedule::whereKey($schedule->id)->lockForUpdate()->firstOrFail();
 
             abort_unless(
-                $approver->hasRole(config('tim1.schedule.approver_roles', ['operations', 'hr', 'super_admin'])),
+                MenuAccess::allowsAction($approver, 'tim1_schedule_approvals', 'reject'),
                 403,
                 'Anda tidak berwenang menolak jadwal kerja.'
             );
