@@ -305,7 +305,10 @@
                                                  @click.self="openReturn = false" style="display: none">
                                                 <div class="modal-panel" role="dialog" aria-modal="true"
                                                      aria-labelledby="return-title-{{ $row->id }}">
-                                                    <h3 id="return-title-{{ $row->id }}">Kembalikan ke Draft</h3>
+                                                    <div class="modal-header">
+                                                        <h3 id="return-title-{{ $row->id }}">Kembalikan ke Draft</h3>
+                                                        <button type="button" class="btn secondary btn-sm" @click="openReturn = false" aria-label="Tutup">×</button>
+                                                    </div>
                                                     <p>Data akan dikembalikan ke Draft agar dapat diperbaiki oleh maker. Alasan wajib diisi dan akan tercatat di riwayat audit.</p>
                                                     <form method="POST" action="{{ route('modules.return', [$module, $row->id]) }}">
                                                         @csrf
@@ -331,7 +334,10 @@
                                                  @click.self="openCancel = false" style="display: none">
                                                 <div class="modal-panel" role="dialog" aria-modal="true"
                                                      aria-labelledby="cancel-title-{{ $row->id }}">
-                                                    <h3 id="cancel-title-{{ $row->id }}">Batalkan Pengeluaran</h3>
+                                                    <div class="modal-header">
+                                                        <h3 id="cancel-title-{{ $row->id }}">Batalkan Pengeluaran</h3>
+                                                        <button type="button" class="btn secondary btn-sm" @click="openCancel = false" aria-label="Tutup">×</button>
+                                                    </div>
                                                     <p>Transaksi yang sudah dibayar dibatalkan, bukan dihapus. Riwayat pembayaran dan audit trail tetap tersimpan. Alasan wajib diisi.</p>
                                                     <form method="POST" action="{{ route('modules.cancel', [$module, $row->id]) }}">
                                                         @csrf

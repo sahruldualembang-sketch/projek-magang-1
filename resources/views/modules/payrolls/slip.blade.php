@@ -27,12 +27,12 @@
     </div>
 </div>
 
-<article class="panel payslip-card" style="max-width: 820px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
-    <header class="payslip-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #202b38; padding-bottom: 20px; margin-bottom: 24px; gap: 16px; flex-wrap: wrap;">
+<article class="panel payslip-card" style="max-width: 820px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-card);">
+    <header class="payslip-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #14243A; padding-bottom: 20px; margin-bottom: 24px; gap: 16px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 16px;">
             <img src="{{ asset('assets/logo.webp') }}" alt="Logo PT Liny Jaya Informatika" style="width: 50px; height: 50px; object-fit: contain;">
             <div>
-                <h2 style="font-size: 18px; margin: 0; color: #1e293b; font-weight: 800; letter-spacing: 0.5px;">PT LINY JAYA INFORMATIKA</h2>
+                <h2 style="font-size: 18px; margin: 0; color: #14243A; font-weight: 800; letter-spacing: 0.5px;">PT LINY JAYA INFORMATIKA</h2>
                 <p style="margin: 3px 0 0; font-size: 11px; color: #64748b;">Sistem Informasi Manajemen & Penggajian Karyawan</p>
                 <p style="margin: 2px 0 0; font-size: 10px; color: #94a3b8;">Makassar, Sulawesi Selatan · sim.sistemlji.com</p>
             </div>

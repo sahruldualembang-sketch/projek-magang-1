@@ -25,7 +25,7 @@
             aria-haspopup="dialog"
             aria-controls="{{ $id }}-panel">
         <span x-text="label"></span>
-        <span class="month-picker-icon" aria-hidden="true">▦</span>
+        <span class="month-picker-icon" aria-hidden="true"><x-icon name="calendar" :size="15" /></span>
     </button>
 
     <div id="{{ $id }}-panel" class="month-picker-panel" x-show="open" x-cloak x-ref="panel"

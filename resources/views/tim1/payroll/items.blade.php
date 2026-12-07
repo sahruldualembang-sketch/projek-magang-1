@@ -86,12 +86,12 @@
             </table>
         </div>
 
-        <div class="panel" style="background: var(--green-soft); border-color: #b7e3ce; padding: 14px 18px; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div class="payroll-estimate-banner">
             <div>
-                <div>Tunjangan: <strong x-text="formatRupiah(sumByType('allowance'))"></strong> · Insentif: <strong x-text="formatRupiah(sumByType('incentive'))"></strong> · Potongan: <strong style="color: var(--red);" x-text="formatRupiah(sumByType('deduction'))"></strong></div>
+                <div>Tunjangan: <strong x-text="formatRupiah(sumByType('allowance'))"></strong> · Insentif: <strong x-text="formatRupiah(sumByType('incentive'))"></strong> · Potongan: <strong class="negative" x-text="formatRupiah(sumByType('deduction'))"></strong></div>
             </div>
-            <div style="font-size: 16px; color: #047857;">
-                Gaji Bersih: <strong x-text="formatRupiah(netSalary)"></strong>
+            <div style="font-size: 16px;">
+                Gaji Bersih: <strong class="amount" x-text="formatRupiah(netSalary)"></strong>
             </div>
         </div>
 

@@ -144,9 +144,9 @@
             </div>
         </div>
 
-        <div class="panel" style="background: var(--green-soft); border-color: #b7e3ce; padding: 14px 18px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center;">
-            <strong style="color: #065f46;">Estimasi Gaji Bersih (Dihitung ulang di server)</strong>
-            <strong style="font-size: 18px; color: #047857;" x-text="formatRupiah(netSalary)"></strong>
+        <div class="payroll-estimate-banner">
+            <strong>Estimasi Gaji Bersih (Dihitung ulang di server)</strong>
+            <strong class="amount" x-text="formatRupiah(netSalary)"></strong>
         </div>
 
         <div class="form-actions">

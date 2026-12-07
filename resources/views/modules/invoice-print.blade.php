@@ -21,9 +21,9 @@
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
         body {
-            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            color: #1e293b;
-            background: #eef2f7;
+            font-family: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #1E293B;
+            background: #F5F7FA;
             font-size: 13px;
             line-height: 1.5;
             -webkit-print-color-adjust: exact;
@@ -32,27 +32,27 @@
         .toolbar {
             position: sticky; top: 0; z-index: 10;
             display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-            padding: 12px 20px; background: #0f172a; color: #fff;
+            padding: 12px 20px; background: #14243A; color: #fff;
         }
-        .toolbar span { font-size: 12px; color: #94a3b8; }
+        .toolbar span { font-size: 12px; color: #94A3B8; }
         .toolbar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
         .btn {
             display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid transparent;
             font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; line-height: 1.2;
         }
-        .btn-primary { background: #047857; color: #fff; }
-        .btn-secondary { background: transparent; color: #e2e8f0; border-color: #475569; }
+        .btn-primary { background: #10B981; color: #fff; }
+        .btn-secondary { background: transparent; color: #E2E8F0; border-color: #475569; }
         .page {
             max-width: 820px; margin: 24px auto; background: #fff; padding: 40px;
-            border-radius: 10px; box-shadow: 0 8px 30px rgba(15, 23, 42, .12);
+            border-radius: 12px; border: 1px solid #E2E8F0; box-shadow: 0 8px 30px rgba(20, 36, 58, .10);
         }
         .doc-header {
             display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;
-            padding-bottom: 20px; border-bottom: 2px solid #0f172a; flex-wrap: wrap;
+            padding-bottom: 20px; border-bottom: 2px solid #14243A; flex-wrap: wrap;
         }
         .brand { display: flex; align-items: center; gap: 14px; }
         .brand img { width: 54px; height: 54px; object-fit: contain; }
-        .brand h1 { margin: 0; font-size: 17px; letter-spacing: .4px; color: #0f172a; }
+        .brand h1 { margin: 0; font-size: 17px; letter-spacing: .4px; color: #14243A; }
         .brand p { margin: 2px 0 0; font-size: 11px; color: #64748b; }
         .doc-title { text-align: right; }
         .doc-title .label {
@@ -61,22 +61,22 @@
             background: {{ $statusColor['bg'] }}; color: {{ $statusColor['fg'] }};
             border: 1px solid {{ $statusColor['bd'] }};
         }
-        .doc-title h2 { margin: 8px 0 0; font-size: 24px; letter-spacing: 2px; color: #0f172a; }
-        .doc-title .number { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #334155; }
+        .doc-title h2 { margin: 8px 0 0; font-size: 24px; letter-spacing: 2px; color: #14243A; }
+        .doc-title .number { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #1E293B; }
         .meta-grid {
             display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-            padding: 20px 0; border-bottom: 1px solid #e2e8f0;
+            padding: 20px 0; border-bottom: 1px solid #E2E8F0;
         }
         .meta-grid h3 {
-            margin: 0 0 6px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: #94a3b8;
+            margin: 0 0 6px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: #94A3B8;
         }
         .meta-grid p { margin: 0; font-size: 13px; }
-        .meta-grid .strong { font-weight: 700; color: #0f172a; }
-        .meta-grid .muted { color: #64748b; font-size: 12px; }
+        .meta-grid .strong { font-weight: 700; color: #14243A; }
+        .meta-grid .muted { color: #64748B; font-size: 12px; }
         .items-wrap { width: 100%; }
         table.items { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 12px; table-layout: fixed; }
         table.items thead th {
-            background: #0f172a; color: #fff; padding: 9px 10px; text-align: left;
+            background: #14243A; color: #fff; padding: 9px 10px; text-align: left;
             font-size: 10px; letter-spacing: .8px; text-transform: uppercase; font-weight: 600;
             overflow-wrap: break-word;
         }

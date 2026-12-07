@@ -187,8 +187,8 @@
                 </div>
             </div>
 
-            <div x-show="gpsStatus" style="padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 12px;"
-                 :style="gpsError ? 'background: var(--red-soft); color: var(--red); border: 1px solid #f4cccc;' : 'background: var(--blue-soft); color: var(--navy); border: 1px solid #b7e3ce;'">
+            <div x-show="gpsStatus" style="padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;"
+                 :style="gpsError ? 'background: var(--danger-soft); color: var(--danger); border: 1px solid #FECACA;' : 'background: var(--accent-light); color: var(--primary); border: 1px solid #A7F3D0;'">
                 <span x-text="gpsStatus"></span>
             </div>
 
@@ -205,7 +205,7 @@
                         <span style="color: var(--muted); font-size: 12px;">Belum ada titik lokasi. Klik "Ambil Titik Lokasi" di atas.</span>
                     </template>
                     <template x-if="locationAddress">
-                        <div style="margin-top: 6px; font-size: 12px; color: #3b4b63; line-height: 1.5;" x-text="locationAddress"></div>
+                        <div style="margin-top: 6px; font-size: 13px; color: var(--text-primary); line-height: 1.5;" x-text="locationAddress"></div>
                     </template>
                     <template x-if="! locationAddress && hasCoords">
                         <div style="margin-top: 6px; font-size: 11px; color: var(--muted);">Alamat akan dilengkapi otomatis saat laporan disimpan.</div>

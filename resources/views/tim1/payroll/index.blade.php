@@ -137,7 +137,7 @@
                             <td>Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}</td>
                             <td>Rp {{ number_format((float) ($payroll->allowance ?? 0), 0, ',', '.') }}</td>
                             <td>Rp {{ number_format((float) ($payroll->total_incentive ?? 0), 0, ',', '.') }}</td>
-                            <td style="color: #b91c1c;">- Rp {{ number_format((float) ($payroll->deduction ?? 0), 0, ',', '.') }}</td>
+                            <td class="negative">- Rp {{ number_format((float) ($payroll->deduction ?? 0), 0, ',', '.') }}</td>
                             <td class="strong">Rp {{ number_format((float) $payroll->net_salary, 0, ',', '.') }}</td>
                             <td>
                                 <span class="status {{ \Illuminate\Support\Str::slug($payroll->status) }}">{{ $payroll->status }}</span>

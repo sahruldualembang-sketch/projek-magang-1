@@ -88,8 +88,8 @@
     @can('approve', $schedule)
         <section class="panel" style="padding: 18px 22px;">
             <h2 style="margin: 0 0 12px; font-size: 15px;">Pemeriksaan & Persetujuan Jadwal</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
-                <form method="POST" action="{{ route('tim1.schedules.approve', $schedule) }}" style="border: 1px solid #cce7d8; background: #f4fbf7; padding: 14px; border-radius: 10px;">
+            <div class="approval-grid">
+                <form method="POST" action="{{ route('tim1.schedules.approve', $schedule) }}" class="approval-box approval-box--approve">
                     @csrf
                     @if($fromApprovals)
                         <input type="hidden" name="from" value="approvals">
@@ -108,7 +108,7 @@
                     <button class="btn primary" type="submit">✓ Setujui Jadwal</button>
                 </form>
 
-                <form method="POST" action="{{ route('tim1.schedules.reject', $schedule) }}" style="border: 1px solid #f5cccc; background: #fff7f7; padding: 14px; border-radius: 10px;">
+                <form method="POST" action="{{ route('tim1.schedules.reject', $schedule) }}" class="approval-box approval-box--reject">
                     @csrf
                     @if($fromApprovals)
                         <input type="hidden" name="from" value="approvals">
@@ -148,9 +148,9 @@
             }
         @endphp
 
-        <section class="panel" style="padding: 18px 22px; background: #fffbf2; border-color: #f0dfb9;">
-            <h2 style="margin: 0 0 6px; font-size: 15px; color: #8a5a12;">Menunggu Persetujuan Pihak Lain</h2>
-            <p style="margin: 0; color: #6b5326; font-size: 12px; line-height: 1.65;">{{ $reason }}</p>
+        <section class="panel approval-box approval-box--wait" style="padding: 18px 22px;">
+            <h2 style="margin: 0 0 6px; font-size: 15px;">Menunggu Persetujuan Pihak Lain</h2>
+            <p style="margin: 0; font-size: 13px; line-height: 1.65;">{{ $reason }}</p>
         </section>
     @endif
 

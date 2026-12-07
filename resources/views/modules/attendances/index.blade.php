@@ -96,7 +96,7 @@
                                 </form>
                             @endif
                         @else
-                            <span class="attendance-source-tag" style="border-color: #dbe4f0; background: #f4f7fb; color: #4a5d78;">
+                            <span class="attendance-source-tag" style="border-color: var(--border); background: var(--surface-secondary); color: var(--text-secondary);">
                                 Absensi masuk/pulang hanya melalui aplikasi presensi perusahaan.
                             </span>
                         @endif
@@ -115,9 +115,9 @@
                 @endif
             </section>
 
-            <div class="panel" style="margin-bottom: 20px; border-left: 4px solid #3b82f6; background: #f8fafc; padding: 14px 18px; border-radius: 8px;">
-                <strong style="color: #1e40af; font-size: 12px;">ℹ Integrasi Presensi Aplikasi</strong>
-                <p style="margin: 4px 0 0; font-size: 11px; color: #475569;">Presensi harian (masuk/pulang) dicatat langsung melalui aplikasi presensi perusahaan. Halaman ini menyajikan rekapitulasi data kehadiran resmi Anda.</p>
+            <div class="corporate-info-callout">
+                <strong>ℹ Integrasi Presensi Aplikasi</strong>
+                <p>Presensi harian (masuk/pulang) dicatat langsung melalui aplikasi presensi perusahaan. Halaman ini menyajikan rekapitulasi data kehadiran resmi Anda.</p>
             </div>
 
             @if(config('tim1.attendance.leave_request_enabled', false))

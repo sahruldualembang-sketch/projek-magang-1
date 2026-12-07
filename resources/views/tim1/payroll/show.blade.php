@@ -143,8 +143,8 @@
             <h2 style="margin: 0 0 6px; font-size: 15px;">Keputusan Persetujuan Slip Gaji (Direktur)</h2>
             <p style="margin: 0 0 14px; color: var(--muted); font-size: 12px;">Hanya Direktur yang dapat menyetujui atau menolak slip gaji. Penolakan wajib disertai alasan.</p>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-                <form method="POST" action="{{ route('tim1.payroll.approve', $payroll) }}" style="border: 1px solid #cce7d8; background: #f4fbf7; padding: 14px; border-radius: 10px;">
+            <div class="approval-grid">
+                <form method="POST" action="{{ route('tim1.payroll.approve', $payroll) }}" class="approval-box approval-box--approve">
                     @csrf
                     <label class="field" style="margin-bottom: 10px;">
                         <span>Catatan Persetujuan (opsional)</span>
@@ -153,7 +153,7 @@
                     <button class="btn primary" type="submit">✓ Setujui Slip Gaji</button>
                 </form>
 
-                <form method="POST" action="{{ route('tim1.payroll.reject', $payroll) }}" style="border: 1px solid #f5cccc; background: #fff7f7; padding: 14px; border-radius: 10px;">
+                <form method="POST" action="{{ route('tim1.payroll.reject', $payroll) }}" class="approval-box approval-box--reject">
                     @csrf
                     <label class="field" style="margin-bottom: 10px;">
                         <span>Alasan Penolakan <em>*</em></span>

@@ -52,10 +52,10 @@
             @endif
         </dl>
 
-        <div style="margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--blue-soft); font-size: 12px;">
+        <div style="margin-top: 16px; padding: 14px 16px; border-radius: 10px; border: 1px solid #A7F3D0; background: var(--accent-light); font-size: 13px;">
             <strong>Lokasi Kunjungan:</strong>
             @if($report->location_address)
-                <div style="margin: 4px 0 6px; font-weight: 600; color: #2b3b52; line-height: 1.5;">{{ $report->location_address }}</div>
+                <div style="margin: 4px 0 6px; font-weight: 600; color: var(--text-primary); line-height: 1.5;">{{ $report->location_address }}</div>
             @endif
 
             @if($report->location_maps_url || $report->hasCoordinates())
