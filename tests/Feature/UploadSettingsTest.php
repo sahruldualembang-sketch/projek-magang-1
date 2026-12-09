@@ -181,4 +181,54 @@ class UploadSettingsTest extends TestCase
             ])
             ->assertRedirect();
     }
+
+    public function test_failed_module_update_cleans_up_newly_uploaded_orphan_file(): void
+    {
+        Storage::fake('local');
+        $admin = $this->makeUser('super_admin');
+
+        $clientId = DB::table('clients')->insertGetId([
+            'client_code' => 'KLN-ORPH-1',
+            'company_name' => 'PT Klien Orphan',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $invoiceId = DB::table('invoices')->insertGetId([
+            'invoice_number' => 'INV-ORPH-001',
+            'client_id' => $clientId,
+            'issue_date' => '2026-12-09',
+            'subtotal' => 500000,
+            'tax_amount' => 0,
+            'total_amount' => 500000,
+            'amount_paid' => 400000,
+            'status' => 'Sebagian Dibayar',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('payments')->insert([
+            'payment_number' => 'PAY-ORPH-001',
+            'invoice_id' => $invoiceId,
+            'payment_date' => '2026-12-09',
+            'amount' => 400000,
+            'payment_type' => 'Cicilan',
+            'is_dp' => false,
+            'payment_method' => 'Transfer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('modules.update', ['invoices', $invoiceId]), [
+                'invoice_number' => 'INV-ORPH-001',
+                'client_id' => $clientId,
+                'issue_date' => '2026-12-09',
+                'subtotal' => 100000,
+                'tax_amount' => 0,
+                'status' => 'Sebagian Dibayar',
+                'attachment' => UploadedFile::fake()->create('orphan.pdf', 100, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('subtotal');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('invoices'));
+    }
 }

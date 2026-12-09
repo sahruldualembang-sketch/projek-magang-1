@@ -19,7 +19,7 @@
             @if(in_array($module, ['utang', 'money_debts', 'goods_debts'], true))
                 <a class="btn secondary" href="{{ route('debts.index') }}">← Daftar Utang Terpadu</a>
             @endif
-            @if(auth()->user()->role !== 'staff' && (! $workflow || auth()->user()->hasRole($workflow['maker_roles'])))
+            @if(auth()->user()->role !== 'staff' && (! $workflow || auth()->user()->hasRole($workflow['maker_roles'])) && \App\Support\MenuAccess::allowsAction(auth()->user(), $module, 'create'))
                 @php
                     $activeLetterType = ($module === 'letters' && in_array($filters['letter_type'] ?? '', ['Surat Masuk', 'Surat Keluar'], true))
                         ? $filters['letter_type']
@@ -236,7 +236,11 @@
                                         {{ \Carbon\Carbon::parse($value)->format('d/m/Y') }}
                                     @elseif($field['type'] === 'file')
                                         @if($row->file_path)
-                                            <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Unduh file ↗</a>
+                                            @if(\App\Support\MenuAccess::allowsAction($u, $module, 'download'))
+                                                <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Unduh file ↗</a>
+                                            @else
+                                                <span class="muted">Terlampir</span>
+                                            @endif
                                         @else
                                             <span class="muted">—</span>
                                         @endif
@@ -274,6 +278,7 @@
                                     $isChecker = $workflow && auth()->user()->hasRole($workflow['checker_roles']);
                                     $isApprover = $isChecker;
                                     $canEdit = auth()->user()->role !== 'staff'
+                                        && \App\Support\MenuAccess::allowsAction($u, $module, 'update')
                                         && (! $workflow || ($isMaker && in_array($status, $workflow['editable_statuses'], true)));
                                     $approvalFrom = $workflow
                                         ? ($workflow['pending_status'] ? [$workflow['pending_status']] : [$workflow['draft_status']])
@@ -391,7 +396,7 @@
                                         <a href="{{ route('debts.payment.create', [$module, $row->id]) }}">Bayar/Cicil</a>
                                     @endif
 
-                                    @if(! $workflow && auth()->user()->role !== 'staff' && ! in_array($module, ['payrolls', 'invoices', 'expenses', 'money_debts', 'goods_debts']))
+                                    @if(! $workflow && auth()->user()->role !== 'staff' && ! in_array($module, ['payrolls', 'invoices', 'expenses', 'money_debts', 'goods_debts']) && \App\Support\MenuAccess::allowsAction($u, $module, 'delete'))
                                         <form method="POST" action="{{ route('modules.destroy', [$module, $row->id]) }}"
                                               onsubmit="return confirm('Yakin ingin menghapus data ini?')">
                                             @csrf

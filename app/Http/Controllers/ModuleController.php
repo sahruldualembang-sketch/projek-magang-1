@@ -478,7 +478,12 @@ private function definition(string $module, string $ability = 'read'): array
              $end = $this->normalizeFilterValue($filterFields[$range['end']]['type'] ?? 'date', $filters[$range['end']] ?? '');
 
              if ($start !== '' && $end !== '' && $end < $start) {
-                 return redirect()->route('modules.index', $module)
+                 $redirectParams = ['module' => $module];
+                 if ($module === 'letters' && in_array($r->query('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
+                     $redirectParams['letter_type'] = (string) $r->query('letter_type');
+                 }
+
+                 return redirect()->route('modules.index', $redirectParams)
                      ->withErrors([
                          $range['end'] => 'Nilai akhir tidak boleh sebelum nilai mulai.',
                      ])
@@ -634,47 +639,56 @@ if (! empty($d['track_actors'])) {
          $data['paid_amount'] = 0.0;
          $data['remaining_amount'] = round((float) $data['total_value'], 2);
      }
-     if ($module === 'invoices') {
-         $this->assertInvoiceOrderIntegrity($data);
-     }
-     if ($module === 'payments') {
-         $data['recorded_by'] = auth()->id();
-         $data['payment_type'] = $data['payment_type'] ?? 'Cicilan';
-         $data['is_dp'] = ($data['payment_type'] === 'DP');
-     }
+     $uploadedPath = $data['file_path'] ?? null;
 
-     $id = DB::transaction(function () use ($d, $module, &$data, $numField) {
-         if ($module === 'payments') {
-             DB::table('invoices')->where('id', (int) $data['invoice_id'])->lockForUpdate()->first();
-             $this->assertPaymentWithinOutstanding((int) $data['invoice_id'], (float) $data['amount'], null, (string) ($data['payment_type'] ?? 'Cicilan'));
-         }
-
-         $insertedId = null;
-         $attempts = $numField ? 3 : 1;
-         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
-             try {
-                 $insertedId = DB::table($d['table'])->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
-                 break;
-             } catch (UniqueConstraintViolationException $e) {
-                 // Nomor otomatis dapat bentrok bila dua permintaan dibuat bersamaan:
-                 // buat nomor baru lalu coba lagi. Error lain tetap dilempar.
-                 if (! $numField || $attempt === $attempts) {
-                     throw $e;
-                 }
-                 $data[$numField] = $this->generateNumber($module);
-             }
-         }
-
-         if ($module === 'payments') {
-             $this->recalcInvoice((int) $data['invoice_id']);
-         }
-
+     try {
          if ($module === 'invoices') {
-             $this->recalcInvoice((int) $insertedId);
+             $this->assertInvoiceOrderIntegrity($data);
+         }
+         if ($module === 'payments') {
+             $data['recorded_by'] = auth()->id();
+             $data['payment_type'] = $data['payment_type'] ?? 'Cicilan';
+             $data['is_dp'] = ($data['payment_type'] === 'DP');
          }
 
-         return $insertedId;
-     });
+         $id = DB::transaction(function () use ($d, $module, &$data, $numField) {
+             if ($module === 'payments') {
+                 DB::table('invoices')->where('id', (int) $data['invoice_id'])->lockForUpdate()->first();
+                 $this->assertPaymentWithinOutstanding((int) $data['invoice_id'], (float) $data['amount'], null, (string) ($data['payment_type'] ?? 'Cicilan'));
+             }
+
+             $insertedId = null;
+             $attempts = $numField ? 3 : 1;
+             for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+                 try {
+                     $insertedId = DB::table($d['table'])->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
+                     break;
+                 } catch (UniqueConstraintViolationException $e) {
+                     // Nomor otomatis dapat bentrok bila dua permintaan dibuat bersamaan:
+                     // buat nomor baru lalu coba lagi. Error lain tetap dilempar.
+                     if (! $numField || $attempt === $attempts) {
+                         throw $e;
+                     }
+                     $data[$numField] = $this->generateNumber($module);
+                 }
+             }
+
+             if ($module === 'payments') {
+                 $this->recalcInvoice((int) $data['invoice_id']);
+             }
+
+             if ($module === 'invoices') {
+                 $this->recalcInvoice((int) $insertedId);
+             }
+
+             return $insertedId;
+         });
+     } catch (\Throwable $e) {
+         if ($uploadedPath) {
+             Storage::disk('local')->delete($uploadedPath);
+         }
+         throw $e;
+     }
      $this->audit($module, 'created', $id, null, $data);
 
      if ($module === 'activities' && ! empty($data['order_id'])) {
@@ -801,115 +815,123 @@ if (! empty($d['track_actors'])) {
          $data = $this->applyWorkflowDefaults($d, $data, $before);
      }
 
+     $newUploadedPath = $data['file_path'] ?? null;
      if (isset($data['file_path']) && $before->file_path) {
          $data['_old_file'] = $before->file_path;
      }
      $oldFile = $data['_old_file'] ?? null;
      unset($data['_old_file']);
 
-     if ($module === 'invoices') {
-         $this->assertInvoiceOrderIntegrity($data, $id);
-         $alreadyPaid = round((float) DB::table('payments')->where('invoice_id', $id)->sum('amount'), 2);
-         if ((float) ($data['total_amount'] ?? 0) < $alreadyPaid - 0.005) {
-             throw \Illuminate\Validation\ValidationException::withMessages([
-                 'subtotal' => 'Total invoice tidak boleh lebih kecil dari pembayaran yang sudah tercatat (' . number_format($alreadyPaid, 0, ',', '.') . ').',
-             ]);
-         }
-         if (($data['status'] ?? '') === 'Dibatalkan' && $alreadyPaid > 0.005) {
-             throw \Illuminate\Validation\ValidationException::withMessages([
-                 'status' => 'Invoice yang sudah memiliki pembayaran tidak dapat dibatalkan.',
-             ]);
-         }
-     }
-
-     if ($module === 'payments') {
-         $data['recorded_by'] = auth()->id();
-         $data['payment_type'] = $data['payment_type'] ?? 'Cicilan';
-         $data['is_dp'] = ($data['payment_type'] === 'DP');
-     }
-
-     if ($module === 'money_debts') {
-         $paid = round((float) ($before->paid_amount ?? 0), 2);
-         $principal = round((float) $data['principal'], 2);
-         if ($principal < $paid - 0.005) {
-             throw \Illuminate\Validation\ValidationException::withMessages([
-                 'principal' => 'Nominal pokok tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
-             ]);
-         }
-         $hasDebtPayments = DB::table('debt_payments')->where('money_debt_id', $id)->exists();
-         if (($data['status'] ?? '') === 'Dibatalkan') {
-             if ($hasDebtPayments) {
-                 throw \Illuminate\Validation\ValidationException::withMessages([
-                     'status' => 'Utang yang sudah memiliki cicilan pembayaran tidak dapat dibatalkan.',
-                 ]);
-             }
-             $data['remaining_amount'] = 0.0;
-         } else {
-             $remaining = round(max($principal - $paid, 0), 2);
-             $data['remaining_amount'] = $remaining;
-             if ($remaining <= 0) {
-                 $data['status'] = 'Lunas';
-             } elseif (($data['status'] ?? '') === 'Lunas') {
-                 throw \Illuminate\Validation\ValidationException::withMessages([
-                     'status' => 'Status Lunas hanya ditetapkan otomatis setelah seluruh sisa utang dibayar.',
-                 ]);
-             } elseif ($paid > 0 && ! in_array($data['status'] ?? '', ['Jatuh Tempo'], true)) {
-                 $data['status'] = 'Dibayar Sebagian';
-             }
-         }
-     }
-     if ($module === 'goods_debts') {
-         $paid = round((float) ($before->paid_amount ?? 0), 2);
-         $totalValue = round((float) ($data['total_value'] ?? 0), 2);
-         if ($totalValue < $paid - 0.005) {
-             throw \Illuminate\Validation\ValidationException::withMessages([
-                 'unit_price' => 'Total nilai tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
-             ]);
-         }
-         $hasDebtPayments = DB::table('debt_payments')->where('goods_debt_id', $id)->exists();
-         if (($data['payment_status'] ?? '') === 'Dibatalkan') {
-             if ($hasDebtPayments) {
-                 throw \Illuminate\Validation\ValidationException::withMessages([
-                     'payment_status' => 'Utang barang yang sudah memiliki cicilan pembayaran tidak dapat dibatalkan.',
-                 ]);
-             }
-             $data['remaining_amount'] = 0.0;
-         } else {
-             $remaining = round(max($totalValue - $paid, 0), 2);
-             $data['remaining_amount'] = $remaining;
-             if ($remaining <= 0) {
-                 $data['payment_status'] = 'Lunas';
-             } elseif (($data['payment_status'] ?? '') === 'Lunas') {
-                 throw \Illuminate\Validation\ValidationException::withMessages([
-                     'payment_status' => 'Status Lunas hanya ditetapkan otomatis setelah seluruh sisa utang dibayar.',
-                 ]);
-             } elseif ($paid > 0 && ! in_array($data['payment_status'] ?? '', ['Jatuh Tempo'], true)) {
-                 $data['payment_status'] = 'Dibayar Sebagian';
-             }
-         }
-     }
-
-     DB::transaction(function () use ($d, $module, $id, $before, $data): void {
-         if ($module === 'payments') {
-             DB::table('invoices')->where('id', (int) $data['invoice_id'])->lockForUpdate()->first();
-             $this->assertPaymentWithinOutstanding((int) $data['invoice_id'], (float) $data['amount'], $id, (string) ($data['payment_type'] ?? 'Cicilan'));
-         }
-
-         DB::table($d['table'])->where('id', $id)->update($data + ['updated_at' => now()]);
-         $this->audit($module, 'updated', $id, (array) $before, $data);
-
-         if ($module === 'payments') {
-             $oldInvoice = isset($before->invoice_id) ? (int) $before->invoice_id : null;
-             if ($oldInvoice && $oldInvoice !== (int) $data['invoice_id']) {
-                 $this->recalcInvoice($oldInvoice);
-             }
-             $this->recalcInvoice((int) $data['invoice_id']);
-         }
-
+     try {
          if ($module === 'invoices') {
-             $this->recalcInvoice($id);
+             $this->assertInvoiceOrderIntegrity($data, $id);
+             $alreadyPaid = round((float) DB::table('payments')->where('invoice_id', $id)->sum('amount'), 2);
+             if ((float) ($data['total_amount'] ?? 0) < $alreadyPaid - 0.005) {
+                 throw \Illuminate\Validation\ValidationException::withMessages([
+                     'subtotal' => 'Total invoice tidak boleh lebih kecil dari pembayaran yang sudah tercatat (' . number_format($alreadyPaid, 0, ',', '.') . ').',
+                 ]);
+             }
+             if (($data['status'] ?? '') === 'Dibatalkan' && $alreadyPaid > 0.005) {
+                 throw \Illuminate\Validation\ValidationException::withMessages([
+                     'status' => 'Invoice yang sudah memiliki pembayaran tidak dapat dibatalkan.',
+                 ]);
+             }
          }
-     });
+
+         if ($module === 'payments') {
+             $data['recorded_by'] = auth()->id();
+             $data['payment_type'] = $data['payment_type'] ?? 'Cicilan';
+             $data['is_dp'] = ($data['payment_type'] === 'DP');
+         }
+
+         if ($module === 'money_debts') {
+             $paid = round((float) ($before->paid_amount ?? 0), 2);
+             $principal = round((float) $data['principal'], 2);
+             if ($principal < $paid - 0.005) {
+                 throw \Illuminate\Validation\ValidationException::withMessages([
+                     'principal' => 'Nominal pokok tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
+                 ]);
+             }
+             $hasDebtPayments = DB::table('debt_payments')->where('money_debt_id', $id)->exists();
+             if (($data['status'] ?? '') === 'Dibatalkan') {
+                 if ($hasDebtPayments) {
+                     throw \Illuminate\Validation\ValidationException::withMessages([
+                         'status' => 'Utang yang sudah memiliki cicilan pembayaran tidak dapat dibatalkan.',
+                     ]);
+                 }
+                 $data['remaining_amount'] = 0.0;
+             } else {
+                 $remaining = round(max($principal - $paid, 0), 2);
+                 $data['remaining_amount'] = $remaining;
+                 if ($remaining <= 0) {
+                     $data['status'] = 'Lunas';
+                 } elseif (($data['status'] ?? '') === 'Lunas') {
+                     throw \Illuminate\Validation\ValidationException::withMessages([
+                         'status' => 'Status Lunas hanya ditetapkan otomatis setelah seluruh sisa utang dibayar.',
+                     ]);
+                 } elseif ($paid > 0 && ! in_array($data['status'] ?? '', ['Jatuh Tempo'], true)) {
+                     $data['status'] = 'Dibayar Sebagian';
+                 }
+             }
+         }
+         if ($module === 'goods_debts') {
+             $paid = round((float) ($before->paid_amount ?? 0), 2);
+             $totalValue = round((float) ($data['total_value'] ?? 0), 2);
+             if ($totalValue < $paid - 0.005) {
+                 throw \Illuminate\Validation\ValidationException::withMessages([
+                     'unit_price' => 'Total nilai tidak boleh lebih kecil dari jumlah yang sudah dibayar.',
+                 ]);
+             }
+             $hasDebtPayments = DB::table('debt_payments')->where('goods_debt_id', $id)->exists();
+             if (($data['payment_status'] ?? '') === 'Dibatalkan') {
+                 if ($hasDebtPayments) {
+                     throw \Illuminate\Validation\ValidationException::withMessages([
+                         'payment_status' => 'Utang barang yang sudah memiliki cicilan pembayaran tidak dapat dibatalkan.',
+                     ]);
+                 }
+                 $data['remaining_amount'] = 0.0;
+             } else {
+                 $remaining = round(max($totalValue - $paid, 0), 2);
+                 $data['remaining_amount'] = $remaining;
+                 if ($remaining <= 0) {
+                     $data['payment_status'] = 'Lunas';
+                 } elseif (($data['payment_status'] ?? '') === 'Lunas') {
+                     throw \Illuminate\Validation\ValidationException::withMessages([
+                         'payment_status' => 'Status Lunas hanya ditetapkan otomatis setelah seluruh sisa utang dibayar.',
+                     ]);
+                 } elseif ($paid > 0 && ! in_array($data['payment_status'] ?? '', ['Jatuh Tempo'], true)) {
+                     $data['payment_status'] = 'Dibayar Sebagian';
+                 }
+             }
+         }
+
+         DB::transaction(function () use ($d, $module, $id, $before, $data): void {
+             if ($module === 'payments') {
+                 DB::table('invoices')->where('id', (int) $data['invoice_id'])->lockForUpdate()->first();
+                 $this->assertPaymentWithinOutstanding((int) $data['invoice_id'], (float) $data['amount'], $id, (string) ($data['payment_type'] ?? 'Cicilan'));
+             }
+
+             DB::table($d['table'])->where('id', $id)->update($data + ['updated_at' => now()]);
+             $this->audit($module, 'updated', $id, (array) $before, $data);
+
+             if ($module === 'payments') {
+                 $oldInvoice = isset($before->invoice_id) ? (int) $before->invoice_id : null;
+                 if ($oldInvoice && $oldInvoice !== (int) $data['invoice_id']) {
+                     $this->recalcInvoice($oldInvoice);
+                 }
+                 $this->recalcInvoice((int) $data['invoice_id']);
+             }
+
+             if ($module === 'invoices') {
+                 $this->recalcInvoice($id);
+             }
+         });
+     } catch (\Throwable $e) {
+         if ($newUploadedPath) {
+             Storage::disk('local')->delete($newUploadedPath);
+         }
+         throw $e;
+     }
 
      if ($module === 'expense_categories' && ! empty($data['name']) && $data['name'] !== ($before->name ?? null)) {
          DB::table('expenses')->where('expense_category_id', $id)->update([

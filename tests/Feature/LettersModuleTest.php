@@ -198,5 +198,34 @@ class LettersModuleTest extends TestCase
         $this->actingAs($hr->fresh())
             ->get(route('modules.file', ['letters', $letterId]))
             ->assertForbidden();
+
+        // Cabut create/update/delete/download -> tombol aksi tidak dirender pada tabel
+        $viewOnly = array_values(array_filter(
+            $remaining,
+            fn (string $p): bool => ! str_starts_with($p, 'action:letters.')
+        ));
+        MenuAccess::sync($hr, $viewOnly, $admin->id);
+
+        $this->actingAs($hr->fresh())
+            ->get(route('modules.index', 'letters'))
+            ->assertOk()
+            ->assertDontSee('Tambah Surat')
+            ->assertDontSee('Unduh file ↗')
+            ->assertSee('Terlampir')
+            ->assertDontSee('Yakin ingin menghapus data ini?')
+            ->assertDontSee(route('modules.edit', ['letters', $letterId]));
+
+        // Error rentang tanggal pada tab Surat Masuk tetap mempertahankan tab Surat Masuk
+        $this->actingAs($admin)
+            ->get(route('modules.index', [
+                'module' => 'letters',
+                'letter_type' => 'Surat Masuk',
+                'tanggal_mulai' => '2026-12-10',
+                'tanggal_akhir' => '2026-12-01',
+            ]))
+            ->assertRedirect(route('modules.index', [
+                'module' => 'letters',
+                'letter_type' => 'Surat Masuk',
+            ]));
     }
 }

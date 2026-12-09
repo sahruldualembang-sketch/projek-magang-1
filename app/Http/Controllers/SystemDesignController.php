@@ -26,9 +26,6 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
  */
 class SystemDesignController extends Controller
 {
-    /** Batas unggah validasi: 500 MB sesuai target PRD. */
-    private const MAX_UPLOAD_KB = 512000;
-
     private const DESIGN_EXTENSIONS = ['fig', 'pdf', 'zip', 'png', 'jpg', 'jpeg'];
 
     private const BACKUP_EXTENSIONS = ['zip', 'rar', 'gz'];

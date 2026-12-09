@@ -132,13 +132,18 @@
         <form class="toolbar" method="POST" action="{{ route('settings.attendance.holidays.store') }}" style="margin-bottom: 20px;">
             @csrf
             <label class="search-field">
-                <span>Tanggal Libur</span>
-                <input type="date" name="holiday_date" required>
+                <span>Tanggal Libur / Mulai</span>
+                <input type="date" name="holiday_date" value="{{ old('holiday_date') }}" required>
                 @error('holiday_date')<small class="field-error">{{ $message }}</small>@enderror
+            </label>
+            <label class="search-field">
+                <span>Sampai Tanggal (Opsional)</span>
+                <input type="date" name="holiday_end_date" value="{{ old('holiday_end_date') }}">
+                @error('holiday_end_date')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <label class="search-field" style="flex: 2;">
                 <span>Keterangan Libur</span>
-                <input type="text" name="description" placeholder="Contoh: Tahun Baru, Idul Fitri, Hari Kemerdekaan" required maxlength="150">
+                <input type="text" name="description" value="{{ old('description') }}" placeholder="Contoh: Tahun Baru, Idul Fitri, Cuti Bersama" required maxlength="150">
                 @error('description')<small class="field-error">{{ $message }}</small>@enderror
             </label>
             <button class="btn primary" type="submit">＋ Tambah Hari Libur</button>

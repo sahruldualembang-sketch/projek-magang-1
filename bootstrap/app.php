@@ -7,6 +7,8 @@ use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,5 +29,16 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Konfigurasi penanganan exception produksi dapat ditambahkan di sini.
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            $limit = ini_get('post_max_size') ?: 'server';
+            $message = "Ukuran file atau permintaan melebihi batas maksimal server PHP ({$limit}).";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 413);
+            }
+
+            $referer = $request->headers->get('referer');
+
+            return redirect($referer ?: url('/'))->with('error', $message);
+        });
     })->create();

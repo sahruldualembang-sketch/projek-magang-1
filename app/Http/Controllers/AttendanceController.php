@@ -417,14 +417,81 @@ class AttendanceController extends Controller
     {
         abort_unless(auth()->user()->hasRole(['super_admin']), 403);
         $data = $r->validate([
-            'holiday_date' => ['required', 'date_format:Y-m-d', 'unique:company_holidays,holiday_date'],
+            'holiday_date' => ['required', 'date_format:Y-m-d'],
+            'holiday_end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:holiday_date'],
             'description' => ['required', 'string', 'max:150'],
+        ], [
+            'holiday_end_date.after_or_equal' => 'Tanggal selesai libur tidak boleh sebelum tanggal mulai.',
         ]);
 
-        $id = DB::table('company_holidays')->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
-        $this->writeAudit('company_holidays', 'created', $id, null, $data, $r);
+        $start = Carbon::createFromFormat('Y-m-d', $data['holiday_date'])->startOfDay();
+        $end = ! empty($data['holiday_end_date'])
+            ? Carbon::createFromFormat('Y-m-d', $data['holiday_end_date'])->startOfDay()
+            : $start->copy();
 
-        return redirect()->route('settings.attendance')->with('success', 'Hari libur berhasil ditambahkan.');
+        $totalDays = (int) $start->diffInDays($end) + 1;
+        if ($totalDays > 60) {
+            throw ValidationException::withMessages([
+                'holiday_end_date' => 'Rentang hari libur maksimal 60 hari dalam sekali simpan.',
+            ]);
+        }
+
+        $dates = [];
+        for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
+            $dates[] = $cursor->toDateString();
+        }
+
+        $existing = DB::table('company_holidays')
+            ->whereIn('holiday_date', $dates)
+            ->pluck('holiday_date')
+            ->all();
+        $newDates = array_values(array_diff($dates, $existing));
+
+        if ($newDates === []) {
+            throw ValidationException::withMessages([
+                'holiday_date' => count($dates) === 1
+                    ? 'Tanggal libur tersebut sudah terdaftar.'
+                    : 'Seluruh tanggal pada rentang tersebut sudah terdaftar.',
+            ]);
+        }
+
+        $now = now();
+        $insertedCount = DB::transaction(function () use ($newDates, $data, $now, $r): int {
+            $count = 0;
+            foreach ($newDates as $date) {
+                $payload = [
+                    'holiday_date' => $date,
+                    'description' => $data['description'],
+                ];
+                $affected = DB::table('company_holidays')->insertOrIgnore($payload + [
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                if ($affected > 0) {
+                    $id = (int) DB::table('company_holidays')->where('holiday_date', $date)->value('id');
+                    $this->writeAudit('company_holidays', 'created', $id, null, $payload, $r);
+                    $count++;
+                }
+            }
+
+            return $count;
+        });
+
+        if ($insertedCount === 0) {
+            throw ValidationException::withMessages([
+                'holiday_date' => count($dates) === 1
+                    ? 'Tanggal libur tersebut sudah terdaftar.'
+                    : 'Seluruh tanggal pada rentang tersebut sudah terdaftar.',
+            ]);
+        }
+
+        $skippedCount = count($dates) - $insertedCount;
+        $message = $insertedCount === 1 && count($dates) === 1
+            ? 'Hari libur berhasil ditambahkan.'
+            : "{$insertedCount} hari libur berhasil ditambahkan"
+                . ($skippedCount > 0 ? " ({$skippedCount} tanggal yang sudah terdaftar dilewati)." : '.');
+
+        return redirect()->route('settings.attendance')->with('success', $message);
     }
 
     public function destroyHoliday(Request $r, int $id): RedirectResponse

@@ -194,6 +194,52 @@ class ProductionReadinessAuditTest extends TestCase
         $this->assertDatabaseMissing('company_holidays', ['id' => $holiday->id]);
     }
 
+    public function test_super_admin_can_add_multi_day_company_holiday_range(): void
+    {
+        $admin = User::create([
+            'name' => 'Super Admin Range',
+            'email' => 'admin-holiday-range@example.com',
+            'password' => 'KataSandiKuat123!',
+            'role' => 'super_admin',
+            'is_active' => true,
+        ]);
+
+        // Pre-seed 1 tanggal di tengah rentang agar teruji dilewati tanpa gagal
+        DB::table('company_holidays')->insert([
+            'holiday_date' => '2026-12-25',
+            'description' => 'Hari Raya Natal',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Rentang terbalik ditolak
+        $this->actingAs($admin)->post(route('settings.attendance.holidays.store'), [
+            'holiday_date' => '2026-12-26',
+            'holiday_end_date' => '2026-12-24',
+            'description' => 'Cuti Bersama',
+        ])->assertSessionHasErrors('holiday_end_date');
+
+        // Rentang 24-26 Des menambah 24 & 26 serta melewati 25 yang sudah ada
+        $this->actingAs($admin)->post(route('settings.attendance.holidays.store'), [
+            'holiday_date' => '2026-12-24',
+            'holiday_end_date' => '2026-12-26',
+            'description' => 'Cuti Bersama Natal',
+        ])->assertRedirect(route('settings.attendance'));
+
+        $this->assertDatabaseHas('company_holidays', [
+            'holiday_date' => '2026-12-24',
+            'description' => 'Cuti Bersama Natal',
+        ]);
+        $this->assertDatabaseHas('company_holidays', [
+            'holiday_date' => '2026-12-25',
+            'description' => 'Hari Raya Natal',
+        ]);
+        $this->assertDatabaseHas('company_holidays', [
+            'holiday_date' => '2026-12-26',
+            'description' => 'Cuti Bersama Natal',
+        ]);
+    }
+
     public function test_payslip_view_and_access_permissions(): void
     {
         $employeeA = Employee::create([
