@@ -67,7 +67,7 @@
     <div class="panel-body">
     <form method="POST" enctype="multipart/form-data" action="{{ route('attachments.store', [$attachableType, $attachableId]) }}" class="form-grid" style="margin-top:8px">
         @csrf
-        <div class="field"><label>File (PDF/JPG/PNG, maks. 10 MB)</label><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></div>
+        <div class="field"><label>File (PDF/JPG/PNG, maks. {{ \App\Support\UploadLimits::maxMb('documents') }} MB)</label><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></div>
         <div class="field"><label>Kategori</label><input type="text" name="category" placeholder="mis. MoU / PKS / Kontrak / Lampiran"></div>
         <div class="field"><label>Catatan</label><input type="text" name="note"></div>
         <div class="filter-actions" style="grid-column:1/-1"><button class="btn primary" type="submit">Unggah lampiran</button></div>

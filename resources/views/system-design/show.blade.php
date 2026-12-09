@@ -60,14 +60,14 @@
 
     <section class="panel">
         <div class="panel-head">
-            <div><h2>Desain UI/UX</h2><p>Unggah file desain (.fig, .pdf, .zip, .png, .jpg) atau tautan Figma / Adobe XD. Maksimal 500 MB per file.</p></div>
+            <div><h2>Desain UI/UX</h2><p>Unggah file desain (.fig, .pdf, .zip, .png, .jpg) atau tautan Figma / Adobe XD. Maksimal {{ \App\Support\UploadLimits::maxMb('system_design') }} MB per file.</p></div>
         </div>
         <div class="panel-body">
             <form method="POST" action="{{ route('system-design.design.store', $design) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="form-grid">
                     <div class="field">
-                        <label for="design_file">File Desain</label>
+                        <label for="design_file">File Desain (maks. {{ \App\Support\UploadLimits::maxMb('system_design') }} MB)</label>
                         <input id="design_file" type="file" name="file" accept=".fig,.pdf,.zip,.png,.jpg,.jpeg">
                     </div>
                     <div class="field">
@@ -115,14 +115,14 @@
 
     <section class="panel">
         <div class="panel-head">
-            <div><h2>Source Code / Backup</h2><p>Unggah arsip (.zip, .rar, .tar.gz) atau tautan repositori Git, beserta versi dan catatan rilis. Maksimal 500 MB per file.</p></div>
+            <div><h2>Source Code / Backup</h2><p>Unggah arsip (.zip, .rar, .tar.gz) atau tautan repositori Git, beserta versi dan catatan rilis. Maksimal {{ \App\Support\UploadLimits::maxMb('system_design') }} MB per file.</p></div>
         </div>
         <div class="panel-body">
             <form method="POST" action="{{ route('system-design.backup.store', $design) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="form-grid">
                     <div class="field">
-                        <label for="backup_file">File Arsip</label>
+                        <label for="backup_file">File Arsip (maks. {{ \App\Support\UploadLimits::maxMb('system_design') }} MB)</label>
                         <input id="backup_file" type="file" name="file" accept=".zip,.rar,.gz">
                     </div>
                     <div class="field">

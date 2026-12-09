@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfitLossController;
 use App\Http\Controllers\ReceivableController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemDesignController;
+use App\Http\Controllers\UploadSettingsController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -243,6 +244,10 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('pengaturan')->name('set
         ->name('attendance');
     Route::put('/absensi', [AttendanceController::class, 'updateSettings'])
         ->name('attendance.update');
+    Route::get('/upload', [UploadSettingsController::class, 'edit'])
+        ->name('upload');
+    Route::put('/upload', [UploadSettingsController::class, 'update'])
+        ->name('upload.update');
 });
 
 // TIM 1 — Antrean Persetujuan Jadwal (halaman terpisah dari manajemen jadwal)

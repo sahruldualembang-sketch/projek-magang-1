@@ -1,12 +1,13 @@
+@php($staffActivity = auth()->user()->role === 'staff' && $module === 'activities')
+@php($lockedLetterType = ($module === 'letters' && ! $row && in_array(request('letter_type', old('from_letter_type', '')), ['Surat Masuk', 'Surat Keluar'], true)) ? request('letter_type', old('from_letter_type')) : null)
 @extends('layouts.app')
-@section('title', ($row ? 'Ubah ' : 'Tambah ') . $d['singular'])
+@section('title', $lockedLetterType ? "Tambah {$lockedLetterType}" : (($row ? 'Ubah ' : 'Tambah ') . $d['singular']))
 @section('heading', $d['title'])
 
 @section('content')
-    @php($staffActivity = auth()->user()->role === 'staff' && $module === 'activities')
     <div class="page-intro">
         <div>
-            <h1>{{ $row ? 'Ubah' : 'Tambah' }} {{ $d['singular'] }}</h1>
+            <h1>{{ $lockedLetterType ? "Tambah {$lockedLetterType}" : (($row ? 'Ubah' : 'Tambah') . ' ' . $d['singular']) }}</h1>
             <p>
                 @if($staffActivity)
                     Perbarui progres dan status aktivitas Anda.
@@ -18,7 +19,7 @@
             </p>
         </div>
         @php($fromUtang = in_array($module, ['money_debts', 'goods_debts'], true) && (request('from') === 'utang' || old('from') === 'utang'))
-        @php($backUrl = $fromUtang ? route('debts.index', ['jenis' => $module]) : route('modules.index', $module))
+        @php($backUrl = $fromUtang ? route('debts.index', ['jenis' => $module]) : ($lockedLetterType ? route('modules.index', ['module' => $module, 'letter_type' => $lockedLetterType]) : route('modules.index', $module)))
         <a class="btn secondary" href="{{ $backUrl }}">← Kembali ke daftar</a>
     </div>
 
@@ -27,10 +28,14 @@
         @csrf
         @if($row) @method('PUT') @endif
         @if($fromUtang) <input type="hidden" name="from" value="utang"> @endif
+        @if($lockedLetterType)
+            <input type="hidden" name="letter_type" value="{{ $lockedLetterType }}">
+            <input type="hidden" name="from_letter_type" value="{{ $lockedLetterType }}">
+        @endif
 
         <div class="panel-head form-panel-head">
             <div>
-                <h2>Informasi {{ $d['singular'] }}</h2>
+                <h2>Informasi {{ $lockedLetterType ?: $d['singular'] }}</h2>
                 <p>Kolom bertanda <em class="required-mark">*</em> wajib diisi.</p>
             </div>
         </div>
@@ -45,10 +50,10 @@
 
         <div class="form-grid">
             @foreach($d['fields'] as $f)
-                @if(!($f['calculated'] ?? false) && (($f['form'] ?? true) !== false) && !(isset($d['workflow']) && in_array($f['name'], ['status', 'paid_at'], true)) && (! $staffActivity || in_array($f['name'], ['progress', 'status'], true)))
+                @if(!($f['calculated'] ?? false) && (($f['form'] ?? true) !== false) && !(isset($d['workflow']) && in_array($f['name'], ['status', 'paid_at'], true)) && (! $staffActivity || in_array($f['name'], ['progress', 'status'], true)) && !($lockedLetterType && $f['name'] === 'letter_type'))
                     <div class="field {{ $f['type'] === 'textarea' ? 'wide' : '' }}">
                         <label for="{{ $f['name'] }}">
-                            {{ $f['label'] }}
+                            {{ $f['type'] === 'file' ? \App\Support\UploadLimits::formatFieldLabel($f['label'], $module) : $f['label'] }}
                             @if(str_contains($f['rules'], 'required')) <em>*</em> @endif
                         </label>
 

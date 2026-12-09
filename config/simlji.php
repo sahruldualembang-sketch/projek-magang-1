@@ -174,6 +174,18 @@ return [
             ['name'=>'attachment','label'=>'File Legalitas (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
         ],
     ],
+    'letters' => [
+        'title' => 'Surat Masuk & Keluar', 'singular' => 'Surat', 'table' => 'letters', 'roles' => ['super_admin', 'director', 'operations', 'hr', 'finance'],
+        'fields' => [
+            ['name'=>'letter_number','label'=>'Nomor Surat','type'=>'text','rules'=>'required|string|max:100|unique:letters,letter_number'],
+            ['name'=>'letter_type','label'=>'Jenis Surat','type'=>'select','rules'=>'required|in:Surat Masuk,Surat Keluar','options'=>['Surat Masuk','Surat Keluar']],
+            ['name'=>'origin','label'=>'Asal Surat','type'=>'text','rules'=>'required|string|max:180'],
+            ['name'=>'destination','label'=>'Tujuan','type'=>'text','rules'=>'required|string|max:180'],
+            ['name'=>'letter_date','label'=>'Tanggal Masuk / Surat','type'=>'date','rules'=>'required|date'],
+            ['name'=>'description','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:2000'],
+            ['name'=>'attachment','label'=>'File Surat (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
+        ],
+    ],
     'invoices' => [
         'title' => 'Data Invoice', 'singular' => 'Invoice', 'table' => 'invoices', 'roles' => ['super_admin', 'director', 'finance', 'operations'],
         'fields' => [

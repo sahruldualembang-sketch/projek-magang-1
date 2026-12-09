@@ -20,7 +20,16 @@
                 <a class="btn secondary" href="{{ route('debts.index') }}">← Daftar Utang Terpadu</a>
             @endif
             @if(auth()->user()->role !== 'staff' && (! $workflow || auth()->user()->hasRole($workflow['maker_roles'])))
-                <a class="btn primary" href="{{ route('modules.create', $module) }}">＋ Tambah {{ $d['singular'] }}</a>
+                @php
+                    $activeLetterType = ($module === 'letters' && in_array($filters['letter_type'] ?? '', ['Surat Masuk', 'Surat Keluar'], true))
+                        ? $filters['letter_type']
+                        : null;
+                    $createUrl = $activeLetterType
+                        ? route('modules.create', ['module' => $module, 'letter_type' => $activeLetterType])
+                        : route('modules.create', $module);
+                    $createLabel = $activeLetterType ? "Tambah {$activeLetterType}" : "Tambah {$d['singular']}";
+                @endphp
+                <a class="btn primary" href="{{ $createUrl }}">＋ {{ $createLabel }}</a>
             @endif
         </div>
     </div>
@@ -81,6 +90,11 @@
                     ? ['label' => 'Legalitas Perusahaan', 'url' => route('modules.index', 'legal_documents'), 'active' => $module === 'legal_documents']
                     : null,
             ]),
+            $module === 'letters' => [
+                ['label' => 'Semua Surat', 'url' => route('modules.index', 'letters'), 'active' => empty($filters['letter_type'])],
+                ['label' => 'Surat Masuk', 'url' => route('modules.index', ['module' => 'letters', 'letter_type' => 'Surat Masuk']), 'active' => ($filters['letter_type'] ?? '') === 'Surat Masuk'],
+                ['label' => 'Surat Keluar', 'url' => route('modules.index', ['module' => 'letters', 'letter_type' => 'Surat Keluar']), 'active' => ($filters['letter_type'] ?? '') === 'Surat Keluar'],
+            ],
             default => [],
         };
     @endphp
@@ -138,6 +152,9 @@
         <form class="toolbar module-filter-form"
               method="GET"
               action="{{ route('modules.index', $module) }}">
+            @if($module === 'letters' && ! empty($filters['letter_type']))
+                <input type="hidden" name="letter_type" value="{{ $filters['letter_type'] }}">
+            @endif
             <label class="search-field">
                 <span>Cari data</span>
                 <input type="search"
@@ -150,6 +167,7 @@
             </label>
 
             @foreach($filterFields as $key => $filter)
+                @continue($module === 'letters' && $key === 'letter_type' && ! empty($filters['letter_type']))
                 <label class="search-field">
                     <span>{{ $filter['label'] }}</span>
                     @if($filter['type'] === 'select')
@@ -176,19 +194,32 @@
 
             <div class="filter-actions">
                 <button class="btn secondary" type="submit">Terapkan Filter</button>
-                <a class="btn ghost" href="{{ route('modules.index', $module) }}">Reset</a>
+                @php
+                    $resetUrl = ($module === 'letters' && ! empty($filters['letter_type']))
+                        ? route('modules.index', ['module' => $module, 'letter_type' => $filters['letter_type']])
+                        : route('modules.index', $module);
+                @endphp
+                <a class="btn ghost" href="{{ $resetUrl }}">Reset</a>
             </div>
         </form>
 
         <div class="table-wrap">
             @php
-                $tableFields = array_values(array_filter($d['fields'], fn ($f) => ($f['table'] ?? true) !== false));
+                $tableFields = array_values(array_filter($d['fields'], function ($f) use ($module, $filters) {
+                    if (($f['table'] ?? true) === false) {
+                        return false;
+                    }
+                    if ($module === 'letters' && ! empty($filters['letter_type']) && $f['name'] === 'letter_type') {
+                        return false;
+                    }
+                    return true;
+                }));
             @endphp
             <table>
                 <thead>
                     <tr>
                         @foreach($tableFields as $field)
-                            <th>{{ $field['label'] }}</th>
+                            <th>{{ ($field['type'] ?? '') === 'file' ? \App\Support\UploadLimits::formatFieldLabel($field['label'], $module) : $field['label'] }}</th>
                         @endforeach
                         <th class="actions-col">Aksi</th>
                     </tr>
@@ -222,7 +253,7 @@
                                             </span>
                                             <span class="progress-label">{{ (int) $value }}%</span>
                                         </span>
-                                    @elseif($field['name'] === 'status' || $field['name'] === 'employment_status' || $field['name'] === 'asset_condition')
+                                    @elseif(in_array($field['name'], ['status', 'employment_status', 'asset_condition', 'letter_type'], true))
                                         <span class="status {{ \Illuminate\Support\Str::slug((string) $value) }}">{{ $value ?: '—' }}</span>
                                     @elseif($module === 'orders' && $field['name'] === 'order_number')
                                         <div>{{ $value ?: '—' }}</div>

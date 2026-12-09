@@ -68,7 +68,7 @@ class FinanceDebtController extends Controller
             'method' => ['required', 'in:Tunai,Transfer'],
             'reference' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:1000'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . \App\Support\UploadLimits::maxKb('documents')],
         ]);
 
         $path = null;

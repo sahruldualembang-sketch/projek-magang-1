@@ -325,7 +325,7 @@ class VisitReportController extends Controller
     private function validateReport(Request $request): array
     {
         $mimes = implode(',', config('tim1.visit.allowed_mimes', ['jpg', 'jpeg', 'png', 'webp']));
-        $maxKb = (int) config('tim1.visit.max_photo_kb', 2048);
+        $maxKb = \App\Support\UploadLimits::maxKb('visit_photo');
         $maxPhotos = (int) config('tim1.visit.max_photos', 10);
 
         $user = $request->user();

@@ -17,7 +17,7 @@ class SidebarNavigationTest extends TestCase
             'MENU UTAMA' => [],
             'SUMBER DAYA MANUSIA' => ['employees', 'attendances', 'payrolls', 'tim1_schedules', 'tim1_schedule_approvals', 'tim1_payroll'],
             'OPERASIONAL & BISNIS' => ['activities', 'assets', 'asset_categories', 'partners', 'clients', 'products', 'orders', 'system_design', 'tim1_visits'],
-            'DOKUMEN & KEUANGAN' => ['contracts', 'legal_documents', 'invoices', 'payments', 'piutang', 'utang', 'expenses', 'expense_categories', 'money_debts', 'goods_debts'],
+            'DOKUMEN & KEUANGAN' => ['contracts', 'legal_documents', 'letters', 'invoices', 'payments', 'piutang', 'utang', 'expenses', 'expense_categories', 'money_debts', 'goods_debts'],
             'ANALISIS & LAPORAN' => ['reports', 'final_report'],
             'PENGELOLAAN SISTEM' => ['users', 'authorization', 'settings'],
         ];

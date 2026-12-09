@@ -6,6 +6,7 @@ use App\Models\SystemDesign;
 use App\Models\SystemDesignFile;
 use App\Models\User;
 use App\Support\MenuAccess;
+use App\Support\UploadLimits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -260,7 +261,7 @@ class SystemDesignController extends Controller
         $this->authorizeDesign($design);
 
         $validated = $request->validate([
-            'file' => ['nullable', 'file', 'max:' . self::MAX_UPLOAD_KB],
+            'file' => ['nullable', 'file', 'max:' . UploadLimits::maxKb('system_design')],
             'external_url' => ['nullable', 'url:http,https', 'max:1000'],
         ]);
 
@@ -279,7 +280,7 @@ class SystemDesignController extends Controller
         $this->authorizeDesign($design);
 
         $validated = $request->validate([
-            'file' => ['nullable', 'file', 'max:' . self::MAX_UPLOAD_KB],
+            'file' => ['nullable', 'file', 'max:' . UploadLimits::maxKb('system_design')],
             'external_url' => ['nullable', 'url:http,https', 'max:1000'],
             'version' => ['nullable', 'string', 'max:50'],
             'release_notes' => ['nullable', 'string', 'max:5000'],

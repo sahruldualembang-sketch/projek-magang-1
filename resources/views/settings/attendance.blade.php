@@ -10,6 +10,11 @@
         </div>
     </div>
 
+    <x-module-tabs :tabs="[
+        ['label' => 'Jam Kerja & Libur', 'url' => route('settings.attendance'), 'active' => true],
+        ['label' => 'Ukuran Upload File', 'url' => route('settings.upload'), 'active' => false],
+    ]" />
+
     <section class="panel attendance-settings-panel">
         <form method="POST" action="{{ route('settings.attendance.update') }}">
             @csrf

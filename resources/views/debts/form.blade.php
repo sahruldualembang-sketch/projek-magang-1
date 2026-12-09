@@ -133,7 +133,7 @@
                 </div>
 
                 <div class="field wide">
-                    <label for="money_attachment">Bukti Utang (PDF/JPG/PNG, maks. 10 MB)</label>
+                    <label for="money_attachment">Bukti Utang (PDF/JPG/PNG, maks. {{ \App\Support\UploadLimits::maxMb('documents') }} MB)</label>
                     <input id="money_attachment" type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"
                            :disabled="debtType !== 'money_debts'">
                     @error('attachment')<small class="field-error">{{ $message }}</small>@enderror
@@ -229,7 +229,7 @@
                 </div>
 
                 <div class="field wide">
-                    <label for="goods_attachment">Bukti Penerimaan (PDF/JPG/PNG, maks. 10 MB)</label>
+                    <label for="goods_attachment">Bukti Penerimaan (PDF/JPG/PNG, maks. {{ \App\Support\UploadLimits::maxMb('documents') }} MB)</label>
                     <input id="goods_attachment" type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"
                            :disabled="debtType !== 'goods_debts'">
                     @error('attachment')<small class="field-error">{{ $message }}</small>@enderror

@@ -55,7 +55,7 @@
                 <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Catatan pembayaran atau cicilan">{{ old('note') }}</textarea>
             </div>
             <div class="field wide">
-                <label for="attachment">Bukti Pembayaran (PDF/JPG/PNG, maks. 10 MB)</label>
+                <label for="attachment">Bukti Pembayaran (PDF/JPG/PNG, maks. {{ \App\Support\UploadLimits::maxMb('documents') }} MB)</label>
                 <input id="attachment" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png">
             </div>
             <div class="form-actions wide">

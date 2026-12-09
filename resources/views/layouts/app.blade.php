@@ -50,6 +50,7 @@
             ($canMenu('contracts') || $canMenu('legal_documents'))
                 ? ['label' => 'Dokumen & Legal', 'icon' => 'contracts', 'group' => 'DOKUMEN', 'url' => $canMenu('contracts') ? route('modules.index', 'contracts') : route('modules.index', 'legal_documents'), 'active' => request()->is('modul/contracts*') || request()->is('modul/legal_documents*')]
                 : null,
+            ['slug' => 'letters', 'label' => 'Surat Masuk & Keluar', 'icon' => 'letters', 'group' => 'DOKUMEN'],
             ($canMenu('invoices') || $canPiutang || $canMenu('payments'))
                 ? ['label' => 'Tagihan & Piutang', 'icon' => 'invoices', 'group' => 'KEUANGAN', 'url' => $canMenu('invoices') ? route('modules.index', 'invoices') : ($canPiutang ? route('piutang') : route('modules.index', 'payments')), 'active' => request()->is('modul/invoices*') || request()->is('modul/payments*') || request()->routeIs('piutang')]
                 : null,
@@ -69,7 +70,7 @@
             ($canMenu('users') || $canMenu('authorization'))
                 ? ['label' => 'Pengguna & Otorisasi', 'icon' => 'users', 'active' => request()->routeIs('users.*') || request()->routeIs('authorization.*'), 'url' => $canMenu('users') ? route('users.index') : route('authorization.index')]
                 : null,
-            $canMenu('settings') ? ['label' => 'Pengaturan', 'icon' => 'settings', 'active' => request()->routeIs('settings.attendance'), 'url' => route('settings.attendance')] : null,
+            $canMenu('settings') ? ['label' => 'Pengaturan', 'icon' => 'settings', 'active' => request()->routeIs('settings.*'), 'url' => route('settings.attendance')] : null,
         ]))],
     ];
     $navigation = array_values(array_filter(array_map(function ($section) use ($canMenu, $currentUser) {

@@ -23,7 +23,7 @@ class MenuAccess
 
     /** Modul yang memiliki lampiran privat. */
     private const ATTACHMENT_MODULES = [
-        'contracts', 'legal_documents', 'invoices', 'expenses', 'money_debts', 'goods_debts',
+        'contracts', 'legal_documents', 'letters', 'invoices', 'expenses', 'money_debts', 'goods_debts',
     ];
 
     /**

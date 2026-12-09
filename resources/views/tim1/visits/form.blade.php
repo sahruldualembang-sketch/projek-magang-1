@@ -260,9 +260,10 @@
         {{-- Upload Banyak Foto --}}
         <div>
             <h2 style="margin: 0 0 4px; font-size: 15px; color: var(--navy);">Lampiran Foto Kunjungan (Maks. {{ config('tim1.visit.max_photos', 10) }} foto)</h2>
-            <p style="margin: 0 0 12px; font-size: 12px; color: var(--muted);">Format JPG/JPEG/PNG/WEBP, maks. {{ round(config('tim1.visit.max_photo_kb', 2048) / 1024, 1) }} MB per foto. Disimpan privat dan hanya dapat diakses sesuai hak akses.</p>
+            <p style="margin: 0 0 12px; font-size: 12px; color: var(--muted);">Format JPG/JPEG/PNG/WEBP, maks. {{ \App\Support\UploadLimits::maxMb('visit_photo') }} MB per foto. Disimpan privat dan hanya dapat diakses sesuai hak akses.</p>
 
             <div class="field wide" style="margin-bottom: 12px;">
+                <label for="photos">Foto Kunjungan (maks. {{ \App\Support\UploadLimits::maxMb('visit_photo') }} MB per foto)</label>
                 <input id="photos" type="file" name="photos[]" multiple accept=".jpg,.jpeg,.png,.webp" @change="handlePhotoPreview($event)">
                 @error('photos')<small class="field-error">{{ $message }}</small>@enderror
                 @error('photos.*')<small class="field-error">{{ $message }}</small>@enderror

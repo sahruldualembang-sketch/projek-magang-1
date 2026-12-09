@@ -263,6 +263,15 @@ private function definition(string $module, string $ability = 'read'): array
              'ranges' => [['start' => 'expires_from', 'end' => 'expires_to']],
              'search_columns' => ['document_name', 'document_number', 'issuer'],
          ],
+         'letters' => [
+             'filters' => [
+                 'letter_type' => ['label' => 'Jenis Surat', 'type' => 'select', 'column' => 'letter_type', 'options' => ['Surat Masuk', 'Surat Keluar'], 'empty_label' => 'Semua Jenis'],
+                 'tanggal_mulai' => ['label' => 'Tanggal Dari', 'type' => 'date', 'column' => 'letter_date', 'operator' => '>='],
+                 'tanggal_akhir' => ['label' => 'Tanggal Sampai', 'type' => 'date', 'column' => 'letter_date', 'operator' => '<='],
+             ],
+             'ranges' => [['start' => 'tanggal_mulai', 'end' => 'tanggal_akhir']],
+             'search_columns' => ['letter_number', 'origin', 'destination', 'description'],
+         ],
          'invoices' => [
              'filters' => [
                  'nama_klien' => ['label' => 'Nama Klien', 'type' => 'relation_text', 'relation' => $clientName],
@@ -565,6 +574,9 @@ private function definition(string $module, string $ability = 'read'): array
          if ($module === 'payments' && request()->filled('invoice_id')) {
              $defaults['invoice_id'] = (int) request()->integer('invoice_id');
          }
+         if ($module === 'letters' && in_array(request('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
+             $defaults['letter_type'] = (string) request('letter_type');
+         }
      }
      // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
      $invoiceBalances = $module === 'payments' ? $this->invoiceBalances() : [];
@@ -700,7 +712,9 @@ if (! empty($d['track_actors'])) {
      // Redirect langsung ke sana agar tidak ada lompatan ganda lewat modules.index.
      $redirectRoute = in_array($module, ['money_debts', 'goods_debts'], true)
          ? route('debts.index', ['jenis' => $module])
-         : route('modules.index', $module);
+         : ($module === 'letters' && in_array($r->input('from_letter_type'), ['Surat Masuk', 'Surat Keluar'], true)
+             ? route('modules.index', ['module' => 'letters', 'letter_type' => $r->input('from_letter_type')])
+             : route('modules.index', $module));
      $redirect = redirect($redirectRoute)->with('success', $message);
 
      if ($credentials) {
@@ -977,7 +991,9 @@ if (! empty($d['track_actors'])) {
 
      $redirectRoute = in_array($module, ['money_debts', 'goods_debts'], true)
          ? route('debts.index', ['jenis' => $module])
-         : route('modules.index', $module);
+         : ($module === 'letters' && in_array($r->input('from_letter_type'), ['Surat Masuk', 'Surat Keluar'], true)
+             ? route('modules.index', ['module' => 'letters', 'letter_type' => $r->input('from_letter_type')])
+             : route('modules.index', $module));
 
      return redirect($redirectRoute)->with('success', $d['singular'] . ' berhasil diperbarui.');
  }
@@ -1366,6 +1382,10 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
              continue;
          }
          $rule = $f['rules'];
+         if (($f['type'] ?? '') === 'file') {
+             $bucket = ($d['table'] ?? '') === 'letters' ? 'letters' : 'documents';
+             $rule = preg_replace('/\bmax:\d+/', 'max:' . \App\Support\UploadLimits::maxKb($bucket), $rule) ?? $rule;
+         }
          if (str_contains($rule, 'unique:') && $id) {
              $rule = preg_replace('/unique:([^,]+),([^|]+)/', 'unique:$1,$2,' . $id . ',id', $rule);
          }
@@ -2348,6 +2368,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $folder = match ($module) {
              'contracts' => 'contracts',
              'legal_documents' => 'legal',
+             'letters' => 'letters',
              'invoices' => 'invoices',
              'expenses' => 'expenses',
              'money_debts' => 'debts',
@@ -2500,6 +2521,6 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
           );
   }
 
-  public function download(string $module,int $id){$d=$this->definition($module);$this->ensureAction($module,'download');abort_unless(in_array($module,['contracts','legal_documents','invoices','expenses','money_debts','goods_debts']),404);$row=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($row && $row->file_path && Storage::disk('local')->exists($row->file_path),404);return Storage::disk('local')->download($row->file_path,$row->file_name ?: basename($row->file_path));}
+  public function download(string $module,int $id){$d=$this->definition($module);$this->ensureAction($module,'download');abort_unless(in_array($module,['contracts','legal_documents','letters','invoices','expenses','money_debts','goods_debts']),404);$row=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($row && $row->file_path && Storage::disk('local')->exists($row->file_path),404);return Storage::disk('local')->download($row->file_path,$row->file_name ?: basename($row->file_path));}
  private function audit(string $module,string $action,int $id,?array $before,?array $after):void{DB::table('audit_logs')->insert(['user_id'=>auth()->id(),'module'=>$module,'action'=>$action,'record_id'=>$id,'before_data'=>$before?json_encode($before):null,'after_data'=>$after?json_encode($after):null,'ip_address'=>request()->ip(),'created_at'=>now(),'updated_at'=>now()]);}
 }

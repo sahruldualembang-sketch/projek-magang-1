@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\MenuAccess;
+use App\Support\UploadLimits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -63,7 +64,7 @@ class AttachmentController extends Controller
         abort_unless(DB::table($meta['table'])->where('id', $id)->exists(), 404);
 
         $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . UploadLimits::maxKb('documents')],
             'category' => ['nullable', 'string', 'max:50'],
             'note' => ['nullable', 'string', 'max:1000'],
         ]);

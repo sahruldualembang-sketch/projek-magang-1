@@ -994,7 +994,7 @@ tbody tr:hover td { background: #F8FAFC; }
     line-height: 1.25;
 }
 .status.success, .status.aktif, .status.selesai, .status.terbayar, .status.hadir,
-.status.disetujui, .status.lunas, .status.dibayar, .status.diterima {
+.status.disetujui, .status.lunas, .status.dibayar, .status.diterima, .status.surat-masuk {
     background: var(--accent-light);
     color: #15803D;
 }
@@ -1008,7 +1008,7 @@ tbody tr:hover td { background: #F8FAFC; }
     color: #DC2626;
 }
 .status.belum-dibayar, .status.diutang, .status.dibayar-langsung,
-.status.izin, .status.sakit, .status.terkirim {
+.status.izin, .status.sakit, .status.terkirim, .status.surat-keluar {
     background: var(--info-soft);
     color: #2563EB;
 }
