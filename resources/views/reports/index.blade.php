@@ -101,7 +101,7 @@
     {{-- Header khusus cetak: tampil hanya pada media print agar hasil PDF
          memiliki identitas dokumen, bukan hanya tabel tanpa judul. --}}
     <div class="print-header">
-        <h2>PT LINY JAYA INFORMATIKA</h2>
+        <h2>{{ \App\Support\DocumentSettings::companyName() }}</h2>
         <p>{{ strtoupper($report['title']) }}</p>
         <div class="print-meta">
             <span>Periode: {{ \Carbon\Carbon::parse($start)->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($end)->format('d/m/Y') }}</span>

@@ -118,11 +118,9 @@
 
                 <div class="field">
                     <label for="money_status">Status Utang <em>*</em></label>
-                    <select id="money_status" name="status" :disabled="debtType !== 'money_debts'" required>
-                        @foreach(['Belum Dibayar', 'Dibayar Sebagian', 'Lunas', 'Jatuh Tempo', 'Dibatalkan'] as $st)
-                            <option value="{{ $st }}" @selected(old('status', 'Belum Dibayar') === $st)>{{ $st }}</option>
-                        @endforeach
-                    </select>
+                    <input id="money_status" type="text" value="Belum Dibayar" readonly>
+                    <input type="hidden" name="status" value="Belum Dibayar" :disabled="debtType !== 'money_debts'">
+                    <small>Status awal utang baru otomatis Belum Dibayar dan diperbarui otomatis saat pembayaran dicatat.</small>
                     @error('status')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
 
@@ -220,11 +218,9 @@
 
                 <div class="field">
                     <label for="payment_status">Status Pembayaran <em>*</em></label>
-                    <select id="payment_status" name="payment_status" :disabled="debtType !== 'goods_debts'" required>
-                        @foreach(['Belum Dibayar', 'Dibayar Sebagian', 'Lunas', 'Jatuh Tempo', 'Dibatalkan'] as $ps)
-                            <option value="{{ $ps }}" @selected(old('payment_status', 'Belum Dibayar') === $ps)>{{ $ps }}</option>
-                        @endforeach
-                    </select>
+                    <input id="payment_status" type="text" value="Belum Dibayar" readonly>
+                    <input type="hidden" name="payment_status" value="Belum Dibayar" :disabled="debtType !== 'goods_debts'">
+                    <small>Status awal utang baru otomatis Belum Dibayar dan diperbarui otomatis saat pembayaran dicatat.</small>
                     @error('payment_status')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
 

@@ -14,12 +14,13 @@
     $grossSalary = (float) ($payroll->gross_salary ?? ((float) $payroll->basic_salary + $totalAllowance + $totalIncentive));
     $approverName = $payroll->approved_by_name ?? ($payroll->approver_user_name ?? null);
     $payerName = $payroll->payer_user_name ?? null;
+    $doc = \App\Support\DocumentSettings::all();
 @endphp
 
 <div class="page-intro no-print">
     <div>
         <h1>Slip Pembayaran Gaji</h1>
-        <p>Dokumen resmi bukti pembayaran gaji karyawan PT Liny Jaya Informatika.</p>
+        <p>Dokumen resmi bukti pembayaran gaji karyawan {{ $doc['doc_company_name'] }}.</p>
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="btn primary" type="button" onclick="window.print()">🖶 Cetak / Simpan PDF</button>
@@ -30,11 +31,11 @@
 <article class="panel payslip-card" style="max-width: 820px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-card);">
     <header class="payslip-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #14243A; padding-bottom: 20px; margin-bottom: 24px; gap: 16px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 16px;">
-            <img src="{{ asset('assets/logo.webp') }}" alt="Logo PT Liny Jaya Informatika" style="width: 50px; height: 50px; object-fit: contain;">
+            <img src="{{ \App\Support\DocumentSettings::logoUrl() }}" alt="Logo {{ $doc['doc_company_name'] }}" style="width: 50px; height: 50px; object-fit: contain;">
             <div>
-                <h2 style="font-size: 18px; margin: 0; color: #14243A; font-weight: 800; letter-spacing: 0.5px;">PT LINY JAYA INFORMATIKA</h2>
+                <h2 style="font-size: 18px; margin: 0; color: #14243A; font-weight: 800; letter-spacing: 0.5px;">{{ $doc['doc_company_name'] }}</h2>
                 <p style="margin: 3px 0 0; font-size: 11px; color: #64748b;">Sistem Informasi Manajemen & Penggajian Karyawan</p>
-                <p style="margin: 2px 0 0; font-size: 10px; color: #94a3b8;">Makassar, Sulawesi Selatan · sim.sistemlji.com</p>
+                <p style="margin: 2px 0 0; font-size: 10px; color: #94a3b8;">{{ $doc['doc_company_address'] }} · {{ $doc['doc_company_website'] }}</p>
             </div>
         </div>
         <div style="text-align: right;">
@@ -199,9 +200,9 @@
             <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">HRD</p>
         </div>
         <div>
-            <p style="margin-bottom: 44px;">Disetujui oleh,<br><strong>Direktur</strong></p>
+            <p style="margin-bottom: 44px;">Disetujui oleh,<br><strong>{{ $doc['doc_sign_title'] }}</strong></p>
             <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">
-                {{ $approverName ?: 'Direktur PT LJI' }}
+                {{ $approverName ?: ($doc['doc_sign_name'] ?: ($doc['doc_sign_title'] . ' ' . $doc['doc_company_name'])) }}
                 @if(!empty($payroll->approved_at))
                     <br><small style="color: #64748b;">{{ \Illuminate\Support\Carbon::parse($payroll->approved_at)->format('d/m/Y H:i') }}</small>
                 @endif
@@ -214,7 +215,7 @@
     </footer>
 
     <div style="margin-top: 32px; padding: 10px; background: #f8fafc; border-radius: 6px; font-size: 10px; color: #94a3b8; text-align: center;">
-        Dokumen ini diterbitkan secara elektronik oleh Sistem Informasi Manajemen PT Liny Jaya Informatika (SIM-LJI) dan sah tanpa tanda tangan basah bila disertai verifikasi data sistem.
+        Dokumen ini diterbitkan secara elektronik oleh Sistem Informasi Manajemen {{ $doc['doc_company_name'] }} ({{ $doc['doc_app_name'] }}) dan sah tanpa tanda tangan basah bila disertai verifikasi data sistem.
     </div>
 </article>
 

@@ -27,6 +27,9 @@
         \App\Support\MenuAccess::allowsMenu($u, 'payments')
             ? ['label' => 'Pembayaran Masuk', 'url' => route('modules.index', 'payments'), 'active' => false]
             : null,
+        \App\Support\MenuAccess::allowsMenu($u, 'payments')
+            ? ['label' => 'Kwitansi Pembayaran', 'url' => route('receipts.index'), 'active' => false]
+            : null,
     ])" />
 
     {{-- KPI ringkasan --}}

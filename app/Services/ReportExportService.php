@@ -47,7 +47,7 @@ class ReportExportService
     public function headerLines(array $report, array $meta = []): array
     {
         $lines = [
-            (string) ($meta['company'] ?? self::DEFAULT_COMPANY),
+            (string) ($meta['company'] ?? \App\Support\DocumentSettings::companyName() ?: self::DEFAULT_COMPANY),
             (string) ($report['title'] ?? 'Laporan'),
         ];
 

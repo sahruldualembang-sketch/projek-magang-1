@@ -65,7 +65,7 @@ return [
     'partners' => [
         'title' => 'Mitra Kerja Sama', 'singular' => 'Mitra Kerja Sama', 'table' => 'partners', 'roles' => ['super_admin', 'director', 'operations', 'finance'],
         'fields' => [
-            ['name'=>'partner_code','label'=>'Kode Mitra','type'=>'text','rules'=>'required|string|max:30|unique:partners,partner_code'],
+            ['name'=>'partner_code','label'=>'Kode Mitra','type'=>'text','rules'=>'nullable|string|max:30|unique:partners,partner_code','auto'=>true],
             ['name'=>'name','label'=>'Nama Mitra','type'=>'text','rules'=>'required|string|max:180'],
             ['name'=>'type','label'=>'Jenis / Bidang Kerja Sama','type'=>'select','rules'=>'required|in:Kerja Sama,Jasa,Produk,Pendidikan,Pelatihan,Teknologi,Riset,Lainnya','options'=>['Kerja Sama','Jasa','Produk','Pendidikan','Pelatihan','Teknologi','Riset','Lainnya']],
             ['name'=>'contact_name','label'=>'Penanggung Jawab / Kontak Person','type'=>'text','rules'=>'nullable|string|max:150'],
@@ -75,8 +75,8 @@ return [
             ['name'=>'npwp','label'=>'NPWP','type'=>'text','rules'=>'nullable|string|max:50'],
             ['name'=>'start_date','label'=>'Tanggal Mulai Kerja Sama','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'end_date','label'=>'Tanggal Berakhir','type'=>'date','rules'=>'nullable|date|after_or_equal:start_date'],
-            ['name'=>'pic_employee_id','label'=>'PIC Internal (Karyawan)','type'=>'relation','rules'=>'nullable|exists:employees,id','relation'=>'employees','table'=>false],
-            ['name'=>'internal_pic','label'=>'PIC Internal PT LJI (teks opsional)','type'=>'text','rules'=>'nullable|string|max:150'],
+            ['name'=>'pic_employee_id','label'=>'PIC Internal (Karyawan)','type'=>'relation','rules'=>'nullable|exists:employees,id','relation'=>'employees','table'=>false,'hint'=>'Jika memilih karyawan, nama PIC otomatis mengikuti karyawan yang dipilih.'],
+            ['name'=>'internal_pic','label'=>'PIC Internal PT LJI (teks opsional)','type'=>'text','rules'=>'nullable|string|max:150','hint'=>'Isi manual hanya bila PIC internal belum terdaftar pada data karyawan.'],
             ['name'=>'client_id','label'=>'Klien terkait (bila ada)','type'=>'relation','rules'=>'nullable|exists:clients,id','relation'=>'clients'],
             ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Calon Mitra,Aktif,Tidak Aktif,Berakhir,Dihentikan','options'=>['Calon Mitra','Aktif','Tidak Aktif','Berakhir','Dihentikan']],
             ['name'=>'notes','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:2000'],
@@ -85,7 +85,7 @@ return [
     'products' => [
         'title' => 'Produk', 'singular' => 'Produk', 'table' => 'products', 'roles' => ['super_admin', 'director', 'operations', 'finance'],
         'fields' => [
-            ['name'=>'product_code','label'=>'Kode Produk','type'=>'text','rules'=>'required|string|max:40|unique:products,product_code'],
+            ['name'=>'product_code','label'=>'Kode Produk','type'=>'text','rules'=>'nullable|string|max:40|unique:products,product_code','auto'=>true],
             ['name'=>'name','label'=>'Nama Produk','type'=>'text','rules'=>'required|string|max:180'],
             ['name'=>'category','label'=>'Kategori','type'=>'text','rules'=>'nullable|string|max:100'],
             ['name'=>'unit','label'=>'Satuan','type'=>'text','rules'=>'nullable|string|max:30'],
@@ -97,7 +97,7 @@ return [
     'clients' => [
         'title' => 'Data Klien', 'singular' => 'Klien', 'table' => 'clients', 'roles' => ['super_admin', 'director', 'operations', 'finance'],
         'fields' => [
-            ['name'=>'client_code','label'=>'Kode Klien (otomatis)','type'=>'text','rules'=>'nullable|string|max:30'],
+            ['name'=>'client_code','label'=>'Kode Klien (otomatis)','type'=>'text','rules'=>'nullable|string|max:30','readonly'=>true,'hint'=>'Kode klien dibuat otomatis oleh sistem dan tidak dapat diubah manual.'],
             ['name'=>'company_name','label'=>'Nama Perusahaan/Klien','type'=>'text','rules'=>'required|string|max:180'],
             ['name'=>'contact_name','label'=>'Nama Kontak','type'=>'text','rules'=>'nullable|string|max:150'],
             ['name'=>'email','label'=>'Email','type'=>'email','rules'=>'nullable|email|max:150'],
@@ -127,7 +127,7 @@ return [
     'contracts' => [
         'title' => 'Arsip Kontrak', 'singular' => 'Kontrak', 'table' => 'contracts', 'roles' => ['super_admin', 'director', 'operations', 'finance'],
         'fields' => [
-            ['name'=>'contract_number','label'=>'Nomor Kontrak','type'=>'text','rules'=>'required|string|max:60|unique:contracts,contract_number'],
+            ['name'=>'contract_number','label'=>'Nomor Kontrak','type'=>'text','rules'=>'required|string|max:60|unique:contracts,contract_number','auto'=>true],
             ['name'=>'client_id','label'=>'Klien','type'=>'relation','rules'=>'required|exists:clients,id','relation'=>'clients'],
             ['name'=>'partner_id','label'=>'Mitra Kerja Sama terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners'],
             ['name'=>'order_id','label'=>'Pesanan Terkait','type'=>'relation','rules'=>'nullable|exists:orders,id','relation'=>'orders'],
@@ -189,7 +189,7 @@ return [
     'invoices' => [
         'title' => 'Data Invoice', 'singular' => 'Invoice', 'table' => 'invoices', 'roles' => ['super_admin', 'director', 'finance', 'operations'],
         'fields' => [
-            ['name'=>'invoice_number','label'=>'Nomor Invoice','type'=>'text','rules'=>'required|string|max:60|unique:invoices,invoice_number'],
+            ['name'=>'invoice_number','label'=>'Nomor Invoice','type'=>'text','rules'=>'required|string|max:60|unique:invoices,invoice_number','auto'=>true],
             ['name'=>'client_id','label'=>'Klien','type'=>'relation','rules'=>'required|exists:clients,id','relation'=>'clients'],
             ['name'=>'order_id','label'=>'Pesanan','type'=>'relation','rules'=>'nullable|exists:orders,id','relation'=>'orders'],
             ['name'=>'issue_date','label'=>'Tanggal Terbit','type'=>'date','rules'=>'required|date'],
@@ -200,7 +200,7 @@ return [
             ['name'=>'amount_paid','label'=>'Terbayar','type'=>'number','rules'=>'nullable|numeric|min:0','calculated'=>true],
             ['name'=>'payment_scheme','label'=>'Skema Pembayaran','type'=>'select','rules'=>'nullable|in:Tunai,Kredit','options'=>['Tunai','Kredit']],
             ['name'=>'payment_terms','label'=>'Termin Pembayaran','type'=>'text','rules'=>'nullable|string|max:100'],
-            ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Draft,Terkirim,Sebagian Dibayar,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Draft','Terkirim','Sebagian Dibayar','Lunas','Jatuh Tempo','Dibatalkan']],
+            ['name'=>'status','label'=>'Status','type'=>'select','rules'=>'required|in:Draft,Terkirim,Sebagian Dibayar,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Draft','Terkirim','Sebagian Dibayar','Lunas','Jatuh Tempo','Dibatalkan'],'hint'=>'Status Sebagian Dibayar dan Lunas ditetapkan otomatis saat transaksi pembayaran dicatat.'],
             ['name'=>'paid_at','label'=>'Tanggal Pembayaran','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'attachment','label'=>'File Invoice (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
         ],
@@ -235,7 +235,7 @@ return [
     'payments' => [
         'title' => 'Transaksi Pembayaran', 'singular' => 'Pembayaran', 'table' => 'payments', 'roles' => ['super_admin', 'director', 'finance', 'operations'],
         'fields' => [
-            ['name'=>'payment_number','label'=>'Nomor Pembayaran','type'=>'text','rules'=>'nullable|string|max:60|unique:payments,payment_number'],
+            ['name'=>'payment_number','label'=>'Nomor Pembayaran','type'=>'text','rules'=>'nullable|string|max:60|unique:payments,payment_number','auto'=>true],
             ['name'=>'invoice_id','label'=>'Invoice','type'=>'relation','rules'=>'required|exists:invoices,id','relation'=>'invoices'],
             ['name'=>'partner_id','label'=>'Mitra/Vendor terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners'],
             ['name'=>'payment_date','label'=>'Tanggal Pembayaran','type'=>'date','rules'=>'required|date'],
@@ -264,18 +264,18 @@ return [
         'debt_workflow' => true,
         'cancelable_statuses' => ['Dibayar'],
         'fields' => [
-            ['name'=>'expense_number','label'=>'Nomor Pengeluaran (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:expenses,expense_number'],
+            ['name'=>'expense_number','label'=>'Nomor Pengeluaran (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:expenses,expense_number','auto'=>true],
             ['name'=>'expense_date','label'=>'Tanggal','type'=>'date','rules'=>'required|date'],
 ['name'=>'expense_category_id','label'=>'Kategori (dikelola)','type'=>'relation','rules'=>'nullable|exists:expense_categories,id','relation'=>'expense_categories'],
             ['name'=>'partner_id','label'=>'Mitra/Vendor terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners'],
-            ['name'=>'creditor_id','label'=>'Utang','type'=>'relation','rules'=>'nullable|exists:utang,id','relation'=>'utang'],
+            ['name'=>'creditor_id','label'=>'Master Kreditur (opsional, untuk status Diutang)','type'=>'relation','rules'=>'nullable|exists:utang,id','relation'=>'utang','hint'=>'Dipakai hanya jika Status Kewajiban = Diutang, untuk menautkan kewajiban ke Master Kreditur.'],
             // Kolom legacy untuk laporan/kompatibilitas; diisi otomatis dari
             // kategori terkelola sehingga tidak ditampilkan/wajib di form.
             ['name'=>'category','label'=>'Kategori','type'=>'text','rules'=>'nullable|string|max:100','form'=>false],
-            ['name'=>'item_name','label'=>'Nama Barang/Jasa (isi untuk utang barang)','type'=>'text','rules'=>'nullable|string|max:180'],
+            ['name'=>'item_name','label'=>'Nama Barang/Jasa (isi untuk utang barang)','type'=>'text','rules'=>'nullable|string|max:180','hint'=>'Opsional. Jika Status Kewajiban = Diutang dan kolom ini diisi, sistem mencatatnya sebagai Utang Barang; jika kosong, dicatat sebagai Utang Uang.'],
             ['name'=>'recipient','label'=>'Penerima Pembayaran/Vendor','type'=>'text','rules'=>'required|string|max:180'],
-            ['name'=>'pic_employee_id','label'=>'Penanggung Jawab (Karyawan)','type'=>'relation','rules'=>'nullable|exists:employees,id','relation'=>'employees','table'=>false],
-            ['name'=>'pic_name','label'=>'Penanggung Jawab (teks bila non-karyawan)','type'=>'text','rules'=>'required_without:pic_employee_id|nullable|string|max:180'],
+            ['name'=>'pic_employee_id','label'=>'Penanggung Jawab (Karyawan)','type'=>'relation','rules'=>'nullable|exists:employees,id','relation'=>'employees','table'=>false,'hint'=>'Jika memilih karyawan, kolom nama non-karyawan di bawah tidak perlu diisi.'],
+            ['name'=>'pic_name','label'=>'Penanggung Jawab (teks bila non-karyawan)','type'=>'text','rules'=>'required_without:pic_employee_id|nullable|string|max:180','hint'=>'Isi hanya jika penanggung jawab bukan karyawan terdaftar.'],
             ['name'=>'description','label'=>'Uraian Pengeluaran','type'=>'textarea','rules'=>'required|string|max:1500'],
             ['name'=>'amount','label'=>'Jumlah','type'=>'number','rules'=>'required|numeric|min:0.01'],
             ['name'=>'payment_method','label'=>'Metode Pembayaran','type'=>'select','rules'=>'nullable|in:Tunai,Transfer,Kartu,Lainnya','options'=>['Tunai','Transfer','Kartu','Lainnya']],
@@ -292,7 +292,7 @@ return [
         'roles' => ['super_admin', 'director', 'finance'],
         'track_actors' => true,
         'fields' => [
-            ['name'=>'debt_number','label'=>'Nomor Utang (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:money_debts,debt_number'],
+            ['name'=>'debt_number','label'=>'Nomor Utang (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:money_debts,debt_number','auto'=>true],
             ['name'=>'creditor_id','label'=>'Master Kreditur','type'=>'relation','rules'=>'nullable|exists:utang,id','relation'=>'utang','table'=>false],
             ['name'=>'partner_id','label'=>'Mitra Terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners','table'=>false],
             ['name'=>'creditor','label'=>'Kreditur/Pemberi Pinjaman','type'=>'text','rules'=>'required_without_all:creditor_id,partner_id|nullable|string|max:180'],
@@ -300,7 +300,7 @@ return [
             ['name'=>'transaction_date','label'=>'Tanggal Transaksi','type'=>'date','rules'=>'required|date'],
             ['name'=>'due_date','label'=>'Jatuh Tempo','type'=>'date','rules'=>'nullable|date|after_or_equal:transaction_date'],
             ['name'=>'purpose','label'=>'Tujuan/Keterangan','type'=>'textarea','rules'=>'nullable|string|max:1500'],
-            ['name'=>'status','label'=>'Status Utang','type'=>'select','rules'=>'required|in:Belum Dibayar,Dibayar Sebagian,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Belum Dibayar','Dibayar Sebagian','Lunas','Jatuh Tempo','Dibatalkan']],
+            ['name'=>'status','label'=>'Status Utang','type'=>'select','rules'=>'required|in:Belum Dibayar,Dibayar Sebagian,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Belum Dibayar','Dibayar Sebagian','Lunas','Jatuh Tempo','Dibatalkan'],'hint'=>'Status Dibayar Sebagian dan Lunas diperbarui otomatis dari pencatatan cicilan pembayaran.'],
             ['name'=>'attachment','label'=>'Bukti Utang (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
         ],
     ],
@@ -309,7 +309,7 @@ return [
         'roles' => ['super_admin', 'director', 'finance'],
         'track_actors' => true,
         'fields' => [
-            ['name'=>'debt_number','label'=>'Nomor Utang (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:goods_debts,debt_number'],
+            ['name'=>'debt_number','label'=>'Nomor Utang (otomatis)','type'=>'text','rules'=>'nullable|string|max:60|unique:goods_debts,debt_number','auto'=>true],
             ['name'=>'creditor_id','label'=>'Master Kreditur','type'=>'relation','rules'=>'nullable|exists:utang,id','relation'=>'utang','table'=>false],
             ['name'=>'partner_id','label'=>'Mitra Terkait','type'=>'relation','rules'=>'nullable|exists:partners,id','relation'=>'partners','table'=>false],
             ['name'=>'supplier','label'=>'Pemasok','type'=>'text','rules'=>'required_without_all:creditor_id,partner_id|nullable|string|max:180'],
@@ -322,7 +322,7 @@ return [
             ['name'=>'received_date','label'=>'Tanggal Diterima','type'=>'date','rules'=>'required|date'],
             ['name'=>'due_date','label'=>'Jatuh Tempo','type'=>'date','rules'=>'nullable|date|after_or_equal:received_date'],
             ['name'=>'receipt_status','label'=>'Status Penerimaan','type'=>'select','rules'=>'required|in:Diterima,Sebagian,Dibatalkan','options'=>['Diterima','Sebagian','Dibatalkan']],
-            ['name'=>'payment_status','label'=>'Status Pembayaran','type'=>'select','rules'=>'required|in:Belum Dibayar,Dibayar Sebagian,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Belum Dibayar','Dibayar Sebagian','Lunas','Jatuh Tempo','Dibatalkan']],
+            ['name'=>'payment_status','label'=>'Status Pembayaran','type'=>'select','rules'=>'required|in:Belum Dibayar,Dibayar Sebagian,Lunas,Jatuh Tempo,Dibatalkan','options'=>['Belum Dibayar','Dibayar Sebagian','Lunas','Jatuh Tempo','Dibatalkan'],'hint'=>'Status Dibayar Sebagian dan Lunas diperbarui otomatis dari pencatatan cicilan pembayaran.'],
             ['name'=>'attachment','label'=>'Bukti Penerimaan (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
         ],
     ],

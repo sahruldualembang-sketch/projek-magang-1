@@ -13,6 +13,8 @@
     <x-module-tabs :tabs="[
         ['label' => 'Jam Kerja & Libur', 'url' => route('settings.attendance'), 'active' => true],
         ['label' => 'Ukuran Upload File', 'url' => route('settings.upload'), 'active' => false],
+        ['label' => 'Format Kode', 'url' => route('settings.codes'), 'active' => false],
+        ['label' => 'Identitas & Struk', 'url' => route('settings.documents'), 'active' => false],
     ]" />
 
     <section class="panel attendance-settings-panel">

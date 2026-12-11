@@ -366,8 +366,14 @@ class DemoDataSeeder extends Seeder
                 ['expense_number' => 'DEMO-EXP-008/2026', 'days_ago' => 46, 'category' => 'Pelatihan', 'description' => 'Pelatihan internal tim (data demonstrasi).', 'recipient' => 'Lembaga Pelatihan TI', 'pic_code' => 'DEMO-KRY-001', 'pic_name' => 'Siti Rahmawati', 'amount' => 1500000, 'payment_method' => 'Transfer', 'status' => 'Dibatalkan'],
             ];
             foreach ($expenseRows as $row) {
+                $expenseDate = $today->copy()->subDays($row['days_ago'])->toDateString();
+                $paymentStatus = match ($row['status']) {
+                    'Dibayar' => 'Dibayar',
+                    'Dibatalkan' => 'Dibatalkan',
+                    default => 'Belum Dibayar',
+                };
                 $this->upsert('expenses', ['expense_number' => $row['expense_number']], [
-                    'expense_date' => $today->copy()->subDays($row['days_ago'])->toDateString(),
+                    'expense_date' => $expenseDate,
                     'expense_category_id' => $categories[$row['category']] ?? null,
                     'category' => $row['category'],
                     'recipient' => $row['recipient'],
@@ -376,6 +382,8 @@ class DemoDataSeeder extends Seeder
                     'description' => $row['description'],
                     'amount' => $row['amount'],
                     'payment_method' => $row['payment_method'],
+                    'payment_status' => $paymentStatus,
+                    'paid_at' => $row['status'] === 'Dibayar' ? $expenseDate : null,
                     'status' => $row['status'],
                 ]);
             }

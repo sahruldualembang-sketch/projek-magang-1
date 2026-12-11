@@ -5,8 +5,10 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthorizationController;
+use App\Http\Controllers\CodeSettingsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtHubController;
+use App\Http\Controllers\DocumentSettingsController;
 use App\Http\Controllers\FinalReportController;
 use App\Http\Controllers\FinanceDebtController;
 use App\Http\Controllers\ModuleController;
@@ -21,6 +23,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
+Route::get('/aset-dokumen/{kind}', [DocumentSettingsController::class, 'showAsset'])
+    ->whereIn('kind', ['logo', 'signature', 'stamp', 'qris'])
+    ->name('document-assets.show');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
@@ -131,6 +136,13 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('id')
         ->middleware('menu.access:invoices')
         ->name('invoices.print');
+    Route::get('/kwitansi-pembayaran', [ModuleController::class, 'receiptsIndex'])
+        ->middleware('menu.access:payments')
+        ->name('receipts.index');
+    Route::get('/modul/payments/{id}/kwitansi', [ModuleController::class, 'printReceipt'])
+        ->whereNumber('id')
+        ->middleware('menu.access:payments')
+        ->name('payments.receipt');
     Route::post('/modul/partners/{partner}/tindak-lanjut', [ModuleController::class, 'partnerFollowup'])
         ->whereNumber('partner')
         ->middleware('menu.access:partners')
@@ -248,6 +260,14 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('pengaturan')->name('set
         ->name('upload');
     Route::put('/upload', [UploadSettingsController::class, 'update'])
         ->name('upload.update');
+    Route::get('/kode', [CodeSettingsController::class, 'edit'])
+        ->name('codes');
+    Route::put('/kode', [CodeSettingsController::class, 'update'])
+        ->name('codes.update');
+    Route::get('/dokumen', [DocumentSettingsController::class, 'edit'])
+        ->name('documents');
+    Route::put('/dokumen', [DocumentSettingsController::class, 'update'])
+        ->name('documents.update');
 });
 
 // TIM 1 — Antrean Persetujuan Jadwal (halaman terpisah dari manajemen jadwal)

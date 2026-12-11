@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Masuk · SIM-LJI</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-pt-lji.jpeg') }}">
+    @php $docLogin = \App\Support\DocumentSettings::all(); @endphp
+    <title>Masuk · {{ $docLogin['doc_app_name'] }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ \App\Support\DocumentSettings::logoUrl() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -37,7 +38,7 @@
     <main class="login-shell {{ $errors->any() ? 'has-error' : '' }}">
         <div class="login-card-glow" aria-hidden="true"></div>
         <div class="login-brand-chip">
-            <img class="login-chip-logo" src="{{ asset('assets/logo.webp') }}" alt="Logo PT Liny Jaya Informatika" width="34" height="34">
+            <img class="login-chip-logo" src="{{ \App\Support\DocumentSettings::logoUrl() }}" alt="Logo {{ $docLogin['doc_company_name'] }}" width="34" height="34">
         </div>
 
         <form class="login-card"
@@ -51,9 +52,9 @@
             @csrf
             <div class="login-card-inner">
                 <header class="login-header">
-                    <span class="login-kicker">PT Liny Jaya Informatika</span>
+                    <span class="login-kicker">{{ $docLogin['doc_company_name'] }}</span>
                     <h1>Selamat datang kembali</h1>
-                    <p>Masuk menggunakan akun perusahaan untuk melanjutkan ke SIM-LJI.</p>
+                    <p>Masuk menggunakan akun perusahaan untuk melanjutkan ke {{ $docLogin['doc_app_name'] }}.</p>
                 </header>
 
                 @if($errors->any())
@@ -114,7 +115,7 @@
                     </div>
 
                     <button class="btn primary full login-submit" type="submit" x-bind:aria-busy="loading">
-                        <span class="login-submit-label" x-text="loading ? 'Memproses…' : 'Masuk ke SIM-LJI'">Masuk ke SIM-LJI</span>
+                        <span class="login-submit-label" data-label="Masuk ke {{ $docLogin['doc_app_name'] }}" x-text="loading ? 'Memproses…' : $el.dataset.label">Masuk ke {{ $docLogin['doc_app_name'] }}</span>
                         <span class="login-spinner" x-cloak x-show="loading" aria-hidden="true"></span>
                         <svg class="login-submit-arrow" x-cloak x-show="!loading" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5"/>

@@ -49,6 +49,9 @@
                 \App\Support\MenuAccess::allowsMenu($u, 'payments')
                     ? ['label' => 'Pembayaran Masuk', 'url' => route('modules.index', 'payments'), 'active' => $module === 'payments']
                     : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'payments')
+                    ? ['label' => 'Kwitansi Pembayaran', 'url' => route('receipts.index'), 'active' => false]
+                    : null,
             ]),
             in_array($module, ['assets', 'asset_categories'], true) => array_filter([
                 \App\Support\MenuAccess::allowsMenu($u, 'assets')
@@ -313,6 +316,13 @@
                                         @endif
                                     @endif
 
+                                    @if($module === 'payments')
+                                        <a href="{{ route('payments.receipt', $row->id) }}" target="_blank" rel="noopener">Cetak Kwitansi</a>
+                                        @if(! empty($row->invoice_id) && \App\Support\MenuAccess::allowsMenu($u, 'invoices'))
+                                            <a href="{{ route('invoices.detail', $row->invoice_id) }}">Detail Invoice</a>
+                                        @endif
+                                    @endif
+
                                     @if($canSubmit)
                                         <form method="POST" action="{{ route('modules.submit', [$module, $row->id]) }}">
                                             @csrf
@@ -328,10 +338,46 @@
                                     @endif
 
                                     @if($isChecker && in_array($status, $approvedStatuses, true))
-                                        <form method="POST" action="{{ route('modules.pay', [$module, $row->id]) }}">
-                                            @csrf
-                                            <button class="link-success" type="submit">Tandai Dibayar</button>
-                                        </form>
+                                        @if($module === 'expenses')
+                                            <button class="link-success" type="button" onclick="document.getElementById('pay-expense-dialog-{{ $row->id }}').showModal()">Tandai Dibayar</button>
+                                            <dialog id="pay-expense-dialog-{{ $row->id }}" style="border:1px solid #d1d5db;border-radius:12px;padding:20px;max-width:460px;width:92%;text-align:left;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);">
+                                                <h3 style="margin:0 0 4px;font-size:16px;">Tandai Pengeluaran Dibayar</h3>
+                                                <p style="margin:0 0 12px;font-size:13px;color:#475569;">{{ $row->expense_number ?? ('#'.$row->id) }} — {{ $row->item_name ?? '-' }}</p>
+                                                <form method="POST" action="{{ route('modules.pay', [$module, $row->id]) }}" style="display:grid;gap:12px;">
+                                                    @csrf
+                                                    <div class="field">
+                                                        <label for="pay_method_{{ $row->id }}">Metode Pembayaran</label>
+                                                        <select id="pay_method_{{ $row->id }}" name="payment_method">
+                                                            <option value="">Gunakan metode pengajuan ({{ $row->payment_method ?: '-' }})</option>
+                                                            @foreach(['Transfer', 'Tunai', 'QRIS', 'Kartu', 'Lainnya'] as $pm)
+                                                                <option value="{{ $pm }}">{{ $pm }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div class="field">
+                                                        <label for="pay_account_{{ $row->id }}">Akun/Kas/Rekening</label>
+                                                        <input id="pay_account_{{ $row->id }}" type="text" name="paid_account" value="{{ $row->paid_account ?? '' }}" maxlength="120" placeholder="Opsional, misal BCA / Kas Kecil">
+                                                    </div>
+                                                    <div class="field">
+                                                        <label for="pay_ref_{{ $row->id }}">Nomor Referensi/Bukti</label>
+                                                        <input id="pay_ref_{{ $row->id }}" type="text" name="payment_reference" value="{{ $row->payment_reference ?? '' }}" maxlength="120" placeholder="Opsional, misal TRF-2026-01">
+                                                    </div>
+                                                    <div class="field">
+                                                        <label for="pay_note_{{ $row->id }}">Keterangan Pembayaran</label>
+                                                        <textarea id="pay_note_{{ $row->id }}" name="payment_note" rows="2" maxlength="1500" placeholder="Opsional">{{ $row->payment_note ?? '' }}</textarea>
+                                                    </div>
+                                                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                                                        <button class="btn" type="button" onclick="this.closest('dialog').close()">Batal</button>
+                                                        <button class="btn btn-primary" type="submit">Simpan &amp; Tandai Dibayar</button>
+                                                    </div>
+                                                </form>
+                                            </dialog>
+                                        @else
+                                            <form method="POST" action="{{ route('modules.pay', [$module, $row->id]) }}">
+                                                @csrf
+                                                <button class="link-success" type="submit">Tandai Dibayar</button>
+                                            </form>
+                                        @endif
                                     @endif
 
                                     @if(($isChecker || $isApprover) && in_array($status, $returnable, true))

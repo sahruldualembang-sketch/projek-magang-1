@@ -13,6 +13,8 @@
     <x-module-tabs :tabs="[
         ['label' => 'Jam Kerja & Libur', 'url' => route('settings.attendance'), 'active' => false],
         ['label' => 'Ukuran Upload File', 'url' => route('settings.upload'), 'active' => true],
+        ['label' => 'Format Kode', 'url' => route('settings.codes'), 'active' => false],
+        ['label' => 'Identitas & Struk', 'url' => route('settings.documents'), 'active' => false],
     ]" />
 
     @php

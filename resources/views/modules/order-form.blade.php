@@ -7,7 +7,9 @@
         $clients = $relations['client_id'] ?? collect();
         $selectedClient = (string) old('client_id', $row->client_id ?? '');
         $selectedStatus = (string) old('status', $row->status ?? 'Pesanan Baru');
-        $statuses = ['Pesanan Baru','Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan'];
+        $statuses = $row
+            ? ['Pesanan Baru','Penawaran','Menunggu','Disetujui','Diproses','Selesai','Dibatalkan']
+            : ['Pesanan Baru','Penawaran','Menunggu','Disetujui','Diproses','Selesai'];
         $orderNumber = old('order_number', $row->order_number ?? ($defaults['order_number'] ?? ''));
         $orderDate = old('order_date', $row->order_date ?? now()->toDateString());
         $description = old('description', $row->description ?? '');
@@ -15,7 +17,7 @@
         $paymentScheme = (string) old('payment_scheme', $row->payment_scheme ?? 'Tunai');
         $paymentTerms = old('payment_terms', $row->payment_terms ?? '');
         $orderDiscount = old('order_discount', $row->order_discount ?? 0);
-        $taxRate = old('tax_rate', $row->tax_rate ?? 0);
+        $taxRate = old('tax_rate', $row->tax_rate ?? \App\Support\DocumentSettings::get('doc_default_tax_rate'));
         $additionalFee = old('additional_fee', $row->additional_fee ?? 0);
         $startDate = old('start_date', $row->start_date ?? '');
         $targetEndDate = old('target_end_date', $row->target_end_date ?? '');
@@ -65,7 +67,7 @@
         <div class="panel-head form-panel-head"><div><h2>Informasi Pesanan</h2><p>Kolom bertanda <em class="required-mark">*</em> wajib diisi.</p></div></div>
 
         <div class="form-grid">
-            <div class="field"><label for="order_number">Nomor Pesanan</label><input id="order_number" type="text" name="order_number" value="{{ $orderNumber }}"><small>Kosongkan untuk dibuat otomatis.</small>@error('order_number')<small class="field-error">{{ $message }}</small>@enderror</div>
+            <div class="field"><label for="order_number">Nomor Pesanan</label><input id="order_number" type="text" name="order_number" value="{{ $orderNumber }}"><small>Terisi otomatis oleh sistem saat menambah data. Boleh diubah atau dikosongkan untuk dibuat otomatis.</small>@error('order_number')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="field"><label for="client_id">Klien <em>*</em></label><select id="client_id" name="client_id" required><option value="">Pilih klien</option>@foreach($clients as $id => $label)<option value="{{ $id }}" @selected($selectedClient === (string) $id)>{{ $label }}</option>@endforeach</select>@error('client_id')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="field"><label for="partner_id">Mitra Kerja Sama terkait</label><select id="partner_id" name="partner_id"><option value="">— tidak ada —</option>@foreach(($partners ?? []) as $p)<option value="{{ $p->id }}" @selected((string)old('partner_id', $row->partner_id ?? '')===(string)$p->id)>{{ $p->name }}</option>@endforeach</select></div>
             <div class="field"><label for="order_date">Tanggal Pesanan <em>*</em></label><input id="order_date" type="date" name="order_date" value="{{ $orderDate }}" required>@error('order_date')<small class="field-error">{{ $message }}</small>@enderror</div>
@@ -77,8 +79,8 @@
             <div class="field"><label for="target_end_date">Target Selesai</label><input id="target_end_date" type="date" name="target_end_date" value="{{ $targetEndDate }}"></div>
             @if($row)
             <div class="field"><label for="actual_end_date">Tanggal Selesai Aktual</label><input id="actual_end_date" type="date" name="actual_end_date" value="{{ $actualEndDate }}"></div>
-            @endif
             <div class="field"><label for="status_note">Catatan perubahan status</label><input id="status_note" type="text" name="status_note" value="{{ old('status_note','') }}"></div>
+            @endif
             <div class="field"><label for="payment_scheme">Skema Pembayaran</label><select id="payment_scheme" name="payment_scheme"><option value="Tunai" @selected($paymentScheme==='Tunai')>Cash / Tunai</option><option value="Kredit" @selected($paymentScheme==='Kredit')>Kredit / Termin</option></select></div>
             <div class="field"><label for="payment_terms">Termin Pembayaran</label><input id="payment_terms" type="text" name="payment_terms" value="{{ $paymentTerms }}" placeholder="mis. Net 30 / 2× termin"><small>Catatan jadwal pembayaran. Nominal DP dicatat lewat menu Pembayaran (jenis DP).</small></div>
             <div class="field wide"><label for="description">Deskripsi Pesanan</label><textarea id="description" name="description" rows="2">{{ $description }}</textarea></div>

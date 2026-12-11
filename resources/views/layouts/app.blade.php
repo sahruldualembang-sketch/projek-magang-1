@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SIM-LJI') · PT Liny Jaya Informatika</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-pt-lji.jpeg') }}">
+    @php $docSettings = \App\Support\DocumentSettings::all(); @endphp
+    <title>@yield('title', $docSettings['doc_app_name']) · {{ $docSettings['doc_company_name'] }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ \App\Support\DocumentSettings::logoUrl() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -53,6 +54,9 @@
             ['slug' => 'letters', 'label' => 'Surat Masuk & Keluar', 'icon' => 'letters', 'group' => 'DOKUMEN'],
             ($canMenu('invoices') || $canPiutang || $canMenu('payments'))
                 ? ['label' => 'Tagihan & Piutang', 'icon' => 'invoices', 'group' => 'KEUANGAN', 'url' => $canMenu('invoices') ? route('modules.index', 'invoices') : ($canPiutang ? route('piutang') : route('modules.index', 'payments')), 'active' => request()->is('modul/invoices*') || request()->is('modul/payments*') || request()->routeIs('piutang')]
+                : null,
+            $canMenu('payments')
+                ? ['label' => 'Kwitansi Pembayaran', 'icon' => 'receipts', 'group' => 'KEUANGAN', 'url' => route('receipts.index'), 'active' => request()->routeIs('receipts.*') || request()->routeIs('payments.receipt')]
                 : null,
             ($canMenu('money_debts') || $canMenu('goods_debts') || $canMenu('utang'))
                 ? ['label' => 'Utang', 'icon' => 'debts', 'group' => 'KEUANGAN', 'url' => route('debts.index'), 'active' => request()->routeIs('debts.*') || request()->is('modul/utang*') || request()->is('modul/money_debts*') || request()->is('modul/goods_debts*')]
@@ -114,10 +118,10 @@
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <a href="{{ route('dashboard') }}" class="brand">
-            <span class="brand-mark"><img class="brand-mark-logo" src="{{ asset('assets/logo.webp') }}" alt="Logo PT Liny Jaya Informatika" width="32" height="32"></span>
+            <span class="brand-mark"><img class="brand-mark-logo" src="{{ \App\Support\DocumentSettings::logoUrl() }}" alt="Logo {{ $docSettings['doc_company_name'] }}" width="32" height="32"></span>
             <span class="brand-info">
-                <strong>SIM-LJI</strong>
-                <small>Liny Jaya Informatika</small>
+                <strong>{{ $docSettings['doc_app_name'] }}</strong>
+                <small>{{ $docSettings['doc_company_name'] }}</small>
             </span>
             <button class="sidebar-close" type="button" aria-label="Tutup navigasi"
                     onclick="document.getElementById('sidebar').classList.remove('show')">×</button>
@@ -269,8 +273,8 @@
         </section>
 
         <footer class="footer">
-            <span>© {{ date('Y') }} PT Liny Jaya Informatika</span>
-            <span>SIM-LJI <i></i> Sistem Manajemen Perusahaan</span>
+            <span>© {{ date('Y') }} {{ $docSettings['doc_company_name'] }}</span>
+            <span>{{ $docSettings['doc_app_name'] }} <i></i> {{ $docSettings['doc_app_subtitle'] }}</span>
         </footer>
     </main>
 </div>

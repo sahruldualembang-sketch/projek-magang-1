@@ -115,6 +115,13 @@
         </svg>
         @break
 
+    @case('receipts')
+        <svg class="{{ $class }}" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 3v18l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V3H4z"/>
+            <path d="M8.5 11.5l2.2 2.2 4.8-4.8"/>
+        </svg>
+        @break
+
     @case('debts')
         <svg class="{{ $class }}" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>

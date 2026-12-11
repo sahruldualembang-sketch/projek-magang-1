@@ -582,6 +582,13 @@ private function definition(string $module, string $ability = 'read'): array
          if ($module === 'letters' && in_array(request('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
              $defaults['letter_type'] = (string) request('letter_type');
          }
+         if ($module === 'invoices') {
+             $defaults['issue_date'] = now()->toDateString();
+             $dueDays = (int) \App\Support\DocumentSettings::get('doc_invoice_due_days');
+             if ($dueDays > 0) {
+                 $defaults['due_date'] = now()->addDays($dueDays)->toDateString();
+             }
+         }
      }
      // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
      $invoiceBalances = $module === 'payments' ? $this->invoiceBalances() : [];
@@ -813,6 +820,10 @@ if (! empty($d['track_actors'])) {
      } else {
          $data = $this->prepareData($module, $this->validated($r, $d, $id));
          $data = $this->applyWorkflowDefaults($d, $data, $before);
+         $numField = $this->numberField($module);
+         if ($numField && array_key_exists($numField, $data) && empty($data[$numField])) {
+             $data[$numField] = $before->{$numField} ?: $this->generateNumber($module);
+         }
      }
 
      $newUploadedPath = $data['file_path'] ?? null;
@@ -1525,7 +1536,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  private function generateClientCode(): string
  {
      $year = now()->format('Y');
-     $prefix = 'CL-' . $year . '-';
+     $basePrefix = \App\Support\CodePrefixes::prefix('clients') ?: 'CL';
+     $prefix = $basePrefix . '-' . $year . '-';
      $max = 0;
      $codes = DB::table('clients')->where('client_code', 'like', $prefix . '%')->pluck('client_code');
      foreach ($codes as $c) {
@@ -2018,13 +2030,14 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $subtotal = round($total - $tax, 2);
          $invoiceNumber = $this->generateNumber('invoices');
          $now = now();
+         $dueDays = (int) \App\Support\DocumentSettings::get('doc_invoice_due_days');
 
          $id = DB::table('invoices')->insertGetId([
              'invoice_number' => $invoiceNumber,
              'client_id' => $orderRow->client_id,
              'order_id' => $orderRow->id,
              'issue_date' => $now->toDateString(),
-             'due_date' => null,
+             'due_date' => $dueDays > 0 ? $now->copy()->addDays($dueDays)->toDateString() : null,
              'subtotal' => $subtotal,
              'tax_amount' => $tax,
              'total_amount' => $total,
@@ -2257,6 +2270,133 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  }
 
  /**
+  * Daftar seluruh Kwitansi Pembayaran (berdasarkan transaksi pembayaran masuk).
+  */
+ public function receiptsIndex(Request $r): \Illuminate\View\View
+ {
+     $this->definition('payments');
+
+     $filters = [
+         'q' => trim((string) $r->query('q', '')),
+         'status_invoice' => (string) $r->query('status_invoice', ''),
+         'payment_method' => (string) $r->query('payment_method', ''),
+     ];
+
+     $baseQuery = DB::table('payments as p')
+         ->join('invoices as i', 'i.id', '=', 'p.invoice_id')
+         ->leftJoin('clients as c', 'c.id', '=', 'i.client_id')
+         ->select([
+             'p.*',
+             'i.invoice_number',
+             'i.order_id',
+             'i.total_amount as invoice_total',
+             'i.amount_paid as invoice_paid',
+             'i.status as invoice_status',
+             'c.company_name as client_name',
+         ]);
+
+     if ($filters['q'] !== '') {
+         $q = '%' . $filters['q'] . '%';
+         $kwiMatchId = preg_match('/^[A-Z0-9]+-(\d{8})-(\d+)$/i', $filters['q'], $m) ? (int) $m[2] : null;
+         $baseQuery->where(function ($query) use ($q, $kwiMatchId): void {
+             $query->where('p.payment_number', 'like', $q)
+                 ->orWhere('i.invoice_number', 'like', $q)
+                 ->orWhere('c.company_name', 'like', $q)
+                 ->orWhere('p.reference', 'like', $q)
+                 ->orWhere('p.notes', 'like', $q);
+             if ($kwiMatchId !== null) {
+                 $query->orWhere('p.id', $kwiMatchId);
+             }
+         });
+     }
+     if (in_array($filters['status_invoice'], ['Lunas', 'Sebagian Dibayar'], true)) {
+         $baseQuery->where('i.status', $filters['status_invoice']);
+     }
+     if (in_array($filters['payment_method'], ['Transfer', 'Tunai', 'QRIS', 'Kartu', 'Lainnya'], true)) {
+         $baseQuery->where('p.payment_method', $filters['payment_method']);
+     }
+
+     $allStats = DB::table('payments as p')
+         ->join('invoices as i', 'i.id', '=', 'p.invoice_id')
+         ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(p.amount), 0) as total_amount')
+         ->selectRaw("SUM(CASE WHEN i.status = 'Lunas' THEN 1 ELSE 0 END) as paid_invoices")
+         ->selectRaw("SUM(CASE WHEN i.status = 'Sebagian Dibayar' THEN 1 ELSE 0 END) as partial_invoices")
+         ->first();
+
+     $summary = [
+         'count' => (int) ($allStats->cnt ?? 0),
+         'total_amount' => (float) ($allStats->total_amount ?? 0),
+         'paid_invoices' => (int) ($allStats->paid_invoices ?? 0),
+         'partial_invoices' => (int) ($allStats->partial_invoices ?? 0),
+     ];
+
+     $rows = $baseQuery
+         ->orderByDesc('p.payment_date')
+         ->orderByDesc('p.id')
+         ->paginate(15)
+         ->withQueryString();
+
+     $invoiceIds = $rows->getCollection()->pluck('invoice_id')->filter()->unique()->values()->all();
+     $orderIds = $rows->getCollection()->pluck('order_id')->filter()->unique()->values()->all();
+
+     $invItems = $invoiceIds !== []
+         ? DB::table('invoice_items')->whereIn('invoice_id', $invoiceIds)->orderBy('id')->get()->groupBy('invoice_id')
+         : collect();
+     $ordItems = $orderIds !== []
+         ? DB::table('order_items')->whereIn('order_id', $orderIds)->orderBy('id')->get()->groupBy('order_id')
+         : collect();
+
+     $rows->getCollection()->transform(function (object $row) use ($invItems, $ordItems): object {
+         $items = $invItems->get($row->invoice_id, collect());
+         if ($items->isEmpty() && $row->order_id) {
+             $items = $ordItems->get($row->order_id, collect());
+         }
+         $row->item_summary = $items->pluck('product_name')->filter()->unique()->implode(', ');
+
+         return $row;
+     });
+
+     return view('modules.receipts-index', compact('rows', 'filters', 'summary'));
+ }
+
+ /**
+  * Halaman cetak Kwitansi Pembayaran resmi PT Liny Jaya Informatika.
+  */
+ public function printReceipt(int $id): \Illuminate\View\View
+ {
+     $this->definition('payments');
+     $payment = DB::table('payments')->where('id', $id)->first();
+     abort_unless($payment, 404);
+
+     $invoice = DB::table('invoices')->where('id', $payment->invoice_id)->first();
+     abort_unless($invoice, 404);
+
+     $client = DB::table('clients')->where('id', $invoice->client_id)->first();
+     $order = $invoice->order_id ? DB::table('orders')->where('id', $invoice->order_id)->first() : null;
+     $items = DB::table('invoice_items')->where('invoice_id', $invoice->id)->orderBy('id')->get();
+     if ($items->isEmpty() && $order) {
+         $items = DB::table('order_items')->where('order_id', $order->id)->orderBy('id')->get();
+     }
+
+     $paid = round((float) DB::table('payments')->where('invoice_id', $invoice->id)->sum('amount'), 2);
+     $total = round((float) $invoice->total_amount, 2);
+     $outstanding = round(max($total - $paid, 0), 2);
+     $receiptNumber = \App\Support\IndonesianFormat::receiptNumber($payment);
+
+     return view('modules.receipt-print', compact(
+         'payment',
+         'invoice',
+         'client',
+         'order',
+         'items',
+         'paid',
+         'total',
+         'outstanding',
+         'receiptNumber'
+     ));
+ }
+
+ /**
   * Hitung ulang saldo terbayar invoice + status dari transaksi pembayaran.
   */
  private function recalcInvoice(int $invoiceId): void
@@ -2331,6 +2471,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      return match($module) {
          'employees' => 'employee_code',
          'assets'    => 'asset_code',
+         'partners'  => 'partner_code',
+         'products'  => 'product_code',
          'expenses'  => 'expense_number',
          'orders'    => 'order_number',
          'invoices'  => 'invoice_number',
@@ -2353,6 +2495,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $map = [
          'employees'      => ['prefix' => 'KRY',  'column' => 'employee_code',   'table' => 'employees'],
          'assets'         => ['prefix' => 'AST',  'column' => 'asset_code',      'table' => 'assets'],
+         'partners'       => ['prefix' => 'MTR',  'column' => 'partner_code',    'table' => 'partners'],
+         'products'       => ['prefix' => 'PRD',  'column' => 'product_code',    'table' => 'products'],
          'expenses'       => ['prefix' => 'EXP',  'column' => 'expense_number',  'table' => 'expenses'],
          'orders'         => ['prefix' => 'ORD',  'column' => 'order_number',    'table' => 'orders'],
          'invoices'       => ['prefix' => 'INV',  'column' => 'invoice_number',  'table' => 'invoices'],
@@ -2365,8 +2509,9 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      if (! isset($map[$module])) {
          return '';
      }
-     $cfg    = $map[$module];
-     $prefix = $cfg['prefix'] . '-' . $year . '-';
+     $cfg        = $map[$module];
+     $configured = \App\Support\CodePrefixes::prefix($module);
+     $prefix     = ($configured !== '' ? $configured : $cfg['prefix']) . '-' . $year . '-';
      $existing = DB::table($cfg['table'])
          ->where($cfg['column'], 'like', $prefix . '%')
          ->pluck($cfg['column']);

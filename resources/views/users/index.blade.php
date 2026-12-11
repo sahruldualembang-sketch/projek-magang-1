@@ -6,7 +6,7 @@
     <div class="page-intro">
         <div>
             <h1>Pengguna Sistem</h1>
-            <p>Kelola akun masuk, status, dan peran pengguna SIM-LJI.</p>
+            <p>Kelola akun masuk, status, dan peran pengguna {{ \App\Support\DocumentSettings::get('doc_app_name') }}.</p>
         </div>
         <a class="btn primary" href="{{ route('users.create') }}">＋ Tambah Pengguna</a>
     </div>

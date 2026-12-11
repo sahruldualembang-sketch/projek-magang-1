@@ -113,7 +113,8 @@ class OrderStatusFlowTest extends TestCase
         $this->actingAs($this->admin())
             ->get('/modul/orders/buat')
             ->assertOk()
-            ->assertDontSee('Tanggal Selesai Aktual');
+            ->assertDontSee('Tanggal Selesai Aktual')
+            ->assertDontSee('Catatan perubahan status');
     }
 
     public function test_form_ubah_pesanan_tetap_menampilkan_tanggal_selesai_aktual(): void
@@ -128,7 +129,8 @@ class OrderStatusFlowTest extends TestCase
         $this->actingAs($admin)
             ->get("/modul/orders/{$orderId}/ubah")
             ->assertOk()
-            ->assertSee('Tanggal Selesai Aktual');
+            ->assertSee('Tanggal Selesai Aktual')
+            ->assertSee('Catatan perubahan status');
     }
 
     public function test_membuat_pesanan_dari_penawaran_tetap_bisa(): void

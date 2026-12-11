@@ -273,7 +273,7 @@
 
     @if($isPrint)
         <div class="print-header">
-            <h2>PT LINY JAYA INFORMATIKA</h2>
+            <h2>{{ \App\Support\DocumentSettings::companyName() }}</h2>
             <p>REKAPITULASI DATA PRESENSI KARYAWAN</p>
             <div class="print-meta">
                 <span>Tanggal Cetak: {{ now()->translatedFormat('d F Y H:i') }}</span>

@@ -50,7 +50,7 @@
 
         <div class="form-grid">
             @foreach($d['fields'] as $f)
-                @if(!($f['calculated'] ?? false) && (($f['form'] ?? true) !== false) && !(isset($d['workflow']) && in_array($f['name'], ['status', 'paid_at'], true)) && (! $staffActivity || in_array($f['name'], ['progress', 'status'], true)) && !($lockedLetterType && $f['name'] === 'letter_type'))
+                @if(!($f['calculated'] ?? false) && (($f['form'] ?? true) !== false) && !(isset($d['workflow']) && in_array($f['name'], ['status', 'paid_at'], true)) && !($module === 'invoices' && $f['name'] === 'paid_at') && !($module === 'expenses' && in_array($f['name'], ['paid_account', 'payment_reference', 'payment_note'], true)) && (! $staffActivity || in_array($f['name'], ['progress', 'status'], true)) && !($lockedLetterType && $f['name'] === 'letter_type'))
                     <div class="field {{ $f['type'] === 'textarea' ? 'wide' : '' }}">
                         <label for="{{ $f['name'] }}">
                             {{ $f['type'] === 'file' ? \App\Support\UploadLimits::formatFieldLabel($f['label'], $module) : $f['label'] }}
@@ -70,6 +70,11 @@
                             <select id="{{ $f['name'] }}" name="{{ $f['name'] }}" @if(str_contains($f['rules'], 'required')) required @endif @error($f['name']) aria-invalid="true" aria-describedby="{{ $f['name'] }}-error" @enderror>
                                 <option value="">Pilih {{ strtolower($f['label']) }}</option>
                                 @foreach($f['options'] as $opt)
+                                    @continue($module === 'invoices' && $f['name'] === 'status' && in_array($opt, ['Sebagian Dibayar', 'Lunas'], true) && (!$row || $value !== $opt))
+                                    @continue($row && $module === 'invoices' && $f['name'] === 'status' && (float) ($row->amount_paid ?? 0) > 0.005 && $opt === 'Dibatalkan' && $value !== $opt)
+                                    @continue(!$row && $module === 'employees' && $f['name'] === 'employment_status' && $opt === 'Nonaktif')
+                                    @continue($row && in_array($module, ['money_debts', 'goods_debts'], true) && in_array($f['name'], ['status', 'payment_status'], true) && $opt === 'Lunas' && (float) ($row->remaining_amount ?? 0) > 0.005)
+                                    @continue($row && in_array($module, ['money_debts', 'goods_debts'], true) && in_array($f['name'], ['status', 'payment_status'], true) && in_array($opt, ['Belum Dibayar', 'Dibatalkan'], true) && (float) ($row->paid_amount ?? 0) > 0.005 && $value !== $opt)
                                     <option value="{{ $opt }}" @selected($value === $opt)>{{ $opt }}</option>
                                 @endforeach
                             </select>
@@ -85,12 +90,16 @@
                                    type="{{ $f['type'] === 'number' ? 'number' : $f['type'] }}"
                                    name="{{ $f['name'] }}" value="{{ $value }}"
                                    @if($f['type'] === 'number') step="0.01" min="0" @endif
+                                   @if($f['readonly'] ?? false) readonly @endif
                                    @if(str_contains($f['rules'], 'required')) required @endif
                                    @error($f['name']) aria-invalid="true" aria-describedby="{{ $f['name'] }}-error" @enderror>
                         @endif
 
                         @if($f['auto'] ?? false)
                             <small>Terisi otomatis oleh sistem saat menambah data. Boleh diubah bila diperlukan.</small>
+                        @endif
+                        @if(!empty($f['hint']))
+                            <small>{{ $f['hint'] }}</small>
                         @endif
 
                         @if($module === 'payments' && $f['name'] === 'invoice_id')

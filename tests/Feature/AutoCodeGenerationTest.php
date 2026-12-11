@@ -147,4 +147,45 @@ class AutoCodeGenerationTest extends TestCase
 
         $this->assertSame(1, DB::table('assets')->where('asset_code', 'ASET-CUSTOM-01')->count());
     }
+
+    public function test_partner_and_product_codes_are_prefilled_and_generated_automatically(): void
+    {
+        $this->actingAs($this->admin());
+        $year = now()->format('Y');
+
+        $this->get('/modul/partners/buat')
+            ->assertOk()
+            ->assertSee('MTR-'.$year.'-001')
+            ->assertSee('Terisi otomatis oleh sistem saat menambah data.');
+
+        $this->get('/modul/products/buat')
+            ->assertOk()
+            ->assertSee('PRD-'.$year.'-001')
+            ->assertSee('Terisi otomatis oleh sistem saat menambah data.');
+
+        $this->post('/modul/partners', [
+            'partner_code' => '',
+            'name' => 'Mitra Otomatis Satu',
+            'type' => 'Kerja Sama',
+            'status' => 'Aktif',
+        ])->assertRedirect(route('modules.index', 'partners'));
+
+        $this->post('/modul/partners', [
+            'partner_code' => '',
+            'name' => 'Mitra Otomatis Dua',
+            'type' => 'Teknologi',
+            'status' => 'Aktif',
+        ])->assertRedirect(route('modules.index', 'partners'));
+
+        $this->post('/modul/products', [
+            'product_code' => '',
+            'name' => 'Produk Otomatis Satu',
+            'price' => 1500000,
+            'status' => 'Aktif',
+        ])->assertRedirect(route('modules.index', 'products'));
+
+        $this->assertDatabaseHas('partners', ['partner_code' => 'MTR-'.$year.'-001', 'name' => 'Mitra Otomatis Satu']);
+        $this->assertDatabaseHas('partners', ['partner_code' => 'MTR-'.$year.'-002', 'name' => 'Mitra Otomatis Dua']);
+        $this->assertDatabaseHas('products', ['product_code' => 'PRD-'.$year.'-001', 'name' => 'Produk Otomatis Satu']);
+    }
 }

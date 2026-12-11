@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-intro">
         <div>
-            <h1>Rancangan Sistem SIM-LJI</h1>
+            <h1>Rancangan Sistem {{ \App\Support\DocumentSettings::get('doc_app_name') }}</h1>
             <p>Dokumentasi hidup yang dibaca dari konfigurasi modul, katalog otorisasi, route, dan skema database aktual.</p>
         </div>
         <a class="btn secondary" href="{{ route('system-design.index') }}">← Kembali ke Perancangan</a>
