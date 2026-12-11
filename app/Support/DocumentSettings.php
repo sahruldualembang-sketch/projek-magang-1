@@ -47,14 +47,10 @@ class DocumentSettings
             'doc_sign_city' => 'Makale',
             'doc_sign_title' => 'Direktur',
             'doc_sign_name' => '',
-            'doc_stamp_code' => 'LJI',
-            'doc_stamp_location' => 'TANA TORAJA',
             'doc_signature_mode' => 'both',
             'doc_invoice_title' => 'INVOICE',
             'doc_invoice_subtitle' => 'Faktur Penjualan',
             'doc_receipt_title' => 'KWITANSI PEMBAYARAN',
-            'doc_invoice_due_days' => '7',
-            'doc_default_tax_rate' => '0',
             'doc_invoice_notes' => "Mohon melakukan pembayaran sesuai dengan nominal dan jatuh tempo yang telah ditentukan.\nPembayaran dapat dikonfirmasi melalui WhatsApp: {phone}.\nTerima kasih atas kepercayaan Anda kepada {company}.",
             'doc_receipt_thank_you' => 'Terima Kasih Atas Kepercayaannya Menggunakan Layanan Kami',
             'doc_logo_path' => '',
@@ -101,10 +97,6 @@ class DocumentSettings
                 $resolved[$key] = $val === '0' ? '0' : '1';
             } elseif ($key === 'doc_signature_mode') {
                 $resolved[$key] = in_array($val, self::SIGNATURE_MODES, true) ? $val : 'both';
-            } elseif ($key === 'doc_invoice_due_days') {
-                $resolved[$key] = is_numeric($val) ? (string) max(0, min(365, (int) $val)) : $default;
-            } elseif ($key === 'doc_default_tax_rate') {
-                $resolved[$key] = is_numeric($val) ? (string) max(0, min(100, (float) $val)) : $default;
             } elseif (in_array($key, $optionalEmptyKeys, true)) {
                 $resolved[$key] = $val;
             } else {
@@ -144,6 +136,24 @@ class DocumentSettings
     public static function logoUrl(): string
     {
         return self::assetUrl('logo') ?? asset('assets/logo.webp');
+    }
+
+    public static function stampFallbackCode(string $companyName): string
+    {
+        $words = preg_split('/\s+/', strtoupper(trim($companyName))) ?: [];
+        $ignored = ['PT', 'PT.', 'CV', 'CV.', 'UD', 'UD.', 'TBK', 'TBK.', 'FA', 'PERSERO'];
+        $letters = '';
+        foreach ($words as $word) {
+            if ($word === '' || in_array($word, $ignored, true)) {
+                continue;
+            }
+            $letters .= substr($word, 0, 1);
+            if (strlen($letters) >= 4) {
+                break;
+            }
+        }
+
+        return $letters !== '' ? $letters : 'CAP';
     }
 
     /** @return array<int, string> */

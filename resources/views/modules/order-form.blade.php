@@ -17,7 +17,7 @@
         $paymentScheme = (string) old('payment_scheme', $row->payment_scheme ?? 'Tunai');
         $paymentTerms = old('payment_terms', $row->payment_terms ?? '');
         $orderDiscount = old('order_discount', $row->order_discount ?? 0);
-        $taxRate = old('tax_rate', $row->tax_rate ?? \App\Support\DocumentSettings::get('doc_default_tax_rate'));
+        $taxRate = old('tax_rate', $row->tax_rate ?? 0);
         $additionalFee = old('additional_fee', $row->additional_fee ?? 0);
         $startDate = old('start_date', $row->start_date ?? '');
         $targetEndDate = old('target_end_date', $row->target_end_date ?? '');

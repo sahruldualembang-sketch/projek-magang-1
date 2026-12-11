@@ -62,6 +62,14 @@ class DocumentSettingsTest extends TestCase
                 ->assertSee('Identitas &amp; Struk', false);
         }
 
+        $this->actingAs($admin)
+            ->get(route('settings.documents'))
+            ->assertOk()
+            ->assertDontSee('doc_invoice_due_days')
+            ->assertDontSee('doc_default_tax_rate')
+            ->assertDontSee('doc_stamp_code')
+            ->assertDontSee('doc_stamp_location');
+
         $invalid = $this->basePayload([
             'doc_company_email' => 'bukan-email',
             'doc_company_phone' => '',
@@ -109,14 +117,10 @@ class DocumentSettingsTest extends TestCase
             'doc_sign_city' => 'Makassar',
             'doc_sign_title' => 'Direktur Utama',
             'doc_sign_name' => 'Kalvin S.',
-            'doc_stamp_code' => 'LJIN',
-            'doc_stamp_location' => 'makassar',
             'doc_signature_mode' => 'both',
             'doc_invoice_title' => 'FAKTUR TAGIHAN',
             'doc_invoice_subtitle' => 'Penjualan Resmi',
             'doc_receipt_title' => 'BUKTI PEMBAYARAN',
-            'doc_invoice_due_days' => '14',
-            'doc_default_tax_rate' => '11',
             'doc_invoice_notes' => "Bayar tepat waktu.\nHubungi WA {phone} atau {company}.",
             'doc_receipt_thank_you' => 'Terima kasih sudah bermitra bersama kami.',
         ]);
@@ -125,12 +129,12 @@ class DocumentSettingsTest extends TestCase
             ->put(route('settings.documents.update'), $payload)
             ->assertRedirect(route('settings.documents'));
 
-        // Login page & sidebar inherit global app/company identity.
+        // Login page & sidebar inherit global app/company identity, while PPN stays 0 by default.
         $this->get('/modul/orders/buat')
             ->assertOk()
             ->assertSee('SIM-NUSANTARA')
             ->assertSee('PT LJI NUSANTARA')
-            ->assertSee('value="11"', false);
+            ->assertSee('value="0"', false);
 
         $clientId = DB::table('clients')->insertGetId([
             'client_code' => 'CL-2026-8801',
@@ -157,7 +161,7 @@ class DocumentSettingsTest extends TestCase
         $this->post(route('invoices.from-order', $orderId))->assertRedirect();
         $invoice = DB::table('invoices')->where('order_id', $orderId)->first();
         $this->assertNotNull($invoice);
-        $this->assertSame(now()->addDays(14)->toDateString(), $invoice->due_date);
+        $this->assertSame(now()->addDays(7)->toDateString(), $invoice->due_date);
 
         $paymentId = DB::table('payments')->insertGetId([
             'payment_number' => 'PAY-2026-881',
@@ -186,7 +190,7 @@ class DocumentSettingsTest extends TestCase
             ->assertSee('152-00-9876543-2')
             ->assertSee('Kalvin S.')
             ->assertSee('Direktur Utama')
-            ->assertSee('LJIN')
+            ->assertSee('>LN</text>', false)
             ->assertSee('MAKASSAR')
             ->assertSee('Hubungi WA 0812-3456-7890 atau PT LJI NUSANTARA.')
             ->assertDontSee('QRIS Nonaktif');
@@ -201,7 +205,7 @@ class DocumentSettingsTest extends TestCase
             ->assertSee('Makassar, 11 Desember 2026')
             ->assertSee('Kalvin S.')
             ->assertSee('Direktur Utama')
-            ->assertSee('LJIN')
+            ->assertSee('>LN</text>', false)
             ->assertSee('Terima kasih sudah bermitra bersama kami.');
 
         $lines = app(ReportExportService::class)->headerLines(['title' => 'Laporan Uji']);

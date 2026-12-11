@@ -51,14 +51,10 @@ class DocumentSettingsController extends Controller
             'doc_sign_city' => ['required', 'string', 'max:80'],
             'doc_sign_title' => ['required', 'string', 'max:80'],
             'doc_sign_name' => ['nullable', 'string', 'max:120'],
-            'doc_stamp_code' => ['required', 'string', 'max:10'],
-            'doc_stamp_location' => ['required', 'string', 'max:40'],
             'doc_signature_mode' => ['required', Rule::in(DocumentSettings::SIGNATURE_MODES)],
             'doc_invoice_title' => ['required', 'string', 'max:40'],
             'doc_invoice_subtitle' => ['required', 'string', 'max:80'],
             'doc_receipt_title' => ['required', 'string', 'max:60'],
-            'doc_invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'],
-            'doc_default_tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'doc_invoice_notes' => ['required', 'string', 'max:1500'],
             'doc_receipt_thank_you' => ['required', 'string', 'max:200'],
             'logo_file' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
@@ -82,10 +78,6 @@ class DocumentSettingsController extends Controller
         foreach ($textKeys as $key) {
             $afterText[$key] = trim((string) ($validated[$key] ?? ''));
         }
-        $afterText['doc_stamp_location'] = strtoupper($afterText['doc_stamp_location']);
-        $afterText['doc_stamp_code'] = strtoupper($afterText['doc_stamp_code']);
-        $afterText['doc_invoice_due_days'] = (string) ((int) $validated['doc_invoice_due_days']);
-        $afterText['doc_default_tax_rate'] = rtrim(rtrim(number_format((float) $validated['doc_default_tax_rate'], 2, '.', ''), '0'), '.') ?: '0';
 
         DocumentSettings::save($afterText);
 

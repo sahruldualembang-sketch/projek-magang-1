@@ -584,10 +584,6 @@ private function definition(string $module, string $ability = 'read'): array
          }
          if ($module === 'invoices') {
              $defaults['issue_date'] = now()->toDateString();
-             $dueDays = (int) \App\Support\DocumentSettings::get('doc_invoice_due_days');
-             if ($dueDays > 0) {
-                 $defaults['due_date'] = now()->addDays($dueDays)->toDateString();
-             }
          }
      }
      // Teks bantuan sisa tagihan hanya relevan untuk form Pembayaran.
@@ -2030,14 +2026,13 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $subtotal = round($total - $tax, 2);
          $invoiceNumber = $this->generateNumber('invoices');
          $now = now();
-         $dueDays = (int) \App\Support\DocumentSettings::get('doc_invoice_due_days');
 
          $id = DB::table('invoices')->insertGetId([
              'invoice_number' => $invoiceNumber,
              'client_id' => $orderRow->client_id,
              'order_id' => $orderRow->id,
              'issue_date' => $now->toDateString(),
-             'due_date' => $dueDays > 0 ? $now->copy()->addDays($dueDays)->toDateString() : null,
+             'due_date' => $now->copy()->addDays(7)->toDateString(),
              'subtotal' => $subtotal,
              'tax_amount' => $tax,
              'total_amount' => $total,

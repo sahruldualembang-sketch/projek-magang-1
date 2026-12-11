@@ -158,18 +158,6 @@
                         </select>
                         @error('doc_signature_mode')<small class="field-error">{{ $message }}</small>@enderror
                     </label>
-
-                    <label class="field">
-                        <span>Singkatan Tengah Stempel Bawaan</span>
-                        <input type="text" name="doc_stamp_code" value="{{ old('doc_stamp_code', $settings['doc_stamp_code']) }}" maxlength="10" required data-default="{{ $defaults['doc_stamp_code'] }}" class="doc-setting-input">
-                        @error('doc_stamp_code')<small class="field-error">{{ $message }}</small>@enderror
-                    </label>
-
-                    <label class="field">
-                        <span>Teks Bawah Stempel Bawaan</span>
-                        <input type="text" name="doc_stamp_location" value="{{ old('doc_stamp_location', $settings['doc_stamp_location']) }}" maxlength="40" required data-default="{{ $defaults['doc_stamp_location'] }}" class="doc-setting-input">
-                        @error('doc_stamp_location')<small class="field-error">{{ $message }}</small>@enderror
-                    </label>
                 </div>
             </div>
 
@@ -248,20 +236,6 @@
                         <span>Judul Utama Kwitansi</span>
                         <input type="text" name="doc_receipt_title" value="{{ old('doc_receipt_title', $settings['doc_receipt_title']) }}" maxlength="60" required data-default="{{ $defaults['doc_receipt_title'] }}" class="doc-setting-input">
                         @error('doc_receipt_title')<small class="field-error">{{ $message }}</small>@enderror
-                    </label>
-
-                    <label class="field">
-                        <span>Masa Jatuh Tempo Bawaan Invoice (Hari)</span>
-                        <input type="number" name="doc_invoice_due_days" min="0" max="365" value="{{ old('doc_invoice_due_days', $settings['doc_invoice_due_days']) }}" required data-default="{{ $defaults['doc_invoice_due_days'] }}" class="doc-setting-input">
-                        <small>Diisi otomatis saat membuat Invoice baru/dari Pesanan (`0` = kosong).</small>
-                        @error('doc_invoice_due_days')<small class="field-error">{{ $message }}</small>@enderror
-                    </label>
-
-                    <label class="field">
-                        <span>PPN Bawaan Pesanan (%)</span>
-                        <input type="number" name="doc_default_tax_rate" min="0" max="100" step="0.01" value="{{ old('doc_default_tax_rate', $settings['doc_default_tax_rate']) }}" required data-default="{{ $defaults['doc_default_tax_rate'] }}" class="doc-setting-input">
-                        <small>Nilai awal PPN (%) saat membuka form Tambah Pesanan.</small>
-                        @error('doc_default_tax_rate')<small class="field-error">{{ $message }}</small>@enderror
                     </label>
 
                     <label class="field" style="grid-column: 1 / -1;">

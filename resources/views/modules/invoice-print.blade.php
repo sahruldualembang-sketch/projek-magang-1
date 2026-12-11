@@ -681,9 +681,10 @@
                                         <textPath href="#inv-stamp-top" startOffset="50%" text-anchor="middle">{{ \Illuminate\Support\Str::limit($doc['doc_company_name'], 28, '') }}</textPath>
                                     </text>
                                     <text font-family="'Segoe UI', Arial, sans-serif" font-size="6.4" font-weight="800" fill="#1D4ED8" letter-spacing="0.4">
-                                        <textPath href="#inv-stamp-bot" startOffset="50%" text-anchor="middle">★ {{ $doc['doc_stamp_location'] }} ★</textPath>
+                                        <textPath href="#inv-stamp-bot" startOffset="50%" text-anchor="middle">★ {{ strtoupper($doc['doc_sign_city']) }} ★</textPath>
                                     </text>
-                                    <text x="45" y="51" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="{{ strlen($doc['doc_stamp_code']) > 4 ? '12' : '18' }}" font-weight="900" font-style="italic" fill="#1D4ED8">{{ $doc['doc_stamp_code'] }}</text>
+                                    @php $invStampInitials = \App\Support\DocumentSettings::stampFallbackCode($doc['doc_company_name']); @endphp
+                                    <text x="45" y="51" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="{{ strlen($invStampInitials) > 4 ? '12' : '18' }}" font-weight="900" font-style="italic" fill="#1D4ED8">{{ $invStampInitials }}</text>
                                 </svg>
                             @endif
                         @endif
