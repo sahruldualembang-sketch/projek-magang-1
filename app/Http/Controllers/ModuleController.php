@@ -256,11 +256,9 @@ private function definition(string $module, string $ability = 'read'): array
          ],
          'legal_documents' => [
              'filters' => [
-                 'expires_from' => ['label' => 'Kedaluwarsa Dari', 'type' => 'date', 'column' => 'expires_at', 'operator' => '>='],
-                 'expires_to' => ['label' => 'Kedaluwarsa Sampai', 'type' => 'date', 'column' => 'expires_at', 'operator' => '<='],
-                 'status' => ['label' => 'Status Dokumen', 'type' => 'select', 'column' => 'status', 'options' => ['Berlaku', 'Segera Berakhir', 'Kedaluwarsa'], 'empty_label' => 'Semua Status'],
+                 'status' => ['label' => 'Status Dokumen', 'type' => 'select', 'column' => 'status', 'options' => ['Aktif', 'Nonaktif'], 'empty_label' => 'Semua Status'],
              ],
-             'ranges' => [['start' => 'expires_from', 'end' => 'expires_to']],
+             'ranges' => [],
              'search_columns' => ['document_name', 'document_number', 'issuer'],
          ],
          'letters' => [

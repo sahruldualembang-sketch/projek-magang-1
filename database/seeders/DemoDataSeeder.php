@@ -236,10 +236,10 @@ class DemoDataSeeder extends Seeder
             }
 
             $legalRows = [
-                ['document_name' => 'DEMO - Nomor Induk Berusaha', 'document_number' => 'DEMO-NIB-2026-001', 'issuer' => 'OSS (contoh)', 'issued_at' => $today->copy()->subYears(2)->toDateString(), 'expires_at' => $today->copy()->addYears(2)->toDateString(), 'status' => 'Berlaku', 'notes' => 'Data demonstrasi, bukan dokumen legal perusahaan.'],
-                ['document_name' => 'DEMO - Sertifikat Standar', 'document_number' => 'DEMO-STD-2026-002', 'issuer' => 'Instansi penerbit (contoh)', 'issued_at' => $today->copy()->subYear()->toDateString(), 'expires_at' => $today->copy()->addDays(20)->toDateString(), 'status' => 'Segera Berakhir', 'notes' => 'Data demonstrasi untuk contoh pengingat masa berlaku.'],
-                ['document_name' => 'DEMO - Perjanjian Sewa Kantor', 'document_number' => 'DEMO-SEWA-2025-003', 'issuer' => 'Pihak penyedia (contoh)', 'issued_at' => $today->copy()->subYears(2)->toDateString(), 'expires_at' => $today->copy()->subDays(30)->toDateString(), 'status' => 'Kedaluwarsa', 'notes' => 'Data demonstrasi untuk contoh status kedaluwarsa.'],
-                ['document_name' => 'DEMO - Dokumen Kebijakan Internal', 'document_number' => 'DEMO-POL-2026-004', 'issuer' => 'Manajemen (contoh)', 'issued_at' => $today->copy()->subMonths(4)->toDateString(), 'expires_at' => null, 'status' => 'Berlaku', 'notes' => 'Contoh dokumen internal tanpa tanggal kedaluwarsa.'],
+                ['document_name' => 'DEMO - Nomor Induk Berusaha', 'document_number' => 'DEMO-NIB-2026-001', 'issuer' => 'OSS (contoh)', 'issued_at' => $today->copy()->subYears(2)->toDateString(), 'expires_at' => null, 'status' => 'Aktif', 'notes' => 'Data demonstrasi, bukan dokumen legal perusahaan.'],
+                ['document_name' => 'DEMO - Sertifikat Standar', 'document_number' => 'DEMO-STD-2026-002', 'issuer' => 'Instansi penerbit (contoh)', 'issued_at' => $today->copy()->subYear()->toDateString(), 'expires_at' => null, 'status' => 'Aktif', 'notes' => 'Data demonstrasi dokumen legalitas aktif.'],
+                ['document_name' => 'DEMO - Perjanjian Sewa Kantor', 'document_number' => 'DEMO-SEWA-2025-003', 'issuer' => 'Pihak penyedia (contoh)', 'issued_at' => $today->copy()->subYears(2)->toDateString(), 'expires_at' => null, 'status' => 'Nonaktif', 'notes' => 'Data demonstrasi dokumen legalitas nonaktif.'],
+                ['document_name' => 'DEMO - Dokumen Kebijakan Internal', 'document_number' => 'DEMO-POL-2026-004', 'issuer' => 'Manajemen (contoh)', 'issued_at' => $today->copy()->subMonths(4)->toDateString(), 'expires_at' => null, 'status' => 'Aktif', 'notes' => 'Contoh dokumen internal perusahaan.'],
             ];
             foreach ($legalRows as $row) {
                 $this->upsert('legal_documents', ['document_number' => $row['document_number']], $row + [
