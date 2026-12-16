@@ -158,7 +158,7 @@ private function definition(string $module, string $ability = 'read'): array
          'employees' => [
              'filters' => [
                  'department' => ['label' => 'Departemen', 'type' => 'select', 'column' => 'department', 'options_source' => ['table' => 'employees', 'column' => 'department'], 'empty_label' => 'Semua Departemen'],
-                 'employment_status' => ['label' => 'Status Kepegawaian', 'type' => 'select', 'column' => 'employment_status', 'options' => ['Tetap', 'Kontrak', 'Magang', 'Nonaktif'], 'empty_label' => 'Semua Status'],
+                 'employment_status' => ['label' => 'Status Kepegawaian', 'type' => 'select', 'column' => 'employment_status', 'options' => ['Tetap', 'Tidak Tetap', 'Kontrak', 'Magang', 'Nonaktif'], 'empty_label' => 'Semua Status'],
                  'join_date_from' => ['label' => 'Tanggal Bergabung Dari', 'type' => 'date', 'column' => 'join_date', 'operator' => '>='],
                  'join_date_to' => ['label' => 'Tanggal Bergabung Sampai', 'type' => 'date', 'column' => 'join_date', 'operator' => '<='],
              ],

@@ -19,7 +19,7 @@ return [
             ['name'=>'attachment','label'=>'Foto Karyawan (JPG/PNG, maks. 5 MB)','type'=>'file','rules'=>'nullable|file|mimes:jpg,jpeg,png|max:5120','table'=>false],
             ['name'=>'department','label'=>'Departemen','type'=>'text','rules'=>'nullable|string|max:100'],
             ['name'=>'position','label'=>'Jabatan','type'=>'text','rules'=>'nullable|string|max:100'],
-            ['name'=>'employment_status','label'=>'Status Kepegawaian','type'=>'select','rules'=>'required|in:Tetap,Kontrak,Magang,Nonaktif','options'=>['Tetap','Kontrak','Magang','Nonaktif']],
+            ['name'=>'employment_status','label'=>'Status Kepegawaian','type'=>'select','rules'=>'required|in:Tetap,Tidak Tetap,Kontrak,Magang,Nonaktif','options'=>['Tetap','Tidak Tetap','Kontrak','Magang','Nonaktif']],
             ['name'=>'join_date','label'=>'Tanggal Bergabung','type'=>'date','rules'=>'nullable|date'],
             ['name'=>'base_salary','label'=>'Gaji Pokok','type'=>'number','rules'=>'nullable|numeric|min:0'],
         ],
