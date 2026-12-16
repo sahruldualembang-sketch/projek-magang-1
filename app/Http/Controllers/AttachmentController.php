@@ -19,6 +19,10 @@ class AttachmentController extends Controller
         'partners' => ['module' => 'partners', 'table' => 'partners'],
         'partner' => ['module' => 'partners', 'table' => 'partners'],
         'invoices' => ['module' => 'invoices', 'table' => 'invoices'],
+        'letters' => ['module' => 'letters', 'table' => 'letters'],
+        'letter' => ['module' => 'letters', 'table' => 'letters'],
+        'proposals' => ['module' => 'proposals', 'table' => 'proposals'],
+        'proposal' => ['module' => 'proposals', 'table' => 'proposals'],
     ];
 
     /** @return array{module: string, table: string} */

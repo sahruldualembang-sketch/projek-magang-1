@@ -6,7 +6,7 @@
     <div class="page-intro">
         <div>
             <h1>Buat Payroll Baru</h1>
-            <p>Gaji pokok diambil otomatis sebagai snapshot dari Data Karyawan. Tambahkan rincian tunjangan, insentif, dan potongan beserta keterangannya.</p>
+            <p>Gaji pokok diambil dan dikunci otomatis dari Data Karyawan. Tambahkan rincian tunjangan, insentif, dan potongan beserta keterangannya.</p>
         </div>
         <a class="btn secondary" href="{{ route('tim1.payroll.index') }}">← Kembali ke Daftar</a>
     </div>
@@ -63,7 +63,7 @@
             </div>
 
             <div class="field">
-                <label>Snapshot Gaji Pokok (Otomatis)</label>
+                <label>Gaji Pokok (Otomatis)</label>
                 <input type="text" readonly :value="formatRupiah(baseSalary)">
             </div>
         </div>

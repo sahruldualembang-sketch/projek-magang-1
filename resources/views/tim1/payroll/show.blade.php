@@ -32,7 +32,7 @@
 
     <div class="stat-grid">
         <div class="stat-card">
-            <span class="stat-card-label">Gaji Pokok (Snapshot)</span>
+            <span class="stat-card-label">Gaji Pokok</span>
             <strong style="font-size: 20px;">Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}</strong>
             <small>Terkunci saat payroll dibuat</small>
         </div>

@@ -181,9 +181,6 @@
                     <button type="button" class="btn primary" @click="captureLocation()" :disabled="gpsLoading">
                         <span x-text="gpsLoading ? 'Mengambil Lokasi...' : (hasCoords ? '↻ Ambil Ulang Lokasi' : '📍 Ambil Titik Lokasi')"></span>
                     </button>
-                    <template x-if="hasCoords">
-                        <a class="btn ghost" :href="`https://www.google.com/maps?q=${latitude},${longitude}`" target="_blank" rel="noopener">Buka Google Maps ↗</a>
-                    </template>
                 </div>
             </div>
 
@@ -199,10 +196,13 @@
                         <span style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                             <a class="btn secondary" :href="googleMapsUrl" target="_blank" rel="noopener">📍 Buka lokasi di Google Maps ↗</a>
                             <a class="btn secondary" :href="osmUrl" target="_blank" rel="noopener">🗺 OpenStreetMap ↗</a>
+                            <template x-if="accuracyLabel">
+                                <span class="accuracy-badge" :class="accuracyClass" x-text="accuracyLabel"></span>
+                            </template>
                         </span>
                     </template>
                     <template x-if="! hasCoords">
-                        <span style="color: var(--muted); font-size: 12px;">Belum ada titik lokasi. Klik "Ambil Titik Lokasi" di atas.</span>
+                        <span style="color: var(--muted); font-size: 12px;">Belum ada titik lokasi. Klik "Ambil Titik Lokasi" atau tempel Link Google Maps di bawah.</span>
                     </template>
                     <template x-if="locationAddress">
                         <div style="margin-top: 6px; font-size: 13px; color: var(--text-primary); line-height: 1.5;" x-text="locationAddress"></div>
@@ -222,22 +222,14 @@
                     <small>Alternatif tombol GPS: tempel link Google Maps, titik dan alamatnya diambil otomatis.</small>
                     @error('location_maps_url')<small class="field-error">{{ $message }}</small>@enderror
                 </div>
-                <div class="field">
-                    <label for="location_accuracy_m">Akurasi Lokasi (meter)</label>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input id="location_accuracy_m" type="number" min="0" name="location_accuracy_m" x-model="accuracy" readonly>
-                        <template x-if="accuracyLabel">
-                            <span class="accuracy-badge" :class="accuracyClass" x-text="accuracyLabel"></span>
-                        </template>
-                    </div>
-                </div>
-                <div class="field">
-                    <label for="location_note">Keterangan Lokasi / Kendala GPS</label>
-                    <input id="location_note" type="text" name="location_note" maxlength="255" x-model="locationNote" placeholder="Diisi jika GPS ditolak/tidak tersedia atau catatan alamat">
+                <div class="field wide" x-show="gpsError || locationNote" x-cloak>
+                    <label for="location_note">Keterangan Kendala GPS (opsional)</label>
+                    <input id="location_note" type="text" name="location_note" maxlength="255" x-model="locationNote" placeholder="Diisi jika GPS ditolak atau tidak tersedia">
                 </div>
             </div>
             <input type="hidden" name="latitude" x-model="latitude">
             <input type="hidden" name="longitude" x-model="longitude">
+            <input type="hidden" name="location_accuracy_m" x-model="accuracy">
             <input type="hidden" name="location_address" x-model="locationAddress">
             <input type="hidden" name="location_recorded_at" x-model="recordedAt">
             <input type="hidden" name="location_source" x-model="locationSource">
@@ -389,7 +381,7 @@
                     if (!navigator.geolocation) {
                         this.gpsError = true;
                         this.locationSource = 'unavailable';
-                        this.gpsStatus = 'Browser atau perangkat tidak mendukung pengambilan lokasi GPS. Anda dapat mengisi koordinat atau keterangan lokasi secara manual.';
+                        this.gpsStatus = 'Browser atau perangkat tidak mendukung pengambilan lokasi GPS. Silakan tempel Link Google Maps atau isi keterangan kendala GPS.';
                         if (!this.locationNote) this.locationNote = 'Perangkat tidak mendukung GPS';
                         return;
                     }
@@ -397,33 +389,48 @@
                     this.gpsError = false;
                     this.gpsStatus = 'Meminta izin dan mengambil koordinat GPS perangkat...';
 
+                    const onSuccess = (pos) => {
+                        this.gpsLoading = false;
+                        this.latitude = Number(pos.coords.latitude).toFixed(7);
+                        this.longitude = Number(pos.coords.longitude).toFixed(7);
+                        this.accuracy = Math.round(pos.coords.accuracy || 0);
+                        this.recordedAt = new Date().toISOString();
+                        this.locationSource = 'gps';
+                        this.gpsError = this.accuracy > 100;
+                        this.fetchAddress();
+                        this.gpsStatus = this.accuracy <= 30
+                            ? `Lokasi berhasil diambil dengan presisi baik (±${this.accuracy} m).`
+                            : (this.accuracy <= 100
+                                ? `Lokasi berhasil diambil (±${this.accuracy} m). Untuk titik lebih presisi, pindah ke area terbuka lalu ambil ulang.`
+                                : `Lokasi terambil (±${this.accuracy} m) melalui jaringan/Wi-Fi. Jika kurang akurat, tempel Link Google Maps.`);
+                    };
+
+                    const onFail = (err) => {
+                        this.gpsLoading = false;
+                        this.gpsError = true;
+                        this.locationSource = 'unavailable';
+                        const reason = err.code === 1
+                            ? 'Izin akses lokasi ditolak pengguna.'
+                            : (err.code === 2 ? 'Sinyal lokasi perangkat tidak tersedia.' : 'Waktu pengambilan lokasi habis.');
+                        this.gpsStatus = `${reason} Anda dapat mencoba lagi, menempel Link Google Maps di bawah, atau mengisi keterangan kendala GPS.`;
+                        if (!this.locationNote) this.locationNote = reason;
+                    };
+
                     navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                            this.gpsLoading = false;
-                            this.latitude = Number(pos.coords.latitude).toFixed(7);
-                            this.longitude = Number(pos.coords.longitude).toFixed(7);
-                            this.accuracy = Math.round(pos.coords.accuracy || 0);
-                            this.recordedAt = new Date().toISOString();
-                            this.locationSource = 'gps';
-                            this.gpsError = this.accuracy > 100;
-                            this.fetchAddress();
-                            this.gpsStatus = this.accuracy <= 30
-                                ? `Lokasi berhasil diambil dengan presisi baik (±${this.accuracy} m).`
-                                : (this.accuracy <= 100
-                                    ? `Lokasi berhasil diambil (±${this.accuracy} m). Untuk titik lebih presisi, pindah ke area terbuka lalu ambil ulang.`
-                                    : `Lokasi terambil tetapi akurasi rendah (±${this.accuracy} m). Disarankan ambil ulang di area terbuka.`);
-                        },
+                        onSuccess,
                         (err) => {
-                            this.gpsLoading = false;
-                            this.gpsError = true;
-                            this.locationSource = 'unavailable';
-                            const reason = err.code === 1
-                                ? 'Izin akses lokasi ditolak pengguna.'
-                                : (err.code === 2 ? 'Sinyal lokasi GPS tidak tersedia.' : 'Waktu pengambilan lokasi habis.');
-                            this.gpsStatus = `${reason} Anda dapat mencoba lagi atau mengisi koordinat/keterangan secara manual.`;
-                            if (!this.locationNote) this.locationNote = reason;
+                            if (err.code === 1) {
+                                onFail(err);
+                                return;
+                            }
+                            this.gpsStatus = 'GPS presisi tinggi lambat, mencoba lokasi jaringan/Wi-Fi...';
+                            navigator.geolocation.getCurrentPosition(
+                                onSuccess,
+                                onFail,
+                                { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+                            );
                         },
-                        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+                        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                     );
                 },
                 resolveMapsLink() {

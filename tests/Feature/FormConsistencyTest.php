@@ -202,8 +202,8 @@ class FormConsistencyTest extends TestCase
 
         $this->get('/modul/expenses/buat')
             ->assertOk()
-            ->assertSee('Master Kreditur (opsional, untuk status Diutang)')
-            ->assertSee('Dipakai hanya jika Status Kewajiban = Diutang, untuk menautkan kewajiban ke Master Kreditur.');
+            ->assertDontSee('Master Kreditur (opsional, untuk status Diutang)')
+            ->assertDontSee('Penerima Pembayaran/Vendor');
     }
 
     public function test_debt_edit_hides_unallowed_statuses_based_on_balance(): void

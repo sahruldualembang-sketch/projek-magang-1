@@ -15,7 +15,6 @@
         $description = old('description', $row->description ?? '');
         $progress = (int) old('progress', $row->progress ?? 0);
         $paymentScheme = (string) old('payment_scheme', $row->payment_scheme ?? 'Tunai');
-        $paymentTerms = old('payment_terms', $row->payment_terms ?? '');
         $orderDiscount = old('order_discount', $row->order_discount ?? 0);
         $taxRate = old('tax_rate', $row->tax_rate ?? 0);
         $additionalFee = old('additional_fee', $row->additional_fee ?? 0);
@@ -82,24 +81,26 @@
             <div class="field"><label for="status_note">Catatan perubahan status</label><input id="status_note" type="text" name="status_note" value="{{ old('status_note','') }}"></div>
             @endif
             <div class="field"><label for="payment_scheme">Skema Pembayaran</label><select id="payment_scheme" name="payment_scheme"><option value="Tunai" @selected($paymentScheme==='Tunai')>Cash / Tunai</option><option value="Kredit" @selected($paymentScheme==='Kredit')>Kredit / Termin</option></select></div>
-            <div class="field"><label for="payment_terms">Termin Pembayaran</label><input id="payment_terms" type="text" name="payment_terms" value="{{ $paymentTerms }}" placeholder="mis. Net 30 / 2× termin"><small>Catatan jadwal pembayaran. Nominal DP dicatat lewat menu Pembayaran (jenis DP).</small></div>
+            @if(!$row)
+            <div class="field"><label for="dp_amount">Nominal DP (Rp)</label><input id="dp_amount" type="number" step="0.01" min="0" name="dp_amount" value="{{ old('dp_amount', '') }}" placeholder="0 (kosongkan jika belum ada DP)"><small>Opsional. Jika diisi &gt; 0, sistem otomatis membuat Invoice dan mencatat Pembayaran DP.</small>@error('dp_amount')<small class="field-error">{{ $message }}</small>@enderror</div>
+            @endif
             <div class="field wide"><label for="description">Deskripsi Pesanan</label><textarea id="description" name="description" rows="2">{{ $description }}</textarea></div>
         </div>
 
         <div class="panel-head form-panel-head"><div><h2>Item Produk / Jasa</h2><p>Baris kosong diabaikan.</p></div><button class="btn secondary" type="button" @click="addItem()">+ Tambah item</button></div>
 
         <div class="table-wrap"><table>
-            <thead><tr><th style="min-width:150px">Produk</th><th style="min-width:150px">Nama</th><th style="min-width:90px">Jenis</th><th style="min-width:150px">Deskripsi</th><th style="min-width:70px">Satuan</th><th style="min-width:80px">Qty</th><th style="min-width:110px">Harga</th><th style="min-width:90px">Diskon</th><th style="min-width:100px">Subtotal</th><th></th></tr></thead>
+            <thead><tr><th style="min-width:170px">Produk</th><th style="min-width:220px">Nama</th><th style="min-width:120px">Jenis</th><th style="min-width:280px">Deskripsi</th><th style="min-width:85px">Satuan</th><th style="min-width:90px">Qty</th><th style="min-width:130px">Harga</th><th style="min-width:110px">Diskon</th><th style="min-width:110px">Subtotal</th><th></th></tr></thead>
             <tbody>
                 <template x-for="(it, i) in items" :key="i"><tr>
-                    <td><select :name="'items['+i+'][product_id]'" x-model="it.product_id" @change="applyProduct(i, it.product_id)"><option value="">— manual —</option>@foreach($products as $p)<option value="{{ $p->id }}">{{ $p->product_code }} · {{ $p->name }}</option>@endforeach</select></td>
-                    <td><input type="text" :name="'items['+i+'][product_name]'" x-model="it.product_name"></td>
-                    <td><select :name="'items['+i+'][item_type]'" x-model="it.item_type"><option value="Produk">Produk</option><option value="Jasa">Jasa</option></select></td>
-                    <td><input type="text" :name="'items['+i+'][description]'" x-model="it.description"></td>
-                    <td><input type="text" :name="'items['+i+'][unit]'" x-model="it.unit" style="min-width:60px"></td>
-                    <td><input type="number" step="0.001" min="0" :name="'items['+i+'][quantity]'" x-model.number="it.quantity" style="min-width:70px"></td>
-                    <td><input type="number" step="0.01" min="0" :name="'items['+i+'][unit_price]'" x-model.number="it.unit_price" style="min-width:100px"></td>
-                    <td><input type="number" step="0.01" min="0" :name="'items['+i+'][discount]'" x-model.number="it.discount" style="min-width:80px"></td>
+                    <td><select :name="'items['+i+'][product_id]'" x-model="it.product_id" @change="applyProduct(i, it.product_id)" style="min-width:160px"><option value="">— manual —</option>@foreach($products as $p)<option value="{{ $p->id }}">{{ $p->product_code }} · {{ $p->name }}</option>@endforeach</select></td>
+                    <td><textarea rows="2" :name="'items['+i+'][product_name]'" x-model="it.product_name" style="min-width:210px;resize:vertical"></textarea></td>
+                    <td><select :name="'items['+i+'][item_type]'" x-model="it.item_type" style="min-width:115px"><option value="Produk">Produk</option><option value="Jasa">Jasa</option></select></td>
+                    <td><textarea rows="2" :name="'items['+i+'][description]'" x-model="it.description" style="min-width:260px;resize:vertical"></textarea></td>
+                    <td><input type="text" :name="'items['+i+'][unit]'" x-model="it.unit" style="min-width:75px"></td>
+                    <td><input type="number" step="0.001" min="0" :name="'items['+i+'][quantity]'" x-model.number="it.quantity" style="min-width:80px"></td>
+                    <td><input type="number" step="0.01" min="0" :name="'items['+i+'][unit_price]'" x-model.number="it.unit_price" style="min-width:120px"></td>
+                    <td><input type="number" step="0.01" min="0" :name="'items['+i+'][discount]'" x-model.number="it.discount" style="min-width:95px"></td>
                     <td><span class="strong" x-text="rupiah(lineTotal(it))"></span></td>
                     <td><button class="link-danger" type="button" @click="removeItem(i)">Hapus</button></td>
                 </tr></template>
@@ -116,10 +117,6 @@
 
         <div class="form-actions"><a class="btn secondary" href="{{ route('modules.index', $module) }}">Batal</a><button class="btn primary" type="submit">{{ $row ? 'Simpan Perubahan' : 'Simpan Data' }}</button></div>
     </form>
-
-    @if($row)
-        @include('components.attachments', ['attachableType' => 'orders', 'attachableId' => $row->id])
-    @endif
 
     <script>
         window.orderForm = function (products, initialItems) {

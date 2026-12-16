@@ -24,10 +24,15 @@
                     $activeLetterType = ($module === 'letters' && in_array($filters['letter_type'] ?? '', ['Surat Masuk', 'Surat Keluar'], true))
                         ? $filters['letter_type']
                         : null;
+                    $activeProposalType = ($module === 'proposals' && in_array($filters['proposal_type'] ?? '', ['Draft Proposal', 'Proposal Fix'], true))
+                        ? $filters['proposal_type']
+                        : null;
                     $createUrl = $activeLetterType
                         ? route('modules.create', ['module' => $module, 'letter_type' => $activeLetterType])
-                        : route('modules.create', $module);
-                    $createLabel = $activeLetterType ? "Tambah {$activeLetterType}" : "Tambah {$d['singular']}";
+                        : ($activeProposalType
+                            ? route('modules.create', ['module' => $module, 'proposal_type' => $activeProposalType])
+                            : route('modules.create', $module));
+                    $createLabel = $activeLetterType ? "Tambah {$activeLetterType}" : ($activeProposalType ? "Tambah {$activeProposalType}" : "Tambah {$d['singular']}");
                 @endphp
                 <a class="btn primary" href="{{ $createUrl }}">＋ {{ $createLabel }}</a>
             @endif
@@ -98,6 +103,11 @@
                 ['label' => 'Surat Masuk', 'url' => route('modules.index', ['module' => 'letters', 'letter_type' => 'Surat Masuk']), 'active' => ($filters['letter_type'] ?? '') === 'Surat Masuk'],
                 ['label' => 'Surat Keluar', 'url' => route('modules.index', ['module' => 'letters', 'letter_type' => 'Surat Keluar']), 'active' => ($filters['letter_type'] ?? '') === 'Surat Keluar'],
             ],
+            $module === 'proposals' => [
+                ['label' => 'Semua Proposal', 'url' => route('modules.index', 'proposals'), 'active' => empty($filters['proposal_type'])],
+                ['label' => 'Draft Proposal', 'url' => route('modules.index', ['module' => 'proposals', 'proposal_type' => 'Draft Proposal']), 'active' => ($filters['proposal_type'] ?? '') === 'Draft Proposal'],
+                ['label' => 'Proposal Fix', 'url' => route('modules.index', ['module' => 'proposals', 'proposal_type' => 'Proposal Fix']), 'active' => ($filters['proposal_type'] ?? '') === 'Proposal Fix'],
+            ],
             default => [],
         };
     @endphp
@@ -157,6 +167,9 @@
               action="{{ route('modules.index', $module) }}">
             @if($module === 'letters' && ! empty($filters['letter_type']))
                 <input type="hidden" name="letter_type" value="{{ $filters['letter_type'] }}">
+            @endif
+            @if($module === 'proposals' && ! empty($filters['proposal_type']))
+                <input type="hidden" name="proposal_type" value="{{ $filters['proposal_type'] }}">
             @endif
             <label class="search-field">
                 <span>Cari data</span>

@@ -166,7 +166,7 @@ class PayrollController extends Controller
         }
 
         return redirect()->route('tim1.payroll.show', $payroll)
-            ->with('success', 'Draft payroll berhasil dibuat dengan snapshot gaji pokok karyawan.');
+            ->with('success', 'Draft payroll berhasil dibuat dengan gaji pokok dari Data Karyawan.');
     }
 
     public function generateBatch(Request $request): RedirectResponse

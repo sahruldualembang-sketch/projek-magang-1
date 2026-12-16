@@ -99,7 +99,7 @@
             <tbody>
                 <tr style="border-bottom: 1px solid #e2e8f0;">
                     <td style="padding: 10px 14px; color: #1e293b;">Gaji Pokok (Basic Salary)</td>
-                    <td style="padding: 10px 14px; color: #64748b;">Snapshot gaji pokok karyawan</td>
+                    <td style="padding: 10px 14px; color: #64748b;">Gaji pokok karyawan saat periode ini</td>
                     <td style="padding: 10px 14px; text-align: right; font-weight: 600; color: #0f172a;">
                         Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}
                     </td>

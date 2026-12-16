@@ -105,6 +105,23 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/{user}', [UserManagementController::class, 'update'])->name('update');
     });
 
+    // Proposal (Draft Proposal & Proposal Fix)
+    Route::middleware('menu.access:proposals')->group(function (): void {
+        Route::get('/modul/proposals', [App\Http\Controllers\ProposalController::class, 'index'])->name('proposals.index');
+        Route::get('/modul/proposals/buat', [App\Http\Controllers\ProposalController::class, 'create'])->name('proposals.create');
+        Route::post('/modul/proposals', [App\Http\Controllers\ProposalController::class, 'store'])->name('proposals.store');
+        Route::get('/modul/proposals/{id}', [App\Http\Controllers\ProposalController::class, 'show'])->whereNumber('id')->name('proposals.show');
+        Route::get('/modul/proposals/{id}/ubah', [App\Http\Controllers\ProposalController::class, 'edit'])->whereNumber('id')->name('proposals.edit');
+        Route::put('/modul/proposals/{id}', [App\Http\Controllers\ProposalController::class, 'update'])->whereNumber('id')->name('proposals.update');
+        Route::delete('/modul/proposals/{id}', [App\Http\Controllers\ProposalController::class, 'destroy'])->whereNumber('id')->name('proposals.destroy');
+        Route::post('/modul/proposals/{id}/duplikat', [App\Http\Controllers\ProposalController::class, 'duplicate'])->whereNumber('id')->name('proposals.duplicate');
+        Route::post('/modul/proposals/{id}/status', [App\Http\Controllers\ProposalController::class, 'transition'])->whereNumber('id')->name('proposals.transition');
+        Route::post('/modul/proposals/{id}/fix', [App\Http\Controllers\ProposalController::class, 'promoteToFix'])->whereNumber('id')->name('proposals.promote');
+        Route::post('/modul/proposals/{id}/pesanan', [App\Http\Controllers\ProposalController::class, 'convertToOrder'])->whereNumber('id')->name('proposals.convert-order');
+        Route::post('/modul/proposals/{id}/arsip', [App\Http\Controllers\ProposalController::class, 'archive'])->whereNumber('id')->name('proposals.archive');
+        Route::get('/modul/proposals/{id}/cetak', [App\Http\Controllers\ProposalController::class, 'print'])->whereNumber('id')->name('proposals.print');
+    });
+
     // Modul CRUD. Hak menu diperiksa backend berdasarkan {module}.
     Route::middleware('menu.access')->group(function (): void {
         Route::get('/modul/{module}/{id}/file', [ModuleController::class, 'download'])->whereNumber('id')->name('modules.file');

@@ -73,6 +73,13 @@ class CodePrefixes
                 'suffix' => '-YYYY-001',
                 'group' => 'Bisnis & Penjualan',
             ],
+            'proposals' => [
+                'key' => 'code_prefix_proposals',
+                'label' => 'Nomor Proposal',
+                'default' => 'PRP',
+                'suffix' => '-YYYY-001',
+                'group' => 'Bisnis & Penjualan',
+            ],
             'invoices' => [
                 'key' => 'code_prefix_invoices',
                 'label' => 'Nomor Invoice',

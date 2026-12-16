@@ -29,7 +29,7 @@
         <div class="panel-head form-panel-head">
             <div>
                 <h2>Kelola Komponen Gaji</h2>
-                <p>Snapshot Gaji Pokok: <strong>Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}</strong></p>
+                <p>Gaji Pokok: <strong>Rp {{ number_format((float) $payroll->basic_salary, 0, ',', '.') }}</strong></p>
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="btn secondary" @click="addItem('allowance')">＋ Tunjangan</button>

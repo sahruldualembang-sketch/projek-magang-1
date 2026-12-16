@@ -13,6 +13,10 @@
         'partners' => 'partners',
         'partner' => 'partners',
         'invoices' => 'invoices',
+        'letters' => 'letters',
+        'letter' => 'letters',
+        'proposals' => 'proposals',
+        'proposal' => 'proposals',
     ];
     $attachmentModule = $attachmentModuleMap[$attachableType] ?? $attachableType;
     $authUser = auth()->user();

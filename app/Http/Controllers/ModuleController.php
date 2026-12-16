@@ -266,11 +266,21 @@ private function definition(string $module, string $ability = 'read'): array
          'letters' => [
              'filters' => [
                  'letter_type' => ['label' => 'Jenis Surat', 'type' => 'select', 'column' => 'letter_type', 'options' => ['Surat Masuk', 'Surat Keluar'], 'empty_label' => 'Semua Jenis'],
+                 'status' => ['label' => 'Status', 'type' => 'select', 'column' => 'status', 'options' => ['Penting', 'Menengah', 'Biasa'], 'empty_label' => 'Semua Status'],
                  'tanggal_mulai' => ['label' => 'Tanggal Dari', 'type' => 'date', 'column' => 'letter_date', 'operator' => '>='],
                  'tanggal_akhir' => ['label' => 'Tanggal Sampai', 'type' => 'date', 'column' => 'letter_date', 'operator' => '<='],
              ],
              'ranges' => [['start' => 'tanggal_mulai', 'end' => 'tanggal_akhir']],
-             'search_columns' => ['letter_number', 'origin', 'destination', 'description'],
+             'search_columns' => ['letter_number', 'subject', 'origin', 'destination', 'description'],
+         ],
+         'proposals' => [
+             'filters' => [
+                 'proposal_type' => ['label' => 'Jenis Proposal', 'type' => 'select', 'column' => 'proposal_type', 'options' => ['Draft Proposal', 'Proposal Fix'], 'empty_label' => 'Semua Proposal'],
+                 'tanggal_mulai' => ['label' => 'Tanggal Dari', 'type' => 'date', 'column' => 'proposal_date', 'operator' => '>='],
+                 'tanggal_akhir' => ['label' => 'Tanggal Sampai', 'type' => 'date', 'column' => 'proposal_date', 'operator' => '<='],
+             ],
+             'ranges' => [['start' => 'tanggal_mulai', 'end' => 'tanggal_akhir']],
+             'search_columns' => ['proposal_number', 'title', 'description'],
          ],
          'invoices' => [
              'filters' => [
@@ -292,7 +302,7 @@ private function definition(string $module, string $ability = 'read'): array
                  'tanggal_akhir' => ['label' => 'Tanggal Pengeluaran Sampai', 'type' => 'date', 'column' => 'expense_date', 'operator' => '<='],
                  'category' => ['label' => 'Kategori Pengeluaran', 'type' => 'select', 'column' => 'category', 'options_source' => ['table' => 'expenses', 'column' => 'category'], 'empty_label' => 'Semua Kategori'],
                  'payment_method' => ['label' => 'Metode Pembayaran', 'type' => 'select', 'column' => 'payment_method', 'options' => ['Tunai', 'Transfer', 'Kartu', 'Lainnya'], 'empty_label' => 'Semua Metode'],
-                  'obligation_status' => ['label' => 'Status Kewajiban', 'type' => 'select', 'column' => 'obligation_status', 'options' => ['Dibayar Langsung', 'Diutang'], 'empty_label' => 'Semua Kewajiban'],
+                  'obligation_status' => ['label' => 'Status Bayar', 'type' => 'select', 'column' => 'obligation_status', 'options' => ['Dibayar Langsung', 'Diutang'], 'empty_label' => 'Semua Status Bayar'],
                   'payment_status' => ['label' => 'Status Pembayaran', 'type' => 'select', 'column' => 'payment_status', 'options' => ['Belum Dibayar', 'Dibayar', 'Dibatalkan'], 'empty_label' => 'Semua Pembayaran'],
                  'status' => ['label' => 'Status Pengeluaran', 'type' => 'select', 'column' => 'status', 'options' => ['Draft', 'Menunggu Persetujuan', 'Disetujui', 'Dibayar', 'Dibatalkan'], 'empty_label' => 'Semua Status'],
              ],
@@ -482,6 +492,9 @@ private function definition(string $module, string $ability = 'read'): array
                  if ($module === 'letters' && in_array($r->query('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
                      $redirectParams['letter_type'] = (string) $r->query('letter_type');
                  }
+                 if ($module === 'proposals' && in_array($r->query('proposal_type'), ['Draft Proposal', 'Proposal Fix'], true)) {
+                     $redirectParams['proposal_type'] = (string) $r->query('proposal_type');
+                 }
 
                  return redirect()->route('modules.index', $redirectParams)
                      ->withErrors([
@@ -579,8 +592,14 @@ private function definition(string $module, string $ability = 'read'): array
          if ($module === 'payments' && request()->filled('invoice_id')) {
              $defaults['invoice_id'] = (int) request()->integer('invoice_id');
          }
-         if ($module === 'letters' && in_array(request('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
-             $defaults['letter_type'] = (string) request('letter_type');
+         if ($module === 'letters') {
+             $defaults['status'] = 'Biasa';
+             if (in_array(request('letter_type'), ['Surat Masuk', 'Surat Keluar'], true)) {
+                 $defaults['letter_type'] = (string) request('letter_type');
+             }
+         }
+         if ($module === 'proposals' && in_array(request('proposal_type'), ['Draft Proposal', 'Proposal Fix'], true)) {
+             $defaults['proposal_type'] = (string) request('proposal_type');
          }
          if ($module === 'invoices') {
              $defaults['issue_date'] = now()->toDateString();
@@ -1202,6 +1221,9 @@ if (! empty($d['track_actors'])) {
  {
      $isGoods = ! empty($row->item_name);
      $module = $isGoods ? 'goods_debts' : 'money_debts';
+     $partyName = $row->recipient
+         ?: (! empty($row->partner_id) ? DB::table('partners')->where('id', $row->partner_id)->value('name') : null)
+         ?: ('Pengeluaran ' . ($row->expense_number ?? $expenseId));
      $common = [
          'debt_number' => $this->generateNumber($module),
          'requested_by' => $row->requested_by ?: auth()->id(),
@@ -1213,7 +1235,7 @@ if (! empty($d['track_actors'])) {
      ];
      if ($isGoods) {
          $data = $common + [
-             'supplier' => $row->recipient,
+             'supplier' => $partyName,
              'item_name' => $row->item_name,
              'specification' => mb_substr((string) $row->description, 0, 180),
              'quantity' => 1,
@@ -1227,7 +1249,7 @@ if (! empty($d['track_actors'])) {
          ];
      } else {
          $data = $common + [
-             'creditor' => $row->recipient,
+             'creditor' => $partyName,
              'principal' => $row->amount,
              'transaction_date' => $row->expense_date,
              'purpose' => $row->description,
@@ -1601,13 +1623,61 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  public function storeOrder(Request $r, array $d): \Illuminate\Http\RedirectResponse
  {
      $data = $this->validatedOrder($r, null);
-     $id = DB::transaction(function () use ($data) {
-         $orderId = DB::table('orders')->insertGetId($this->orderColumns($data) + ['created_at' => now(), 'updated_at' => now()]);
+     $dpAmount = round((float) ($data['dp_amount'] ?? 0), 2);
+     $dpMethod = ($data['payment_scheme'] ?? 'Tunai') === 'Tunai' ? 'Tunai' : 'Transfer';
+
+     $created = DB::transaction(function () use ($data, $dpAmount, $dpMethod) {
+         $now = now();
+         $orderId = DB::table('orders')->insertGetId($this->orderColumns($data) + ['created_at' => $now, 'updated_at' => $now]);
          $this->syncOrderItems($orderId, $data['items']);
          $this->recordOrderStatus($orderId, null, $data['status'], $data['progress'], $data['status_note'], null);
-         return $orderId;
+
+         $invoiceResult = null;
+         $paymentId = null;
+         $paymentData = null;
+         $shouldCreateInvoice = $dpAmount > 0 || ($data['status'] ?? '') !== 'Penawaran';
+
+         if ($shouldCreateInvoice) {
+             $invoiceResult = $this->createInvoiceForOrder($orderId);
+         }
+
+         if ($dpAmount > 0 && ! empty($invoiceResult['invoice_id'])) {
+             $paymentData = [
+                 'payment_number' => $this->generateNumber('payments'),
+                 'invoice_id' => $invoiceResult['invoice_id'],
+                 'partner_id' => $data['partner_id'],
+                 'payment_date' => $data['order_date'],
+                 'amount' => $dpAmount,
+                 'payment_type' => 'DP',
+                 'payment_method' => $dpMethod,
+                 'reference' => null,
+                 'notes' => 'DP saat pembuatan pesanan ' . $data['order_number'],
+                 'created_at' => $now,
+                 'updated_at' => $now,
+             ];
+             $paymentId = DB::table('payments')->insertGetId($paymentData);
+             $this->recalcInvoice($invoiceResult['invoice_id']);
+         }
+
+         return [
+             'order_id' => $orderId,
+             'invoice' => $invoiceResult,
+             'payment_id' => $paymentId,
+             'payment_data' => $paymentData,
+         ];
      });
-     $this->audit('orders', 'created', $id, null, $data);
+
+     $this->audit('orders', 'created', $created['order_id'], null, $data);
+     if (! empty($created['invoice'])) {
+         $inv = $created['invoice'];
+         $this->audit('invoices', 'created_from_order', $inv['invoice_id'], ['order_id' => $created['order_id'], 'order_number' => $inv['order_number']], ['invoice_number' => $inv['invoice_number'], 'total' => $inv['total']]);
+         if (! empty($created['payment_id'])) {
+             $this->audit('payments', 'created', $created['payment_id'], null, $created['payment_data']);
+             return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil ditambahkan. Invoice ' . $inv['invoice_number'] . ' otomatis dibuat dan DP tercatat.');
+         }
+
+         return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil ditambahkan. Invoice ' . $inv['invoice_number'] . ' otomatis dibuat.');
+     }
 
      return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil ditambahkan.');
  }
@@ -1617,7 +1687,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $data = $this->validatedOrder($r, $id);
      $oldStatus = (string) ($before->status ?? '');
      $oldProgress = (int) ($before->progress ?? 0);
-     DB::transaction(function () use ($data, $id, $oldStatus, $oldProgress) {
+     $invoiceResult = DB::transaction(function () use ($data, $id, $oldStatus, $oldProgress) {
          DB::table('orders')->where('id', $id)->update($this->orderColumns($data) + ['updated_at' => now()]);
          DB::table('order_items')->where('order_id', $id)->delete();
          $this->syncOrderItems($id, $data['items']);
@@ -1628,8 +1698,19 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          if ($oldStatus !== $data['status'] && in_array($data['status'], ['Selesai', 'Dibatalkan'], true)) {
              $this->syncActivitiesForOrder($id, (string) $data['status'], (int) ($data['progress'] ?? 0));
          }
+         if ($oldStatus === 'Penawaran' && ! in_array($data['status'], ['Penawaran', 'Dibatalkan'], true)) {
+             $res = $this->createInvoiceForOrder($id);
+             return ! empty($res['invoice_id']) ? $res : null;
+         }
+
+         return null;
      });
      $this->audit('orders', 'updated', $id, (array) $before, $data);
+     if (! empty($invoiceResult['invoice_id'])) {
+         $this->audit('invoices', 'created_from_order', $invoiceResult['invoice_id'], ['order_id' => $id, 'order_number' => $invoiceResult['order_number']], ['invoice_number' => $invoiceResult['invoice_number'], 'total' => $invoiceResult['total']]);
+
+         return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil diperbarui. Invoice ' . $invoiceResult['invoice_number'] . ' otomatis dibuat.');
+     }
 
      return redirect()->route('modules.index', 'orders')->with('success', $d['singular'] . ' berhasil diperbarui.');
  }
@@ -1819,6 +1900,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'progress' => ['nullable', 'integer', 'min:0', 'max:100'],
          'payment_scheme' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Kredit'])],
          'payment_terms' => ['nullable', 'string', 'max:100'],
+         'dp_amount' => ['nullable', 'numeric', 'min:0'],
+         'dp_payment_method' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Transfer', 'Kartu', 'Lainnya'])],
          'order_discount' => ['nullable', 'numeric', 'min:0'],
          'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
          'additional_fee' => ['nullable', 'numeric', 'min:0'],
@@ -1898,6 +1981,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $taxAmount = round($taxable * $taxRate / 100, 2);
      $total = round($taxable + $taxAmount + $additionalFee, 2); // dihitung server; pengguna tidak mengetik total
      $effectiveUnitPrice = $qtyTotal > 0 ? round($itemsTotal / $qtyTotal, 2) : 0.0;
+     $dpAmount = round(max((float) ($validated['dp_amount'] ?? 0), 0), 2);
+     if ($dpAmount > $total + 0.005) {
+         throw \Illuminate\Validation\ValidationException::withMessages([
+             'dp_amount' => 'Nominal DP tidak boleh melebihi total pesanan (' . number_format($total, 2, ',', '.') . ').',
+         ]);
+     }
 
      $orderNumber = trim((string) ($validated['order_number'] ?? ''));
      if ($orderNumber === '') {
@@ -1939,6 +2028,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'unit_price_effective' => $effectiveUnitPrice,
          'subtotal' => $itemsTotal,
          'total_amount' => $total,
+         'dp_amount' => $dpAmount,
+         'dp_payment_method' => $validated['dp_payment_method'] ?? 'Tunai',
      ];
  }
 
@@ -2003,71 +2094,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $this->ensureAction('invoices', 'create');
 
      $result = DB::transaction(function () use ($order) {
-         $orderRow = DB::table('orders')->where('id', $order)->lockForUpdate()->first();
-         abort_unless($orderRow, 404);
-
-         if ($orderRow->status === 'Dibatalkan') {
-             return ['error_redirect' => redirect()->route('modules.edit', ['orders', $order])
-                 ->with('error', 'Pesanan berstatus Dibatalkan tidak dapat dibuatkan invoice.')];
-         }
-
-         $existing = DB::table('invoices')
-             ->where('order_id', $order)
-             ->where('status', '!=', 'Dibatalkan')
-             ->first();
-         if ($existing) {
-             return ['error_redirect' => redirect()->route('invoices.detail', $existing->id)
-                 ->with('error', 'Pesanan ini sudah memiliki invoice aktif (' . $existing->invoice_number . ').')];
-         }
-
-         $items = DB::table('order_items')->where('order_id', $order)->orderBy('id')->get();
-         $tax = round((float) ($orderRow->tax_amount ?? 0), 2);
-         $total = round((float) $orderRow->total_amount, 2);
-         $subtotal = round($total - $tax, 2);
-         $invoiceNumber = $this->generateNumber('invoices');
-         $now = now();
-
-         $id = DB::table('invoices')->insertGetId([
-             'invoice_number' => $invoiceNumber,
-             'client_id' => $orderRow->client_id,
-             'order_id' => $orderRow->id,
-             'issue_date' => $now->toDateString(),
-             'due_date' => $now->copy()->addDays(7)->toDateString(),
-             'subtotal' => $subtotal,
-             'tax_amount' => $tax,
-             'total_amount' => $total,
-             'amount_paid' => 0,
-             'payment_scheme' => $orderRow->payment_scheme ?? 'Tunai',
-             'payment_terms' => $orderRow->payment_terms ?? null,
-             'status' => 'Draft',
-             'created_at' => $now,
-             'updated_at' => $now,
-         ]);
-
-         foreach ($items as $item) {
-             DB::table('invoice_items')->insert([
-                 'invoice_id' => $id,
-                 'order_item_id' => $item->id,
-                 'product_id' => $item->product_id,
-                 'item_type' => $item->item_type ?? 'Produk',
-                 'product_name' => $item->product_name,
-                 'description' => $item->description ?? null,
-                 'unit' => $item->unit,
-                 'quantity' => $item->quantity,
-                 'unit_price' => $item->unit_price,
-                 'discount' => $item->discount ?? 0,
-                 'total' => $item->total,
-                 'created_at' => $now,
-                 'updated_at' => $now,
-             ]);
-         }
-
-         return [
-             'invoice_id' => $id,
-             'invoice_number' => $invoiceNumber,
-             'order_number' => $orderRow->order_number,
-             'total' => $total,
-         ];
+         return $this->createInvoiceForOrder($order);
      });
 
      if (isset($result['error_redirect'])) {
@@ -2077,6 +2104,75 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $this->audit('invoices', 'created_from_order', $result['invoice_id'], ['order_id' => $order, 'order_number' => $result['order_number']], ['invoice_number' => $result['invoice_number'], 'total' => $result['total']]);
 
      return redirect()->route('modules.index', 'invoices')->with('success', $d['singular'] . ' ' . $result['invoice_number'] . ' dibuat dari pesanan ' . $result['order_number'] . '.');
+ }
+
+ private function createInvoiceForOrder(int $order): array
+ {
+     $orderRow = DB::table('orders')->where('id', $order)->lockForUpdate()->first();
+     abort_unless($orderRow, 404);
+
+     if ($orderRow->status === 'Dibatalkan') {
+         return ['error_redirect' => redirect()->route('modules.edit', ['orders', $order])
+             ->with('error', 'Pesanan berstatus Dibatalkan tidak dapat dibuatkan invoice.')];
+     }
+
+     $existing = DB::table('invoices')
+         ->where('order_id', $order)
+         ->where('status', '!=', 'Dibatalkan')
+         ->first();
+     if ($existing) {
+         return ['error_redirect' => redirect()->route('invoices.detail', $existing->id)
+             ->with('error', 'Pesanan ini sudah memiliki invoice aktif (' . $existing->invoice_number . ').')];
+     }
+
+     $items = DB::table('order_items')->where('order_id', $order)->orderBy('id')->get();
+     $tax = round((float) ($orderRow->tax_amount ?? 0), 2);
+     $total = round((float) $orderRow->total_amount, 2);
+     $subtotal = round($total - $tax, 2);
+     $invoiceNumber = $this->generateNumber('invoices');
+     $now = now();
+
+     $id = DB::table('invoices')->insertGetId([
+         'invoice_number' => $invoiceNumber,
+         'client_id' => $orderRow->client_id,
+         'order_id' => $orderRow->id,
+         'issue_date' => $now->toDateString(),
+         'due_date' => $now->copy()->addDays(7)->toDateString(),
+         'subtotal' => $subtotal,
+         'tax_amount' => $tax,
+         'total_amount' => $total,
+         'amount_paid' => 0,
+         'payment_scheme' => $orderRow->payment_scheme ?? 'Tunai',
+         'payment_terms' => $orderRow->payment_terms ?? null,
+         'status' => 'Draft',
+         'created_at' => $now,
+         'updated_at' => $now,
+     ]);
+
+     foreach ($items as $item) {
+         DB::table('invoice_items')->insert([
+             'invoice_id' => $id,
+             'order_item_id' => $item->id,
+             'product_id' => $item->product_id,
+             'item_type' => $item->item_type ?? 'Produk',
+             'product_name' => $item->product_name,
+             'description' => $item->description ?? null,
+             'unit' => $item->unit,
+             'quantity' => $item->quantity,
+             'unit_price' => $item->unit_price,
+             'discount' => $item->discount ?? 0,
+             'total' => $item->total,
+             'created_at' => $now,
+             'updated_at' => $now,
+         ]);
+     }
+
+     return [
+         'invoice_id' => $id,
+         'invoice_number' => $invoiceNumber,
+         'order_number' => $orderRow->order_number,
+         'total' => $total,
+     ];
  }
 
  private function assertInvoiceOrderIntegrity(array $data, ?int $ignoreInvoiceId = null): void
@@ -2472,6 +2568,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'orders'    => 'order_number',
          'invoices'  => 'invoice_number',
          'contracts' => 'contract_number',
+         'proposals' => 'proposal_number',
          'money_debts' => 'debt_number',
          'goods_debts' => 'debt_number',
          'utang'     => 'creditor_code',
@@ -2496,6 +2593,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'orders'         => ['prefix' => 'ORD',  'column' => 'order_number',    'table' => 'orders'],
          'invoices'       => ['prefix' => 'INV',  'column' => 'invoice_number',  'table' => 'invoices'],
          'contracts'      => ['prefix' => 'KON',  'column' => 'contract_number', 'table' => 'contracts'],
+         'proposals'      => ['prefix' => 'PRP',  'column' => 'proposal_number', 'table' => 'proposals'],
          'money_debts'    => ['prefix' => 'UTU',  'column' => 'debt_number',     'table' => 'money_debts'],
          'goods_debts'    => ['prefix' => 'UTB',  'column' => 'debt_number',     'table' => 'goods_debts'],
          'utang'          => ['prefix' => 'UTG',  'column' => 'creditor_code',   'table' => 'utang'],
