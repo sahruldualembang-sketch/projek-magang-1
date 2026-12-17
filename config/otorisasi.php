@@ -54,6 +54,8 @@ return [
         'assets' => ['group' => 'operasional', 'icon' => '▦'],
         'asset_categories' => ['group' => 'operasional', 'icon' => '▦'],
         'legal_documents' => ['group' => 'operasional', 'icon' => '⌑'],
+        'administrative_documents' => ['group' => 'operasional', 'icon' => '⌑'],
+        'administrative_document_categories' => ['group' => 'operasional', 'icon' => '◈'],
         'letters' => ['group' => 'operasional', 'icon' => '✉'],
         'proposals' => ['group' => 'operasional', 'icon' => '⌑'],
     ],

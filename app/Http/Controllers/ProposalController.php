@@ -383,7 +383,7 @@ class ProposalController extends Controller
         abort_unless($proposal, 404);
 
         $validated = $r->validate([
-            'status' => ['required', Rule::in(self::STATUSES)],
+            'status' => ['nullable', Rule::in(self::STATUSES)],
             'revision_note' => ['nullable', 'string', 'max:1000'],
             'follow_up_date' => ['nullable', 'date'],
             'follow_up_notes' => ['nullable', 'string', 'max:2000'],
@@ -605,7 +605,7 @@ class ProposalController extends Controller
     /** @return array<string, mixed> */
     private function validatedProposal(Request $r, ?int $id, ?object $before = null): array
     {
-        $maxKb = 10240;
+        $maxKb = UploadLimits::maxKb('documents');
 
         $validated = $r->validate([
             'proposal_number' => ['nullable', 'string', 'max:100', Rule::unique('proposals', 'proposal_number')->ignore($id)],
@@ -616,7 +616,7 @@ class ProposalController extends Controller
             'prospect_name' => ['nullable', 'string', 'max:180'],
             'client_contact' => ['nullable', 'string', 'max:150'],
             'proposal_date' => ['required', 'date'],
-            'status' => ['required', Rule::in(self::STATUSES)],
+            'status' => ['nullable', Rule::in(self::STATUSES)],
             'template_key' => ['nullable', 'string', 'max:60'],
             'description' => ['nullable', 'string', 'max:2000'],
             'background' => ['nullable', 'string', 'max:5000'],
@@ -634,7 +634,7 @@ class ProposalController extends Controller
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'follow_up_date' => ['nullable', 'date'],
             'follow_up_notes' => ['nullable', 'string', 'max:2000'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . $maxKb],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:' . $maxKb],
             'items' => ['nullable', 'array'],
             'items.*.product_id' => ['nullable', 'exists:products,id'],
             'items.*.product_name' => ['nullable', 'string', 'max:180'],
@@ -646,6 +646,7 @@ class ProposalController extends Controller
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
+        $validated['status'] = $validated['status'] ?? ($before->status ?? 'Draft');
         $products = DB::table('products')->get(['id', 'name', 'unit', 'price'])->keyBy('id');
         $items = collect($validated['items'] ?? [])
             ->map(function ($item) use ($products) {

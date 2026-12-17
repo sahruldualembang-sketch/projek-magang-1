@@ -51,6 +51,9 @@
             ($canMenu('contracts') || $canMenu('legal_documents'))
                 ? ['label' => 'Dokumen & Legal', 'icon' => 'contracts', 'group' => 'DOKUMEN', 'url' => $canMenu('contracts') ? route('modules.index', 'contracts') : route('modules.index', 'legal_documents'), 'active' => request()->is('modul/contracts*') || request()->is('modul/legal_documents*')]
                 : null,
+            ($canMenu('administrative_documents') || $canMenu('administrative_document_categories'))
+                ? ['label' => 'Dokumen Administrasi', 'icon' => 'contracts', 'group' => 'DOKUMEN', 'url' => $canMenu('administrative_documents') ? route('modules.index', 'administrative_documents') : route('modules.index', 'administrative_document_categories'), 'active' => request()->is('modul/administrative_documents*') || request()->is('modul/administrative_document_categories*')]
+                : null,
             ['slug' => 'letters', 'label' => 'Surat Masuk & Keluar', 'icon' => 'letters', 'group' => 'DOKUMEN'],
             ['slug' => 'proposals', 'label' => 'Proposal', 'icon' => 'contracts', 'group' => 'DOKUMEN'],
             ($canMenu('invoices') || $canPiutang || $canMenu('payments'))

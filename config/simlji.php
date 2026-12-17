@@ -184,6 +184,27 @@ return [
             ['name'=>'attachment','label'=>'File Legalitas (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
         ],
     ],
+    'administrative_documents' => [
+        'title' => 'Dokumen Administrasi', 'singular' => 'Dokumen Administrasi', 'table' => 'administrative_documents',
+        'roles' => ['super_admin', 'director', 'operations', 'hr', 'finance'],
+        'fields' => [
+            ['name'=>'document_number','label'=>'Nomor Dokumen','type'=>'text','rules'=>'nullable|string|max:100|unique:administrative_documents,document_number','auto'=>true],
+            ['name'=>'document_name','label'=>'Nama / Judul Dokumen','type'=>'text','rules'=>'required|string|max:180'],
+            ['name'=>'administrative_document_category_id','label'=>'Kategori','type'=>'relation','rules'=>'nullable|exists:administrative_document_categories,id','relation'=>'administrative_document_categories','table'=>false],
+            ['name'=>'category','label'=>'Kategori','type'=>'text','rules'=>'nullable|string|max:80','form'=>false],
+            ['name'=>'document_date','label'=>'Tanggal Terbit','type'=>'date','rules'=>'required|date'],
+            ['name'=>'description','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:2000'],
+            ['name'=>'attachment','label'=>'File Dokumen (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240'],
+        ],
+    ],
+    'administrative_document_categories' => [
+        'title' => 'Kategori Dokumen Administrasi', 'singular' => 'Kategori Dokumen', 'table' => 'administrative_document_categories',
+        'roles' => ['super_admin', 'director', 'operations', 'hr', 'finance'],
+        'fields' => [
+            ['name'=>'name','label'=>'Nama Kategori','type'=>'text','rules'=>'required|string|max:100|unique:administrative_document_categories,name'],
+            ['name'=>'description','label'=>'Keterangan','type'=>'textarea','rules'=>'nullable|string|max:1000'],
+        ],
+    ],
     'letters' => [
         'title' => 'Surat Masuk & Keluar', 'singular' => 'Surat', 'table' => 'letters', 'roles' => ['super_admin', 'director', 'operations', 'hr', 'finance'],
         'fields' => [
@@ -264,7 +285,7 @@ return [
             ['name'=>'payment_date','label'=>'Tanggal Pembayaran','type'=>'date','rules'=>'required|date'],
             ['name'=>'amount','label'=>'Jumlah Bayar','type'=>'number','rules'=>'required|numeric|min:0.01'],
             ['name'=>'payment_type','label'=>'Jenis Pembayaran','type'=>'select','rules'=>'nullable|in:DP,Cicilan,Pelunasan','options'=>['DP','Cicilan','Pelunasan']],
-            ['name'=>'payment_method','label'=>'Metode Pembayaran','type'=>'select','rules'=>'nullable|in:Tunai,Transfer,Kartu,Lainnya','options'=>['Tunai','Transfer','Kartu','Lainnya']],
+            ['name'=>'payment_method','label'=>'Metode Pembayaran','type'=>'select','rules'=>'nullable|in:Tunai,Transfer,Kartu,QRIS,Lainnya','options'=>['Tunai','Transfer','Kartu','QRIS','Lainnya']],
             ['name'=>'reference','label'=>'Nomor Bukti/Referensi','type'=>'text','rules'=>'nullable|string|max:150'],
             ['name'=>'notes','label'=>'Catatan','type'=>'textarea','rules'=>'nullable|string|max:1500'],
             ['name'=>'attachment','label'=>'Bukti Pembayaran (PDF/JPG/PNG, maks. 10 MB)','type'=>'file','rules'=>'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240','table'=>false],

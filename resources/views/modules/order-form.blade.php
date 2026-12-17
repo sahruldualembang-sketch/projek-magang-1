@@ -15,6 +15,7 @@
         $description = old('description', $row->description ?? '');
         $progress = (int) old('progress', $row->progress ?? 0);
         $paymentScheme = (string) old('payment_scheme', $row->payment_scheme ?? 'Tunai');
+        $paymentMethod = (string) old('payment_method', $row->payment_method ?? 'Tunai');
         $orderDiscount = old('order_discount', $row->order_discount ?? 0);
         $taxRate = old('tax_rate', $row->tax_rate ?? 0);
         $additionalFee = old('additional_fee', $row->additional_fee ?? 0);
@@ -80,7 +81,8 @@
             <div class="field"><label for="actual_end_date">Tanggal Selesai Aktual</label><input id="actual_end_date" type="date" name="actual_end_date" value="{{ $actualEndDate }}"></div>
             <div class="field"><label for="status_note">Catatan perubahan status</label><input id="status_note" type="text" name="status_note" value="{{ old('status_note','') }}"></div>
             @endif
-            <div class="field"><label for="payment_scheme">Skema Pembayaran</label><select id="payment_scheme" name="payment_scheme"><option value="Tunai" @selected($paymentScheme==='Tunai')>Cash / Tunai</option><option value="Kredit" @selected($paymentScheme==='Kredit')>Kredit / Termin</option></select></div>
+            <div class="field"><label for="payment_scheme">Jenis Pembayaran</label><select id="payment_scheme" name="payment_scheme"><option value="Tunai" @selected($paymentScheme==='Tunai' || $paymentScheme==='Cash')>Cash</option><option value="Kredit" @selected($paymentScheme==='Kredit')>Kredit</option></select></div>
+            <div class="field"><label for="payment_method">Metode Pembayaran</label><select id="payment_method" name="payment_method">@foreach(['Tunai','Transfer','Kartu','QRIS'] as $pm)<option value="{{ $pm }}" @selected($paymentMethod === $pm)>{{ $pm }}</option>@endforeach</select>@error('payment_method')<small class="field-error">{{ $message }}</small>@enderror</div>
             @if(!$row)
             <div class="field"><label for="dp_amount">Nominal DP (Rp)</label><input id="dp_amount" type="number" step="0.01" min="0" name="dp_amount" value="{{ old('dp_amount', '') }}" placeholder="0 (kosongkan jika belum ada DP)"><small>Opsional. Jika diisi &gt; 0, sistem otomatis membuat Invoice dan mencatat Pembayaran DP.</small>@error('dp_amount')<small class="field-error">{{ $message }}</small>@enderror</div>
             @endif

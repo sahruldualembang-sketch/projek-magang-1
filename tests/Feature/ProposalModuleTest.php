@@ -34,7 +34,7 @@ class ProposalModuleTest extends TestCase
         $this->actingAs($this->admin());
 
         $this->get('/modul/proposals')->assertOk()->assertSee('Draft Proposal')->assertSee('Proposal Fix');
-        $this->get('/modul/proposals/buat')->assertOk()->assertSee('Template');
+        $this->get('/modul/proposals/buat')->assertOk()->assertSee('File Proposal');
 
         // 1. Create Draft Proposal with items, discount, and 11% PPN
         $this->post('/modul/proposals', [

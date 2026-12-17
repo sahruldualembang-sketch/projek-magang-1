@@ -130,7 +130,8 @@
                             </td>
                             <td>
                                 @if($row['has_file'] && $row['can_download'])
-                                    <a class="table-link" href="{{ route('modules.file', [$row['debt_type'], $row['id']]) }}">Unduh file ↗</a>
+                                    <a class="table-link" href="{{ route('modules.file', [$row['debt_type'], $row['id'], 'preview' => 1]) }}" target="_blank" rel="noopener">Lihat</a>
+                                    · <a class="table-link" href="{{ route('modules.file', [$row['debt_type'], $row['id']]) }}">Unduh</a>
                                 @else
                                     <span class="muted">—</span>
                                 @endif

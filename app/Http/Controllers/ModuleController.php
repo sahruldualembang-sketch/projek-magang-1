@@ -138,7 +138,7 @@ private function definition(string $module, string $ability = 'read'): array
      return $labels;
  }
 
- private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name','system_designs'=>'title',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
+ private function relationOptions(array $d): array {$out=[];foreach($d['fields'] as $f){if(($f['type']??'')==='relation'){$table=$f['relation'];$label=match($table){'employees'=>'name','clients'=>'company_name','orders'=>'order_number','invoices'=>'invoice_number','partners'=>'name','products'=>'name','utang'=>'name','expense_categories'=>'name','asset_categories'=>'name','administrative_document_categories'=>'name','system_designs'=>'title',default=>'id'};$out[$f['name']]=DB::table($table)->orderBy($label)->pluck($label,'id');}}return $out;}
  private function listingConfiguration(string $module): array
  {
      $employeeName = [
@@ -261,6 +261,20 @@ private function definition(string $module, string $ability = 'read'): array
              'ranges' => [],
              'search_columns' => ['document_name', 'document_number', 'issuer'],
          ],
+         'administrative_documents' => [
+             'filters' => [
+                 'category' => ['label' => 'Kategori', 'type' => 'select', 'column' => 'category', 'options_source' => ['table' => 'administrative_document_categories', 'column' => 'name'], 'empty_label' => 'Semua Kategori'],
+                 'tanggal_mulai' => ['label' => 'Tanggal Dari', 'type' => 'date', 'column' => 'document_date', 'operator' => '>='],
+                 'tanggal_akhir' => ['label' => 'Tanggal Sampai', 'type' => 'date', 'column' => 'document_date', 'operator' => '<='],
+             ],
+             'ranges' => [['start' => 'tanggal_mulai', 'end' => 'tanggal_akhir']],
+             'search_columns' => ['document_number', 'document_name', 'category', 'description'],
+         ],
+         'administrative_document_categories' => [
+             'filters' => [],
+             'ranges' => [],
+             'search_columns' => ['name', 'description'],
+         ],
          'letters' => [
              'filters' => [
                  'letter_type' => ['label' => 'Jenis Surat', 'type' => 'select', 'column' => 'letter_type', 'options' => ['Surat Masuk', 'Surat Keluar'], 'empty_label' => 'Semua Jenis'],
@@ -299,7 +313,7 @@ private function definition(string $module, string $ability = 'read'): array
                  'tanggal_mulai' => ['label' => 'Tanggal Pengeluaran Dari', 'type' => 'date', 'column' => 'expense_date', 'operator' => '>='],
                  'tanggal_akhir' => ['label' => 'Tanggal Pengeluaran Sampai', 'type' => 'date', 'column' => 'expense_date', 'operator' => '<='],
                  'category' => ['label' => 'Kategori Pengeluaran', 'type' => 'select', 'column' => 'category', 'options_source' => ['table' => 'expenses', 'column' => 'category'], 'empty_label' => 'Semua Kategori'],
-                 'payment_method' => ['label' => 'Metode Pembayaran', 'type' => 'select', 'column' => 'payment_method', 'options' => ['Tunai', 'Transfer', 'Kartu', 'Lainnya'], 'empty_label' => 'Semua Metode'],
+                 'payment_method' => ['label' => 'Metode Pembayaran', 'type' => 'select', 'column' => 'payment_method', 'options' => ['Tunai', 'Transfer', 'Kartu', 'QRIS', 'Lainnya'], 'empty_label' => 'Semua Metode'],
                   'obligation_status' => ['label' => 'Status Bayar', 'type' => 'select', 'column' => 'obligation_status', 'options' => ['Dibayar Langsung', 'Diutang'], 'empty_label' => 'Semua Status Bayar'],
                   'payment_status' => ['label' => 'Status Pembayaran', 'type' => 'select', 'column' => 'payment_status', 'options' => ['Belum Dibayar', 'Dibayar', 'Dibatalkan'], 'empty_label' => 'Semua Pembayaran'],
                  'status' => ['label' => 'Status Pengeluaran', 'type' => 'select', 'column' => 'status', 'options' => ['Draft', 'Menunggu Persetujuan', 'Disetujui', 'Dibayar', 'Dibatalkan'], 'empty_label' => 'Semua Status'],
@@ -971,6 +985,13 @@ if (! empty($d['track_actors'])) {
          ]);
      }
 
+     if ($module === 'administrative_document_categories' && ! empty($data['name']) && $data['name'] !== ($before->name ?? null)) {
+         DB::table('administrative_documents')->where('administrative_document_category_id', $id)->update([
+             'category' => $data['name'],
+             'updated_at' => now(),
+         ]);
+     }
+
      if ($module === 'activities') {
          $oldOrderId = ! empty($before->order_id) ? (int) $before->order_id : null;
          $newOrderId = array_key_exists('order_id', $data)
@@ -1622,7 +1643,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
  {
      $data = $this->validatedOrder($r, null);
      $dpAmount = round((float) ($data['dp_amount'] ?? 0), 2);
-     $dpMethod = ($data['payment_scheme'] ?? 'Tunai') === 'Tunai' ? 'Tunai' : 'Transfer';
+     $dpMethod = (string) ($data['payment_method'] ?: (($data['payment_scheme'] ?? 'Tunai') === 'Tunai' ? 'Tunai' : 'Transfer'));
 
      $created = DB::transaction(function () use ($data, $dpAmount, $dpMethod) {
          $now = now();
@@ -1815,6 +1836,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'status' => $data['status'],
          'progress' => $data['progress'],
          'payment_scheme' => $data['payment_scheme'],
+         'payment_method' => $data['payment_method'] ?? null,
          'payment_terms' => $data['payment_terms'],
          'order_discount' => $data['order_discount'],
          'tax_rate' => $data['tax_rate'],
@@ -1896,7 +1918,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'description' => ['nullable', 'string', 'max:2000'],
          'status' => ['required', \Illuminate\Validation\Rule::in($statuses)],
          'progress' => ['nullable', 'integer', 'min:0', 'max:100'],
-         'payment_scheme' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Kredit'])],
+         'payment_scheme' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Cash', 'Kredit'])],
+         'payment_method' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Transfer', 'Kartu', 'QRIS'])],
          'payment_terms' => ['nullable', 'string', 'max:100'],
          'dp_amount' => ['nullable', 'numeric', 'min:0'],
          'dp_payment_method' => ['nullable', \Illuminate\Validation\Rule::in(['Tunai', 'Transfer', 'Kartu', 'Lainnya'])],
@@ -2011,7 +2034,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'description' => $validated['description'] ?? '',
          'status' => $validated['status'],
          'progress' => $progress,
-         'payment_scheme' => in_array($validated['payment_scheme'] ?? 'Tunai', ['Tunai', 'Kredit'], true) ? ($validated['payment_scheme'] ?? 'Tunai') : 'Tunai',
+         'payment_scheme' => ($validated['payment_scheme'] ?? 'Tunai') === 'Kredit' ? 'Kredit' : 'Tunai',
+         'payment_method' => in_array($validated['payment_method'] ?? '', ['Tunai', 'Transfer', 'Kartu', 'QRIS'], true) ? $validated['payment_method'] : null,
          'payment_terms' => $validated['payment_terms'] ?? null,
          'order_discount' => round($orderDiscount, 2),
          'tax_rate' => round($taxRate, 2),
@@ -2567,6 +2591,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'invoices'  => 'invoice_number',
          'contracts' => 'contract_number',
          'proposals' => 'proposal_number',
+         'administrative_documents' => 'document_number',
          'money_debts' => 'debt_number',
          'goods_debts' => 'debt_number',
          'utang'     => 'creditor_code',
@@ -2592,6 +2617,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'invoices'       => ['prefix' => 'INV',  'column' => 'invoice_number',  'table' => 'invoices'],
          'contracts'      => ['prefix' => 'KON',  'column' => 'contract_number', 'table' => 'contracts'],
          'proposals'      => ['prefix' => 'PRP',  'column' => 'proposal_number', 'table' => 'proposals'],
+         'administrative_documents' => ['prefix' => 'ADM', 'column' => 'document_number', 'table' => 'administrative_documents'],
          'money_debts'    => ['prefix' => 'UTU',  'column' => 'debt_number',     'table' => 'money_debts'],
          'goods_debts'    => ['prefix' => 'UTB',  'column' => 'debt_number',     'table' => 'goods_debts'],
          'utang'          => ['prefix' => 'UTG',  'column' => 'creditor_code',   'table' => 'utang'],
@@ -2626,8 +2652,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $folder = match ($module) {
              'contracts' => 'contracts',
              'legal_documents' => 'legal',
+             'administrative_documents' => 'administrative',
              'letters' => 'letters',
              'invoices' => 'invoices',
+             'payments' => 'payments',
+             'employees' => 'employees',
+             'assets' => 'assets',
              'expenses' => 'expenses',
              'money_debts' => 'debts',
              'goods_debts' => 'debts',
@@ -2635,9 +2665,16 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          };
          $path = $file->store($folder, 'local');
          $data['file_path'] = $path;
-         $data['file_name'] = $file->getClientOriginalName();
-         $data['file_mime'] = $file->getMimeType();
-         $data['file_size'] = $file->getSize();
+         $table = config("simlji.{$module}.table");
+         if ($table && \Illuminate\Support\Facades\Schema::hasColumn($table, 'file_name')) {
+             $data['file_name'] = $file->getClientOriginalName();
+         }
+         if ($table && \Illuminate\Support\Facades\Schema::hasColumn($table, 'file_mime')) {
+             $data['file_mime'] = $file->getMimeType();
+         }
+         if ($table && \Illuminate\Support\Facades\Schema::hasColumn($table, 'file_size')) {
+             $data['file_size'] = $file->getSize();
+         }
      }
      unset($data['attachment']);
 
@@ -2694,6 +2731,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          } elseif (array_key_exists('assigned_employee_id', $data)) {
              $data['assigned_to'] = null;
          }
+     }
+     if ($module === 'administrative_documents') {
+         $category = ! empty($data['administrative_document_category_id'])
+             ? DB::table('administrative_document_categories')->where('id', $data['administrative_document_category_id'])->value('name')
+             : null;
+         $data['category'] = $category ?: ($data['category'] ?? 'Lainnya');
      }
      if ($module === 'money_debts') {
          if (empty($data['creditor'])) {
@@ -2779,6 +2822,6 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
           );
   }
 
-  public function download(string $module,int $id){$d=$this->definition($module);$this->ensureAction($module,'download');abort_unless(in_array($module,['contracts','legal_documents','letters','invoices','expenses','money_debts','goods_debts']),404);$row=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($row && $row->file_path && Storage::disk('local')->exists($row->file_path),404);return Storage::disk('local')->download($row->file_path,$row->file_name ?: basename($row->file_path));}
+  public function download(string $module,int $id){$d=$this->definition($module);$this->ensureAction($module,'download');abort_unless(in_array($module,['contracts','legal_documents','administrative_documents','letters','proposals','invoices','payments','employees','assets','expenses','money_debts','goods_debts']),404);$row=$this->scopedQuery($module,$d)->where('id',$id)->first();abort_unless($row && $row->file_path && Storage::disk('local')->exists($row->file_path),404);$fileName=($row->file_name ?? null) ?: basename($row->file_path);return request()->boolean('preview') ? Storage::disk('local')->response($row->file_path,$fileName) : Storage::disk('local')->download($row->file_path,$fileName);}
  private function audit(string $module,string $action,int $id,?array $before,?array $after):void{DB::table('audit_logs')->insert(['user_id'=>auth()->id(),'module'=>$module,'action'=>$action,'record_id'=>$id,'before_data'=>$before?json_encode($before):null,'after_data'=>$after?json_encode($after):null,'ip_address'=>request()->ip(),'created_at'=>now(),'updated_at'=>now()]);}
 }

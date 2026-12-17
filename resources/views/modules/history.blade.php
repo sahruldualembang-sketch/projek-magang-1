@@ -57,13 +57,64 @@
 
     <section class="panel">
         <div class="panel-head"><div><h2>Audit Log</h2></div></div>
+        @php
+            $fieldLabels = collect($d['fields'] ?? [])->pluck('label', 'name')->all();
+            $formatVal = function ($val): string {
+                if ($val === null || $val === '') {
+                    return '—';
+                }
+                if (is_bool($val)) {
+                    return $val ? 'Ya' : 'Tidak';
+                }
+                if (is_array($val)) {
+                    return json_encode($val, JSON_UNESCAPED_UNICODE);
+                }
+
+                return (string) $val;
+            };
+        @endphp
         <div class="table-wrap"><table>
-            <thead><tr><th>Waktu</th><th>Aksi</th><th>Pengguna</th></tr></thead>
+            <thead><tr><th>Waktu</th><th>Aksi</th><th>Detail Perubahan</th><th>Pengguna</th></tr></thead>
             <tbody>
                 @forelse($audit as $a)
-                    <tr><td>{{ \Carbon\Carbon::parse($a['created_at'])->format('d/m/Y H:i') }}</td><td>{{ $a['action'] }}</td><td>{{ $name($a['user_id'] ?? null) }}</td></tr>
+                    @php
+                        $before = json_decode((string) ($a['before_data'] ?? ''), true);
+                        $after = json_decode((string) ($a['after_data'] ?? ''), true);
+                        $changes = [];
+                        if (is_array($before) && is_array($after)) {
+                            $ignored = ['id', 'created_at', 'updated_at', 'is_dp', 'recorded_by'];
+                            foreach ($after as $k => $v) {
+                                if (in_array($k, $ignored, true)) {
+                                    continue;
+                                }
+                                $oldV = $before[$k] ?? null;
+                                if ((string) $oldV !== (string) $v) {
+                                    $label = $fieldLabels[$k] ?? $k;
+                                    $changes[] = $label . ': ' . $formatVal($oldV) . ' → ' . $formatVal($v);
+                                }
+                            }
+                        } elseif (is_array($after) && ($a['action'] ?? '') === 'created') {
+                            foreach ($fieldLabels as $k => $label) {
+                                if (isset($after[$k]) && $after[$k] !== '' && $after[$k] !== null) {
+                                    $changes[] = $label . ': ' . $formatVal($after[$k]);
+                                }
+                            }
+                        }
+                    @endphp
+                    <tr>
+                        <td>{{ \Carbon\Carbon::parse($a['created_at'])->format('d/m/Y H:i') }}</td>
+                        <td>{{ $a['action'] }}</td>
+                        <td>
+                            @if($changes !== [])
+                                {{ implode(' · ', array_slice($changes, 0, 6)) }}
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td>{{ $name($a['user_id'] ?? null) }}</td>
+                    </tr>
                 @empty
-                    <tr><td colspan="3" class="empty">Belum ada audit.</td></tr>
+                    <tr><td colspan="4" class="empty">Belum ada audit.</td></tr>
                 @endforelse
             </tbody>
         </table></div>

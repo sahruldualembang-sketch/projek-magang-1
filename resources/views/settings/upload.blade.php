@@ -48,7 +48,7 @@
                            max="{{ \App\Support\UploadLimits::MAX_MB }}"
                            value="{{ old('upload_max_mb_documents', $limits['upload_max_mb_documents']) }}"
                            required>
-                    <small>Berlaku untuk Kontrak, Legalitas, Invoice, Pengeluaran, Utang, dan Lampiran (bawaan: {{ $defaults['upload_max_mb_documents'] }} MB).</small>
+                    <small>Berlaku untuk Kontrak, Legalitas, Dokumen Administrasi, Proposal, Invoice, Bukti Pembayaran, Pengeluaran, Utang, Foto Karyawan, Foto Inventaris, dan Lampiran (bawaan: {{ $defaults['upload_max_mb_documents'] }} MB).</small>
                     @error('upload_max_mb_documents')<small class="field-error">{{ $message }}</small>@enderror
                 </label>
 

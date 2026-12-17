@@ -11,7 +11,7 @@
     <div class="page-intro">
         <div>
             <h1>{{ $type ?: ($showArchived ? 'Arsip Proposal' : 'Proposal') }}</h1>
-            <p>Kelola penawaran mulai dari Draft Proposal hingga Proposal Fix, lengkap dengan rincian harga, persetujuan, dan tindak lanjut.</p>
+            <p>Kelola arsip Draft Proposal dan Proposal Fix beserta file dan data klien terkait.</p>
         </div>
         <div class="toolbar">
             @if($canCreate)
@@ -58,16 +58,6 @@
             </label>
 
             <label class="search-field">
-                <span>Status</span>
-                <select name="status">
-                    <option value="">Semua Status</option>
-                    @foreach($statuses as $st)
-                        <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
-                    @endforeach
-                </select>
-            </label>
-
-            <label class="search-field">
                 <span>Klien</span>
                 <select name="client_id">
                     <option value="">Semua Klien</option>
@@ -106,9 +96,7 @@
                         <th>Jenis</th>
                         <th>Judul</th>
                         <th>Klien / Instansi</th>
-                        <th>Layanan</th>
-                        <th>Total Harga</th>
-                        <th>Status</th>
+                        <th>File</th>
                         <th>Penyusun</th>
                         <th>Tanggal</th>
                         <th>Aksi</th>
@@ -128,9 +116,14 @@
                                 <a class="table-link" href="{{ route('proposals.show', $row->id) }}">{{ $row->title }}</a>
                             </td>
                             <td>{{ $row->client_company ?: ($row->prospect_name ?: '—') }}</td>
-                            <td>{{ $row->service_type ?: '—' }}</td>
-                            <td class="strong">Rp {{ number_format((float) $row->total_amount, 0, ',', '.') }}</td>
-                            <td><span class="status {{ \Illuminate\Support\Str::slug($row->status) }}">{{ $row->status }}</span></td>
+                            <td>
+                                @if($row->file_path)
+                                    <a class="table-link" href="{{ route('modules.file', ['proposals', $row->id, 'preview' => 1]) }}" target="_blank" rel="noopener">Lihat</a>
+                                    · <a class="table-link" href="{{ route('modules.file', ['proposals', $row->id]) }}">Unduh</a>
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>{{ $row->author_name ?: '—' }}</td>
                             <td style="font-size:12px">
                                 <div>{{ \Carbon\Carbon::parse($row->proposal_date)->format('d/m/Y') }}</div>
@@ -166,7 +159,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="empty">Belum ada data proposal.</td></tr>
+                        <tr><td colspan="8" class="empty">Belum ada data proposal.</td></tr>
                     @endforelse
                 </tbody>
             </table>

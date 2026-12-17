@@ -69,10 +69,11 @@
                         @if($f['type'] === 'file')
                             <input id="{{ $f['name'] }}" type="file" name="{{ $f['name'] }}" accept="{{ in_array($module, ['employees', 'assets'], true) ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png' }}">
                             @if($row && $row->file_path)
-                                @if(in_array($module, ['employees', 'assets'], true))
-                                    <img src="{{ route('modules.file', [$module, $row->id]) }}" alt="{{ $module === 'assets' ? 'Foto Barang / Aset' : 'Foto Karyawan' }}" style="max-width:140px;max-height:140px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;margin-top:8px;">
+                                @php($isImageFile = in_array(strtolower(pathinfo((string) $row->file_path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true))
+                                @if($isImageFile)
+                                    <img src="{{ route('modules.file', [$module, $row->id, 'preview' => 1]) }}" alt="{{ $module === 'assets' ? 'Foto Barang / Aset' : ($module === 'employees' ? 'Foto Karyawan' : 'Pratinjau Dokumen') }}" style="max-width:160px;max-height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;margin-top:8px;">
                                 @endif
-                                <small>File tersimpan: <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Lihat file saat ini</a></small>
+                                <small>File tersimpan: <a class="table-link" href="{{ route('modules.file', [$module, $row->id, 'preview' => 1]) }}" target="_blank" rel="noopener">Lihat file saat ini</a> · <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Unduh file</a></small>
                             @endif
                         @elseif($f['type'] === 'textarea')
                             <textarea id="{{ $f['name'] }}" name="{{ $f['name'] }}" rows="4" @if(str_contains($f['rules'], 'required')) required @endif @error($f['name']) aria-invalid="true" aria-describedby="{{ $f['name'] }}-error" @enderror>{{ $value }}</textarea>

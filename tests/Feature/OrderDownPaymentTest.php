@@ -38,7 +38,8 @@ class OrderDownPaymentTest extends TestCase
             'client_id' => $clientId,
             'order_date' => '2026-12-16',
             'status' => 'Pesanan Baru',
-            'payment_scheme' => 'Tunai',
+            'payment_scheme' => 'Cash',
+            'payment_method' => 'QRIS',
             'payment_terms' => 'DP 500rb tunai, sisa saat serah terima',
             'dp_amount' => 500000,
             'items' => [
@@ -57,6 +58,8 @@ class OrderDownPaymentTest extends TestCase
 
         $order = DB::table('orders')->latest('id')->first();
         $this->assertNotNull($order);
+        $this->assertSame('Tunai', $order->payment_scheme);
+        $this->assertSame('QRIS', $order->payment_method);
         $this->assertEquals(2000000.0, (float) $order->total_amount);
 
         $invoice = DB::table('invoices')->where('order_id', $order->id)->first();
@@ -69,7 +72,7 @@ class OrderDownPaymentTest extends TestCase
         $this->assertNotNull($payment);
         $this->assertEquals(500000.0, (float) $payment->amount);
         $this->assertSame('DP', $payment->payment_type);
-        $this->assertSame('Tunai', $payment->payment_method);
+        $this->assertSame('QRIS', $payment->payment_method);
     }
 
     public function test_order_without_dp_still_auto_creates_invoice_unless_penawaran(): void

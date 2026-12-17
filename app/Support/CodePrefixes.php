@@ -80,6 +80,13 @@ class CodePrefixes
                 'suffix' => '-YYYY-001',
                 'group' => 'Bisnis & Penjualan',
             ],
+            'administrative_documents' => [
+                'key' => 'code_prefix_administrative_documents',
+                'label' => 'Nomor Dokumen Administrasi',
+                'default' => 'ADM',
+                'suffix' => '-YYYY-001',
+                'group' => 'SDM & Operasional',
+            ],
             'invoices' => [
                 'key' => 'code_prefix_invoices',
                 'label' => 'Nomor Invoice',

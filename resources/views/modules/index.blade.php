@@ -66,6 +66,14 @@
                     ? ['label' => 'Kategori Aset', 'url' => route('modules.index', 'asset_categories'), 'active' => $module === 'asset_categories']
                     : null,
             ]),
+            in_array($module, ['administrative_documents', 'administrative_document_categories'], true) => array_filter([
+                \App\Support\MenuAccess::allowsMenu($u, 'administrative_documents')
+                    ? ['label' => 'Dokumen Administrasi', 'url' => route('modules.index', 'administrative_documents'), 'active' => $module === 'administrative_documents']
+                    : null,
+                \App\Support\MenuAccess::allowsMenu($u, 'administrative_document_categories')
+                    ? ['label' => 'Kategori Dokumen', 'url' => route('modules.index', 'administrative_document_categories'), 'active' => $module === 'administrative_document_categories']
+                    : null,
+            ]),
             in_array($module, ['expenses', 'expense_categories'], true) => array_filter([
                 \App\Support\MenuAccess::allowsMenu($u, 'expenses')
                     ? ['label' => 'Pengeluaran Perusahaan', 'url' => route('modules.index', 'expenses'), 'active' => $module === 'expenses']
@@ -253,7 +261,8 @@
                                     @elseif($field['type'] === 'file')
                                         @if($row->file_path)
                                             @if(\App\Support\MenuAccess::allowsAction($u, $module, 'download'))
-                                                <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Unduh file ↗</a>
+                                                <a class="table-link" href="{{ route('modules.file', [$module, $row->id, 'preview' => 1]) }}" target="_blank" rel="noopener">Lihat</a>
+                                                · <a class="table-link" href="{{ route('modules.file', [$module, $row->id]) }}">Unduh</a>
                                             @else
                                                 <span class="muted">Terlampir</span>
                                             @endif
