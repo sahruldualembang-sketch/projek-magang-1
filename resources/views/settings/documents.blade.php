@@ -101,35 +101,24 @@
                     </div>
 
                     <div class="field">
-                        <span>Gambar Tanda Tangan / TTD (PNG/JPG/WEBP, maks. 2 MB)</span>
+                        <span>Gambar TTD &amp; Stempel Gabungan (PNG/JPG/WEBP, maks. 2 MB)</span>
                         <input type="file" name="signature_file" accept=".png,.jpg,.jpeg,.webp">
-                        <div style="margin-top: 6px; display: flex; align-items: center; gap: 10px;">
+                        <div style="margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             @if(!empty($assets['signature']))
-                                <img src="{{ $assets['signature'] }}" alt="TTD tersimpan" style="height: 38px; object-fit: contain; border: 1px solid var(--line); padding: 2px; border-radius: 6px; background: #fff;">
+                                <img src="{{ $assets['signature'] }}" alt="TTD & Stempel tersimpan" style="height: 38px; object-fit: contain; border: 1px solid var(--line); padding: 2px; border-radius: 6px; background: #fff;">
                                 <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; margin: 0;">
-                                    <input type="checkbox" name="remove_signature" value="1"> Hapus &amp; pakai TTD bawaan
+                                    <input type="checkbox" name="remove_signature" value="1"> Hapus &amp; pakai bawaan
                                 </label>
                             @else
-                                <small>Kosongkan untuk memakai gambar TTD bawaan (disarankan PNG transparan bila unggah baru).</small>
+                                <small>Cukup unggah 1 gambar TTD yang sudah digabung stempel (otomatis tampil di tengah Invoice, Kwitansi, dan Slip Gaji).</small>
+                            @endif
+                            @if(!empty($assets['stamp']))
+                                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; margin: 0;">
+                                    <input type="checkbox" name="remove_stamp" value="1"> Hapus stempel lama terpisah
+                                </label>
                             @endif
                         </div>
                         @error('signature_file')<small class="field-error">{{ $message }}</small>@enderror
-                    </div>
-
-                    <div class="field">
-                        <span>Gambar Stempel Perusahaan (PNG/JPG/WEBP, maks. 2 MB)</span>
-                        <input type="file" name="stamp_file" accept=".png,.jpg,.jpeg,.webp">
-                        <div style="margin-top: 6px; display: flex; align-items: center; gap: 10px;">
-                            @if(!empty($assets['stamp']))
-                                <img src="{{ $assets['stamp'] }}" alt="Stempel tersimpan" style="height: 38px; object-fit: contain; border: 1px solid var(--line); padding: 2px; border-radius: 6px; background: #fff;">
-                                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; margin: 0;">
-                                    <input type="checkbox" name="remove_stamp" value="1"> Hapus &amp; pakai stempel bawaan
-                                </label>
-                            @else
-                                <small>Kosongkan untuk memakai stempel bundar otomatis sesuai teks pengaturan di bawah.</small>
-                            @endif
-                        </div>
-                        @error('stamp_file')<small class="field-error">{{ $message }}</small>@enderror
                     </div>
 
                     <div class="field">

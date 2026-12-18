@@ -10,6 +10,16 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function show(Request $request): View
+    {
+        $user = $request->user();
+        $employee = $user->employee_id
+            ? DB::table('employees')->where('id', $user->employee_id)->first()
+            : null;
+
+        return view('profile.show', compact('user', 'employee'));
+    }
+
     public function editPassword(): View
     {
         return view('profile.password');

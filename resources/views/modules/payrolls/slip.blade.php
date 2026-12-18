@@ -200,7 +200,26 @@
             <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">HRD</p>
         </div>
         <div>
-            <p style="margin-bottom: 44px;">Disetujui oleh,<br><strong>{{ $doc['doc_sign_title'] }}</strong></p>
+            <p style="margin-bottom: 6px;">Disetujui oleh,<br><strong>{{ $doc['doc_sign_title'] }}</strong></p>
+            @php
+                $slipSignatureUrl = \App\Support\DocumentSettings::assetUrl('signature');
+                $slipStampUrl = \App\Support\DocumentSettings::assetUrl('stamp');
+                $slipSigMode = $doc['doc_signature_mode'] ?? 'both';
+            @endphp
+            <div style="height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0;">
+                @if($slipSigMode !== 'none')
+                    @if($slipSignatureUrl && !$slipStampUrl)
+                        <img src="{{ $slipSignatureUrl }}" alt="TTD &amp; Stempel" style="max-width: 140px; max-height: 50px; object-fit: contain; margin: 0 auto; display: block;">
+                    @else
+                        @if(in_array($slipSigMode, ['both', 'stamp_only'], true) && $slipStampUrl)
+                            <img src="{{ $slipStampUrl }}" alt="Stempel" style="max-width: 56px; max-height: 50px; object-fit: contain;">
+                        @endif
+                        @if(in_array($slipSigMode, ['both', 'signature_only'], true) && $slipSignatureUrl)
+                            <img src="{{ $slipSignatureUrl }}" alt="Tanda Tangan" style="max-width: 110px; max-height: 48px; object-fit: contain;">
+                        @endif
+                    @endif
+                @endif
+            </div>
             <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">
                 {{ $approverName ?: ($doc['doc_sign_name'] ?: ($doc['doc_sign_title'] . ' ' . $doc['doc_company_name'])) }}
                 @if(!empty($payroll->approved_at))

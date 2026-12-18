@@ -666,35 +666,39 @@
                     <div>{{ $doc['doc_sign_city'] }}, {{ $tglIndo($invoice->issue_date) }}</div>
                     <div>Hormat Kami,</div>
                     <div class="signature-visual">
-                        @if($showStamp)
-                            @if($stampUrl)
-                                <img src="{{ $stampUrl }}" alt="Stempel {{ $doc['doc_company_name'] }}" style="max-width: 74px; max-height: 68px; object-fit: contain;">
-                            @else
-                                <svg width="70" height="70" viewBox="0 0 90 90" aria-hidden="true">
-                                    <defs>
-                                        <path id="inv-stamp-top" d="M 13.5,45 A 31.5,31.5 0 1,1 76.5,45"/>
-                                        <path id="inv-stamp-bot" d="M 11,45 A 34,34 0 1,0 79,45"/>
-                                    </defs>
-                                    <circle cx="45" cy="45" r="39" fill="none" stroke="#1D4ED8" stroke-width="2.4"/>
-                                    <circle cx="45" cy="45" r="24" fill="none" stroke="#1D4ED8" stroke-width="1.3"/>
-                                    <text font-family="'Segoe UI', Arial, sans-serif" font-size="6.5" font-weight="800" fill="#1D4ED8" letter-spacing="0.35">
-                                        <textPath href="#inv-stamp-top" startOffset="50%" text-anchor="middle">{{ \Illuminate\Support\Str::limit($doc['doc_company_name'], 28, '') }}</textPath>
-                                    </text>
-                                    <text font-family="'Segoe UI', Arial, sans-serif" font-size="6.4" font-weight="800" fill="#1D4ED8" letter-spacing="0.4">
-                                        <textPath href="#inv-stamp-bot" startOffset="50%" text-anchor="middle">★ {{ strtoupper($doc['doc_sign_city']) }} ★</textPath>
-                                    </text>
-                                    @php $invStampInitials = \App\Support\DocumentSettings::stampFallbackCode($doc['doc_company_name']); @endphp
-                                    <text x="45" y="51" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="{{ strlen($invStampInitials) > 4 ? '12' : '18' }}" font-weight="900" font-style="italic" fill="#1D4ED8">{{ $invStampInitials }}</text>
-                                </svg>
+                        @if($signatureUrl && !$stampUrl && $sigMode !== 'none')
+                            <img src="{{ $signatureUrl }}" alt="Tanda Tangan &amp; Stempel {{ $doc['doc_sign_title'] }}" style="max-width: 165px; max-height: 68px; object-fit: contain; margin: 0 auto; display: block;">
+                        @else
+                            @if($showStamp)
+                                @if($stampUrl)
+                                    <img src="{{ $stampUrl }}" alt="Stempel {{ $doc['doc_company_name'] }}" style="max-width: 74px; max-height: 68px; object-fit: contain;">
+                                @else
+                                    <svg width="70" height="70" viewBox="0 0 90 90" aria-hidden="true">
+                                        <defs>
+                                            <path id="inv-stamp-top" d="M 13.5,45 A 31.5,31.5 0 1,1 76.5,45"/>
+                                            <path id="inv-stamp-bot" d="M 11,45 A 34,34 0 1,0 79,45"/>
+                                        </defs>
+                                        <circle cx="45" cy="45" r="39" fill="none" stroke="#1D4ED8" stroke-width="2.4"/>
+                                        <circle cx="45" cy="45" r="24" fill="none" stroke="#1D4ED8" stroke-width="1.3"/>
+                                        <text font-family="'Segoe UI', Arial, sans-serif" font-size="6.5" font-weight="800" fill="#1D4ED8" letter-spacing="0.35">
+                                            <textPath href="#inv-stamp-top" startOffset="50%" text-anchor="middle">{{ \Illuminate\Support\Str::limit($doc['doc_company_name'], 28, '') }}</textPath>
+                                        </text>
+                                        <text font-family="'Segoe UI', Arial, sans-serif" font-size="6.4" font-weight="800" fill="#1D4ED8" letter-spacing="0.4">
+                                            <textPath href="#inv-stamp-bot" startOffset="50%" text-anchor="middle">★ {{ strtoupper($doc['doc_sign_city']) }} ★</textPath>
+                                        </text>
+                                        @php $invStampInitials = \App\Support\DocumentSettings::stampFallbackCode($doc['doc_company_name']); @endphp
+                                        <text x="45" y="51" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="{{ strlen($invStampInitials) > 4 ? '12' : '18' }}" font-weight="900" font-style="italic" fill="#1D4ED8">{{ $invStampInitials }}</text>
+                                    </svg>
+                                @endif
                             @endif
-                        @endif
-                        @if($showSignature)
-                            @if($signatureUrl)
-                                <img src="{{ $signatureUrl }}" alt="Tanda Tangan {{ $doc['doc_sign_title'] }}" style="max-width: 120px; max-height: 64px; object-fit: contain;">
-                            @else
-                                <svg width="112" height="58" viewBox="0 0 130 64" aria-hidden="true">
-                                    <path d="M10 50 C14 14, 44 6, 36 36 C30 52, 16 44, 24 34 C34 22, 54 24, 52 40 C50 48, 62 32, 68 30 C74 28, 72 42, 78 36 C86 28, 96 14, 92 42 C90 54, 102 38, 122 28" fill="none" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
+                            @if($showSignature)
+                                @if($signatureUrl)
+                                    <img src="{{ $signatureUrl }}" alt="Tanda Tangan {{ $doc['doc_sign_title'] }}" style="max-width: 120px; max-height: 64px; object-fit: contain;">
+                                @else
+                                    <svg width="112" height="58" viewBox="0 0 130 64" aria-hidden="true">
+                                        <path d="M10 50 C14 14, 44 6, 36 36 C30 52, 16 44, 24 34 C34 22, 54 24, 52 40 C50 48, 62 32, 68 30 C74 28, 72 42, 78 36 C86 28, 96 14, 92 42 C90 54, 102 38, 122 28" fill="none" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                @endif
                             @endif
                         @endif
                     </div>

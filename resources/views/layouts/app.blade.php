@@ -22,7 +22,9 @@
             ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'active' => request()->routeIs('dashboard'), 'url' => route('dashboard')],
         ]],
         ['label' => 'SUMBER DAYA MANUSIA', 'items' => [
-            ['slug' => 'employees', 'label' => 'Data Karyawan', 'icon' => 'employees', 'group' => 'HR'],
+            $currentUser->role !== 'staff'
+                ? ['slug' => 'employees', 'label' => 'Data Karyawan', 'icon' => 'employees', 'group' => 'HR']
+                : null,
             ['slug' => 'attendances', 'label' => $currentUser->role === 'staff' ? 'Absensi Saya' : 'Data Absensi', 'icon' => 'attendances', 'group' => 'HR'],
             ($canMenu('tim1_payroll') || $canMenu('payrolls'))
                 ? ['label' => 'Penggajian', 'icon' => 'payroll', 'group' => 'HR', 'url' => route('tim1.payroll.index'), 'active' => request()->routeIs('tim1.payroll.*') || request()->is('modul/payrolls*')]
@@ -245,6 +247,10 @@
                         <a href="{{ route('dashboard') }}" class="topbar-dropdown-item" @click="open = false" role="menuitem">
                             <x-icon name="dashboard" :size="16" />
                             <span>Dashboard</span>
+                        </a>
+                        <a href="{{ route('profile.show') }}" class="topbar-dropdown-item" @click="open = false" role="menuitem">
+                            <x-icon name="employees" :size="16" />
+                            <span>Profil Saya</span>
                         </a>
                         <a href="{{ route('profile.password.edit') }}" class="topbar-dropdown-item" @click="open = false" role="menuitem">
                             <x-icon name="password" :size="16" />

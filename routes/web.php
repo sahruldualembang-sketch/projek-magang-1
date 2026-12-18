@@ -222,6 +222,7 @@ Route::get('/bukti-pembayaran-utang/{payment}', [FinanceDebtController::class, '
     ->name('debts.payment.file');
 
 Route::middleware('auth')->prefix('akun')->name('profile.')->group(function (): void {
+    Route::get('/profil', [ProfileController::class, 'show'])->name('show');
     Route::get('/kata-sandi', [ProfileController::class, 'editPassword'])->name('password.edit');
     Route::put('/kata-sandi', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('password.update');
 });

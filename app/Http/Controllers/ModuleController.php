@@ -2682,10 +2682,19 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      // jadi NULL oleh middleware ConvertEmptyStringsToNull. Kolom DB terkait
      // bertipe NOT NULL dengan DEFAULT 0, jadi NULL yang dikirim eksplisit
      // menimpa default dan memicu error integritas. Samakan dengan 0.
-     foreach (['base_salary', 'allowance', 'deduction', 'tax_amount'] as $numericWithDefault) {
+     foreach (['base_salary', 'allowance', 'deduction', 'tax_amount', 'credit_limit'] as $numericWithDefault) {
          if (array_key_exists($numericWithDefault, $data) && $data[$numericWithDefault] === null) {
              $data[$numericWithDefault] = 0;
          }
+     }
+     if ($module === 'products' && array_key_exists('unit', $data) && $data['unit'] === null) {
+         $data['unit'] = '';
+     }
+     if ($module === 'letters' && array_key_exists('status', $data) && ($data['status'] === null || $data['status'] === '')) {
+         $data['status'] = 'Biasa';
+     }
+     if ($module === 'invoices' && array_key_exists('payment_scheme', $data) && ($data['payment_scheme'] === null || $data['payment_scheme'] === '')) {
+         $data['payment_scheme'] = 'Tunai';
      }
 
      if ($module === 'orders') {
