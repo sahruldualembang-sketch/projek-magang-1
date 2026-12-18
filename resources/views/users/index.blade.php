@@ -92,6 +92,13 @@
                                 <a href="{{ route('users.edit', $u) }}">Ubah akun</a>
                                 <a href="{{ route('authorization.edit', $u) }}">Atur hak akses</a>
                                 <a href="{{ route('audit.show', ['users', $u->id]) }}">Riwayat</a>
+                                @if(! $u->is_active && $u->id !== auth()->id())
+                                    <form method="POST" action="{{ route('users.destroy', $u) }}" data-confirm="Yakin ingin menghapus akun nonaktif {{ $u->name }}?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="link-danger" type="submit">Hapus</button>
+                                    </form>
+                                @endif
                             </div></td>
                         </tr>
                     @empty

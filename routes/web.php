@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/', [UserManagementController::class, 'store'])->name('store');
         Route::get('/{user}/ubah', [UserManagementController::class, 'edit'])->name('edit');
         Route::put('/{user}', [UserManagementController::class, 'update'])->name('update');
+        Route::delete('/{user}', [UserManagementController::class, 'destroy'])->name('destroy');
     });
 
     // Proposal (Draft Proposal & Proposal Fix)

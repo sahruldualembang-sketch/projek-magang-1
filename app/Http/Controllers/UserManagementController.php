@@ -68,5 +68,29 @@ class UserManagementController extends Controller
  public function store(Request $r){$data=$r->validate(['name'=>'required|string|max:150','email'=>'required|email|max:150|unique:users,email','password'=>'required|string|min:12','role'=>['required',Rule::in(['super_admin','director','hr','finance','operations','staff'])],'employee_id'=>'required_if:role,staff|nullable|exists:employees,id|unique:users,employee_id','is_active'=>'nullable|boolean']);$data['is_active']=$r->boolean('is_active');$user=User::create($data);$this->audit('created',$user);return redirect()->route('users.index')->with('success','Akun pengguna berhasil dibuat.');}
  public function edit(User $user){$employees=DB::table('employees')->orderBy('name')->pluck('name','id');return view('users.form',['account'=>$user,'employees'=>$employees]);}
  public function update(Request $r,User $user){abort_if($user->id===auth()->id() && (!$r->boolean('is_active') || $r->input('role')!==$user->role),422,'Anda tidak dapat menonaktifkan atau mengubah peran akun sendiri.');$data=$r->validate(['name'=>'required|string|max:150','email'=>['required','email','max:150',Rule::unique('users','email')->ignore($user->id)],'password'=>'nullable|string|min:12','role'=>['required',Rule::in(['super_admin','director','hr','finance','operations','staff'])],'employee_id'=>['required_if:role,staff','nullable','exists:employees,id',Rule::unique('users','employee_id')->ignore($user->id)],'is_active'=>'nullable|boolean']);if($user->role==='super_admin' && $user->is_active && ($data['role']!=='super_admin' || !$r->boolean('is_active')) && User::where('role','super_admin')->where('is_active',true)->count()<=1)abort(422,'Sistem harus memiliki minimal satu Super Admin aktif.');$passwordChanged=!empty($data['password']);$roleChanged=$data['role']!==$user->role;if(!$passwordChanged)unset($data['password']);$data['is_active']=$r->boolean('is_active');$user->update($data);if(!$data['is_active'] || $passwordChanged || $roleChanged){$user->setRememberToken(\Illuminate\Support\Str::random(60));$user->save();DB::table('sessions')->where('user_id',$user->id)->delete();}$this->audit('updated',$user);return redirect()->route('users.index')->with('success','Akun pengguna berhasil diperbarui.');}
+ public function destroy(User $user)
+ {
+     if ($user->id === auth()->id()) {
+         return back()->with('error', 'Anda tidak dapat menghapus akun sendiri.');
+     }
+     if ($user->is_active) {
+         return back()->with('error', 'Akun masih aktif. Nonaktifkan terlebih dahulu sebelum menghapus.');
+     }
+
+     $snapshot = ['name' => $user->name, 'email' => $user->email, 'role' => $user->role, 'employee_id' => $user->employee_id, 'is_active' => $user->is_active];
+     $recordId = $user->id;
+     try {
+         DB::transaction(function () use ($user): void {
+             DB::table('user_permissions')->where('user_id', $user->id)->delete();
+             DB::table('sessions')->where('user_id', $user->id)->delete();
+             $user->delete();
+         });
+         DB::table('audit_logs')->insert(['user_id'=>auth()->id(),'module'=>'users','action'=>'deleted','record_id'=>$recordId,'before_data'=>json_encode($snapshot),'ip_address'=>request()->ip(),'created_at'=>now(),'updated_at'=>now()]);
+     } catch (\Throwable $e) {
+         return back()->with('error', 'Akun tidak dapat dihapus karena masih memiliki data terkait (misalnya laporan kunjungan).');
+     }
+
+     return redirect()->route('users.index')->with('success', 'Akun pengguna berhasil dihapus.');
+ }
  private function audit(string $action,User $user):void{DB::table('audit_logs')->insert(['user_id'=>auth()->id(),'module'=>'users','action'=>$action,'record_id'=>$user->id,'after_data'=>json_encode(['name'=>$user->name,'email'=>$user->email,'role'=>$user->role,'employee_id'=>$user->employee_id,'is_active'=>$user->is_active]),'ip_address'=>request()->ip(),'created_at'=>now(),'updated_at'=>now()]);}
 }
