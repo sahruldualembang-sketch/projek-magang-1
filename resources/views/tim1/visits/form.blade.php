@@ -280,7 +280,7 @@
                                 <small style="display: block; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $photo->original_name }}</small>
                                 <div style="display: flex; justify-content: space-between; font-size: 11px;">
                                     <a class="table-link" href="{{ route('tim1.visits.photo.download', $photo) }}">Unduh</a>
-                                    <button type="submit" form="delete-photo-{{ $photo->id }}" class="link-danger" onclick="return confirm('Hapus foto ini?')">Hapus</button>
+                                    <button type="submit" form="delete-photo-{{ $photo->id }}" class="link-danger" data-confirm="Hapus foto ini?" data-confirm-kind="danger">Hapus</button>
                                 </div>
                             </div>
                         @endforeach

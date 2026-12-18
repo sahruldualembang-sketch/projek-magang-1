@@ -28,7 +28,7 @@
         @if($canCreate)
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <form method="POST" action="{{ route('tim1.payroll.generate-batch') }}" style="display: inline-flex; gap: 6px; align-items: center;"
-                      onsubmit="return confirm('Buat draft payroll massal untuk semua karyawan aktif pada periode terpilih?')">
+                      data-confirm="Buat draft payroll massal untuk semua karyawan aktif pada periode terpilih?" data-confirm-kind="info">
                     @csrf
                     <x-month-picker id="batch-period" name="period"
                                     :value="$filters['periode'] ?: now()->format('Y-m')"

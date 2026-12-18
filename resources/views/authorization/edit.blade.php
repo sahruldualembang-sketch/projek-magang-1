@@ -30,7 +30,7 @@
     </div>
 
     <form method="POST" action="{{ route('authorization.update', $user) }}" id="authorization-form"
-          onsubmit="return confirm('Simpan perubahan hak akses untuk akun ini?');">
+          data-confirm="Simpan perubahan hak akses untuk akun ini?" data-confirm-kind="info">
         @csrf
         @method('PUT')
 
@@ -116,7 +116,7 @@
 
     @unless($isSelf)
         <form method="POST" action="{{ route('authorization.reset', $user) }}" class="auth-reset"
-              onsubmit="return confirm('Kembalikan seluruh hak akses ke default peran {{ str_replace('_', ' ', $user->role) }}? Penyesuaian khusus akan hilang.');">
+              data-confirm="Kembalikan seluruh hak akses ke default peran {{ str_replace('_', ' ', $user->role) }}? Penyesuaian khusus akan hilang." data-confirm-kind="danger">
             @csrf
             <button class="btn ghost" type="submit">Kembalikan ke Default Peran</button>
         </form>

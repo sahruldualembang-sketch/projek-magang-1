@@ -54,7 +54,7 @@
                         <td>{{ $a->category ?: '—' }}</td>
                         <td>
                             @if($canDelete)
-                                <form method="POST" action="{{ route('attachments.destroy', $a->id) }}" onsubmit="return confirm('Hapus lampiran?')">
+                                <form method="POST" action="{{ route('attachments.destroy', $a->id) }}" data-confirm="Hapus lampiran ini secara permanen?" data-confirm-kind="danger">
                                     @csrf @method('DELETE') <button class="link-danger" type="submit">Hapus</button>
                                 </form>
                             @endif

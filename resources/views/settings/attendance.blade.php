@@ -166,7 +166,7 @@
                             <td class="strong">{{ \Illuminate\Support\Carbon::parse($holiday->holiday_date)->format('d/m/Y') }}</td>
                             <td>{{ $holiday->description }}</td>
                             <td style="text-align: right;">
-                                <form method="POST" action="{{ route('settings.attendance.holidays.destroy', $holiday->id) }}" onsubmit="return confirm('Hapus hari libur ini?')">
+                                <form method="POST" action="{{ route('settings.attendance.holidays.destroy', $holiday->id) }}" data-confirm="Hapus hari libur ini?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="link-danger" type="submit">Hapus</button>

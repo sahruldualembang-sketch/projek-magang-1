@@ -466,7 +466,7 @@
 
                                     @if(! $workflow && auth()->user()->role !== 'staff' && ! in_array($module, ['payrolls', 'invoices', 'expenses', 'money_debts', 'goods_debts']) && \App\Support\MenuAccess::allowsAction($u, $module, 'delete'))
                                         <form method="POST" action="{{ route('modules.destroy', [$module, $row->id]) }}"
-                                              onsubmit="return confirm('Yakin ingin menghapus data ini?')">
+                                              data-confirm="Yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.">
                                             @csrf
                                             @method('DELETE')
                                             <button class="link-danger" type="submit">Hapus</button>

@@ -288,5 +288,103 @@
         </footer>
     </main>
 </div>
+
+<div id="app-confirm-modal" hidden aria-modal="true" role="dialog" aria-labelledby="app-confirm-title"
+     style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,0.48);backdrop-filter:blur(2px);">
+    <div style="width:100%;max-width:420px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:16px;box-shadow:0 24px 48px rgba(15,23,42,0.22);overflow:hidden;">
+        <div style="padding:20px 22px 14px;display:flex;gap:14px;align-items:flex-start;">
+            <div id="app-confirm-icon" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;font-weight:800;background:#FEE2E2;color:#DC2626;">!</div>
+            <div style="min-width:0;">
+                <h3 id="app-confirm-title" style="margin:0 0 6px;font-size:16px;font-weight:700;color:var(--ink,#0f172a);">Konfirmasi Hapus</h3>
+                <p id="app-confirm-message" style="margin:0;font-size:13.5px;line-height:1.5;color:var(--text-secondary,#475569);"></p>
+            </div>
+        </div>
+        <div style="padding:12px 22px 18px;display:flex;justify-content:flex-end;gap:10px;background:var(--surface-subtle,#f8fafc);border-top:1px solid var(--border,#e2e8f0);">
+            <button type="button" id="app-confirm-cancel" class="btn secondary">Batal</button>
+            <button type="button" id="app-confirm-ok" class="btn primary" style="background:#DC2626;border-color:#DC2626;color:#fff;">Ya, Hapus</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const modal = document.getElementById('app-confirm-modal');
+        const titleEl = document.getElementById('app-confirm-title');
+        const msgEl = document.getElementById('app-confirm-message');
+        const iconEl = document.getElementById('app-confirm-icon');
+        const cancelBtn = document.getElementById('app-confirm-cancel');
+        const okBtn = document.getElementById('app-confirm-ok');
+        if (!modal || !titleEl || !msgEl || !cancelBtn || !okBtn) return;
+
+        let pendingForm = null;
+        let pendingSubmitter = null;
+
+        function closeModal() {
+            modal.hidden = true;
+            modal.style.display = 'none';
+            pendingForm = null;
+            pendingSubmitter = null;
+        }
+
+        function openModal(message, isDanger, form, submitter) {
+            pendingForm = form;
+            pendingSubmitter = submitter || null;
+            msgEl.textContent = message || 'Yakin ingin melanjutkan tindakan ini?';
+            if (isDanger) {
+                titleEl.textContent = 'Konfirmasi Hapus';
+                iconEl.style.background = '#FEE2E2';
+                iconEl.style.color = '#DC2626';
+                okBtn.textContent = 'Ya, Hapus';
+                okBtn.style.background = '#DC2626';
+                okBtn.style.borderColor = '#DC2626';
+            } else {
+                titleEl.textContent = 'Konfirmasi Tindakan';
+                iconEl.style.background = '#EFF6FF';
+                iconEl.style.color = '#084794';
+                okBtn.textContent = 'Ya, Lanjutkan';
+                okBtn.style.background = '#084794';
+                okBtn.style.borderColor = '#084794';
+            }
+            modal.hidden = false;
+            modal.style.display = 'flex';
+            okBtn.focus();
+        }
+
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            const submitter = e.submitter || null;
+            const message = (submitter && submitter.dataset.confirm) || form.dataset.confirm;
+            if (!message) return;
+            if (form.dataset.confirmed === '1') {
+                delete form.dataset.confirmed;
+                return;
+            }
+            e.preventDefault();
+            const kind = (submitter && submitter.dataset.confirmKind) || form.dataset.confirmKind || (/\bhapus\b|\bbatalkan\b/i.test(message) ? 'danger' : 'info');
+            openModal(message, kind === 'danger', form, submitter);
+        });
+
+        cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !modal.hidden) closeModal();
+        });
+        okBtn.addEventListener('click', function () {
+            const form = pendingForm;
+            const submitter = pendingSubmitter;
+            closeModal();
+            if (!form) return;
+            form.dataset.confirmed = '1';
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitter || undefined);
+            } else {
+                form.submit();
+            }
+        });
+    })();
+</script>
 </body>
 </html>

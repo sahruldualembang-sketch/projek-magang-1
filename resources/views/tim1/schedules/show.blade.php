@@ -157,7 +157,7 @@
     @can('cancel', $schedule)
         <section class="panel" style="padding: 16px 22px;">
             <form method="POST" action="{{ route('tim1.schedules.cancel', $schedule) }}" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;"
-                  onsubmit="return confirm('Batalkan jadwal kerja ini?')">
+                  data-confirm="Batalkan jadwal kerja ini?">
                 @csrf
                 <label class="field" style="flex: 1; min-width: 240px;">
                     <span>Alasan Pembatalan (opsional)</span>

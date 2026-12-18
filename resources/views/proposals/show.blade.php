@@ -40,7 +40,7 @@
             @if($convertedOrder)
                 <a class="btn primary" href="{{ route('modules.edit', ['orders', $convertedOrder->id]) }}">Lihat Pesanan ({{ $convertedOrder->order_number }})</a>
             @elseif($canOrder && $items->count() > 0 && in_array($proposal->status, ['Disetujui', 'Terkirim', 'Negosiasi', 'Menang'], true))
-                <form method="POST" action="{{ route('proposals.convert-order', $proposal->id) }}" style="display:inline" onsubmit="return confirm('Jadikan proposal ini menjadi Pesanan baru?')">
+                <form method="POST" action="{{ route('proposals.convert-order', $proposal->id) }}" style="display:inline" data-confirm="Jadikan proposal ini menjadi Pesanan baru?" data-confirm-kind="info">
                     @csrf
                     <button class="btn primary" type="submit">Jadikan Pesanan ↗</button>
                 </form>

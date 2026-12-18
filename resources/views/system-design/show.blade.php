@@ -99,7 +99,7 @@
                                         <a class="btn btn-sm secondary" href="{{ route('system-design.file.preview', $file) }}" target="_blank">Pratinjau</a>
                                     @endif
                                     <a class="btn btn-sm secondary" href="{{ route('system-design.file.download', $file) }}">Unduh</a>
-                                    <form method="POST" action="{{ route('system-design.file.destroy', $file) }}" style="display:inline;" onsubmit="return confirm('Hapus file ini?')">
+                                    <form method="POST" action="{{ route('system-design.file.destroy', $file) }}" style="display:inline;" data-confirm="Hapus file ini?">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm ghost" type="submit">Hapus</button>
                                     </form>
@@ -160,7 +160,7 @@
                                 <td style="white-space:nowrap;">
                                     <span class="table-actions">
                                     <a class="btn btn-sm secondary" href="{{ route('system-design.file.download', $file) }}">Unduh</a>
-                                    <form method="POST" action="{{ route('system-design.file.destroy', $file) }}" style="display:inline;" onsubmit="return confirm('Hapus file ini?')">
+                                    <form method="POST" action="{{ route('system-design.file.destroy', $file) }}" style="display:inline;" data-confirm="Hapus file ini?">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm ghost" type="submit">Hapus</button>
                                     </form>
@@ -199,7 +199,7 @@
     </section>
 
     @if($canManage)
-        <form method="POST" action="{{ route('system-design.destroy', $design) }}" onsubmit="return confirm('Hapus perancangan ini beserta semua file-nya?')">
+        <form method="POST" action="{{ route('system-design.destroy', $design) }}" data-confirm="Hapus perancangan ini beserta semua file-nya?">
             @csrf @method('DELETE')
             <button class="btn ghost" type="submit">Hapus Perancangan</button>
         </form>
