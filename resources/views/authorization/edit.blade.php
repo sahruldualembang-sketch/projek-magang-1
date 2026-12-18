@@ -69,7 +69,7 @@
                             <div class="auth-menu-item" data-group="{{ $group['key'] }}">
                                 <label class="auth-menu-main">
                                     <input type="checkbox" name="permissions[]" value="{{ $item['menu_permission'] }}"
-                                           data-group="{{ $group['key'] }}" @checked($menuChecked) @disabled($isSelf)>
+                                           data-group="{{ $group['key'] }}" data-menu-toggle @checked($menuChecked) @disabled($isSelf)>
                                     <span class="auth-menu-icon">{{ $item['icon'] }}</span>
                                     <span class="auth-menu-copy">
                                         <strong>{{ $item['label'] }}</strong>
@@ -83,11 +83,11 @@
                                 </label>
 
                                 @if(!empty($item['actions']))
-                                    <div class="auth-actions">
+                                    <div class="auth-actions" style="{{ $menuChecked ? '' : 'opacity:0.5;' }}">
                                         @foreach($item['actions'] as $action)
                                             <label class="auth-action">
                                                 <input type="checkbox" name="permissions[]" value="{{ $action['permission'] }}"
-                                                       data-group="{{ $group['key'] }}" @checked(isset($selectedLookup[$action['permission']])) @disabled($isSelf)>
+                                                       data-group="{{ $group['key'] }}" data-action-item @checked($menuChecked && isset($selectedLookup[$action['permission']])) @disabled($isSelf || !$menuChecked)>
                                                 <span>{{ $action['label'] }}</span>
                                                 @if(in_array($action['permission'], $defaultKeys, true))
                                                     <em>default</em>
@@ -131,27 +131,58 @@
         (function () {
             const form = document.getElementById('authorization-form');
             if (!form) return;
+            const isSelf = @json($isSelf);
+
+            function syncMenuItem(itemEl) {
+                if (isSelf) return;
+                const menuBox = itemEl.querySelector('input[data-menu-toggle]');
+                const actionsWrap = itemEl.querySelector('.auth-actions');
+                if (!menuBox || !actionsWrap) return;
+                const enabled = menuBox.checked;
+                actionsWrap.style.opacity = enabled ? '' : '0.5';
+                actionsWrap.querySelectorAll('input[data-action-item]').forEach((act) => {
+                    act.disabled = !enabled;
+                    if (!enabled) act.checked = false;
+                });
+            }
+
+            function syncAllMenus() {
+                form.querySelectorAll('.auth-menu-item').forEach(syncMenuItem);
+            }
+
+            form.querySelectorAll('input[data-menu-toggle]').forEach((menuBox) => {
+                menuBox.addEventListener('change', () => {
+                    const itemEl = menuBox.closest('.auth-menu-item');
+                    if (itemEl) syncMenuItem(itemEl);
+                });
+            });
 
             document.querySelectorAll('[data-check-all]').forEach((button) => {
                 button.addEventListener('click', () => {
-                    form.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((input) => input.checked = true);
+                    form.querySelectorAll('input[data-menu-toggle]:not(:disabled)').forEach((input) => input.checked = true);
+                    syncAllMenus();
+                    form.querySelectorAll('input[data-action-item]:not(:disabled)').forEach((input) => input.checked = true);
                 });
             });
             document.querySelectorAll('[data-uncheck-all]').forEach((button) => {
                 button.addEventListener('click', () => {
-                    form.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((input) => input.checked = false);
+                    form.querySelectorAll('input[data-menu-toggle]:not(:disabled)').forEach((input) => input.checked = false);
+                    syncAllMenus();
                 });
             });
             document.querySelectorAll('[data-group-check]').forEach((button) => {
                 button.addEventListener('click', () => {
                     const group = button.dataset.groupCheck;
-                    form.querySelectorAll('input[data-group="' + group + '"]:not(:disabled)').forEach((input) => input.checked = true);
+                    form.querySelectorAll('input[data-menu-toggle][data-group="' + group + '"]:not(:disabled)').forEach((input) => input.checked = true);
+                    syncAllMenus();
+                    form.querySelectorAll('input[data-action-item][data-group="' + group + '"]:not(:disabled)').forEach((input) => input.checked = true);
                 });
             });
             document.querySelectorAll('[data-group-uncheck]').forEach((button) => {
                 button.addEventListener('click', () => {
                     const group = button.dataset.groupUncheck;
-                    form.querySelectorAll('input[data-group="' + group + '"]:not(:disabled)').forEach((input) => input.checked = false);
+                    form.querySelectorAll('input[data-menu-toggle][data-group="' + group + '"]:not(:disabled)').forEach((input) => input.checked = false);
+                    syncAllMenus();
                 });
             });
         })();

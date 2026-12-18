@@ -105,6 +105,19 @@ class AuthorizationController extends Controller
         }
 
         $submitted = $validator->validated()['permissions'] ?? [];
+        $submittedMenuSet = array_fill_keys(
+            array_filter($submitted, fn (string $p): bool => str_starts_with($p, MenuAccess::PERMISSION_MENU_PREFIX)),
+            true
+        );
+        $submitted = array_values(array_filter($submitted, function (string $perm) use ($submittedMenuSet): bool {
+            if (! str_starts_with($perm, MenuAccess::PERMISSION_ACTION_PREFIX)) {
+                return true;
+            }
+            $rest = substr($perm, strlen(MenuAccess::PERMISSION_ACTION_PREFIX));
+            $menuKey = explode('.', $rest, 2)[0] ?? '';
+
+            return isset($submittedMenuSet[MenuAccess::PERMISSION_MENU_PREFIX . $menuKey]);
+        }));
         [$before, $after] = MenuAccess::sync($user, $submitted, auth()->id());
 
         $added = array_values(array_diff($after, $before));
