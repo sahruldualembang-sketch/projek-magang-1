@@ -15,6 +15,10 @@
 <body>
 @php
     $currentUser = auth()->user();
+    $currentEmployee = $currentUser?->employee_id ? $currentUser->employee()->select('id', 'file_path')->first() : null;
+    $currentAvatarUrl = ($currentEmployee && !empty($currentEmployee->file_path) && \Illuminate\Support\Facades\Storage::disk('local')->exists($currentEmployee->file_path))
+        ? route('modules.file', ['employees', $currentEmployee->id, 'preview' => 1])
+        : null;
     $canMenu = fn (string $key): bool => \App\Support\MenuAccess::allowsMenu($currentUser, $key);
     $canPiutang = $canMenu('piutang') && $currentUser->hasRole(\App\Http\Controllers\ReceivableController::ROLES);
     $navigation = [
@@ -174,7 +178,13 @@
 
         <div class="sidebar-footer">
             <div class="sidebar-user">
-                <span class="avatar">{{ strtoupper(substr($currentUser->name, 0, 1)) }}</span>
+                <span class="avatar">
+                    @if($currentAvatarUrl)
+                        <img src="{{ $currentAvatarUrl }}" alt="{{ $currentUser->name }}">
+                    @else
+                        {{ strtoupper(substr($currentUser->name, 0, 1)) }}
+                    @endif
+                </span>
                 <span class="user-meta">
                     <strong>{{ $currentUser->name }}</strong>
                     <small>{{ str_replace('_', ' ', $currentUser->role) }}</small>
@@ -239,7 +249,13 @@
                 <div class="topbar-menu-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
                     <button type="button" class="topbar-profile-btn" @click="open = !open"
                             aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'">
-                        <span class="topbar-avatar">{{ strtoupper(substr($currentUser->name, 0, 1)) }}</span>
+                        <span class="topbar-avatar">
+                            @if($currentAvatarUrl)
+                                <img src="{{ $currentAvatarUrl }}" alt="{{ $currentUser->name }}">
+                            @else
+                                {{ strtoupper(substr($currentUser->name, 0, 1)) }}
+                            @endif
+                        </span>
                         <span class="topbar-account-copy">
                             <strong>{{ $currentUser->name }}</strong>
                             <small>{{ str_replace('_', ' ', $currentUser->role) }}</small>

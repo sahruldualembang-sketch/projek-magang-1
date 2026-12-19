@@ -232,8 +232,15 @@ button { cursor: pointer; }
     width: 36px;
     height: 36px;
     border-radius: 50%;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 700;
+}
+.avatar img, .topbar-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .avatar {
