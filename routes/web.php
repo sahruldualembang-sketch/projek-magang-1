@@ -228,6 +228,10 @@ Route::middleware('auth')->prefix('akun')->name('profile.')->group(function (): 
     Route::put('/kata-sandi', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('password.update');
 });
 
+Route::middleware('auth')->post('/asisten/tanya', [App\Http\Controllers\AssistantController::class, 'ask'])
+    ->middleware('throttle:30,1')
+    ->name('assistant.ask');
+
 Route::middleware(['auth', 'role:staff', 'menu.access:attendances'])->group(function (): void {
     Route::post('/absensi/masuk', [AttendanceController::class, 'clockIn'])
         ->middleware('throttle:10,1')

@@ -614,7 +614,7 @@ class ReportController extends Controller
 
     private function expenses(string $start, string $end): array
     {
-        $rows = DB::table('expenses')
+        $expenseRows = DB::table('expenses')
             ->whereBetween('expense_date', [$start, $end])
             ->select([
                 'expense_number', 'expense_date', 'category', 'description', 'recipient',
@@ -636,7 +636,45 @@ class ReportController extends Controller
                 'kewajiban' => $row->obligation_status ?: '—',
                 'persetujuan' => $row->status,
                 'pembayaran' => $row->payment_status ?: '—',
-            ])->all();
+            ]);
+
+        $payrollRows = DB::table('payrolls')
+            ->join('employees', 'employees.id', '=', 'payrolls.employee_id')
+            ->where('payrolls.status', 'Dibayar')
+            ->whereBetween('payrolls.paid_at', [$start, $end])
+            ->select([
+                'payrolls.id', 'payrolls.payroll_period', 'payrolls.paid_at', 'payrolls.net_salary',
+                'payrolls.payment_method', 'employees.name as employee_name',
+            ])
+            ->orderByDesc('payrolls.paid_at')
+            ->orderByDesc('payrolls.id')
+            ->limit(300)
+            ->get()
+            ->map(fn ($row): array => [
+                'nomor' => 'GJI-' . $row->payroll_period . '-' . $row->id,
+                'tanggal' => (string) $row->paid_at,
+                'kategori' => 'Penggajian',
+                'uraian' => 'Pembayaran gaji periode ' . $row->payroll_period,
+                'penerima' => $row->employee_name,
+                'penanggung_jawab' => 'HR / Finance',
+                'nilai' => (float) $row->net_salary,
+                'metode' => $row->payment_method ?: '—',
+                'kewajiban' => 'Dibayar Langsung',
+                'persetujuan' => 'Disetujui Direktur',
+                'pembayaran' => 'Dibayar',
+            ]);
+
+        $rows = $expenseRows
+            ->concat($payrollRows)
+            ->sortByDesc('tanggal')
+            ->values()
+            ->take(300)
+            ->all();
+
+        $payrollPaidTotal = (float) DB::table('payrolls')
+            ->where('status', 'Dibayar')
+            ->whereBetween('paid_at', [$start, $end])
+            ->sum('net_salary');
 
         $totals = DB::table('expenses')
             ->whereBetween('expense_date', [$start, $end])
@@ -645,7 +683,7 @@ class ReportController extends Controller
 
         return [
             'title' => 'Laporan Pengeluaran Perusahaan',
-            'note' => 'Status persetujuan terpisah dari status pembayaran. Pengeluaran Diutang tidak dihitung sebagai kas keluar; lihat Laporan Utang.',
+            'note' => 'Menampilkan pengeluaran operasional (listrik, air, barang/jasa) sekaligus penggajian karyawan yang sudah Dibayar pada periode terpilih. Pengeluaran Diutang tidak dihitung sebagai kas keluar; lihat Laporan Utang.',
             'columns' => [
                 ['key' => 'nomor', 'label' => 'No. Pengeluaran'],
                 ['key' => 'tanggal', 'label' => 'Tanggal'],
@@ -664,7 +702,8 @@ class ReportController extends Controller
                 // Kartu pertama sengaja memakai angka yang sama dengan kartu
                 // global "Pengeluaran Diakui" agar tidak ada dua definisi.
                 $this->totalCard('Pengeluaran Diakui', $this->rupiah((float) $totals->diakui), 'Disetujui/dibayar — sama dengan kartu ringkasan.'),
-                $this->totalCard('Total Pengeluaran', $this->rupiah((float) $totals->total), 'Seluruh pengeluaran pada periode, termasuk yang belum disetujui.'),
+                $this->totalCard('Penggajian Dibayar', $this->rupiah($payrollPaidTotal), 'Total gaji bersih karyawan yang dibayar pada periode.'),
+                $this->totalCard('Total Pengeluaran + Gaji', $this->rupiah((float) $totals->diakui + $payrollPaidTotal), 'Gabungan pengeluaran operasional diakui dan gaji dibayar.'),
                 $this->totalCard('Diutang', $this->rupiah((float) $totals->diutang), 'Belum kas keluar; lihat Laporan Utang.'),
             ],
         ];

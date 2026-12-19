@@ -499,14 +499,12 @@
                         @endif
                     @endif
                 </div>
-                <div class="signature-line">
-                    @if(!empty($doc['doc_sign_name']))
-                        <div>{{ $doc['doc_sign_name'] }}</div>
-                        <div style="font-size: 11px; font-weight: 600;">{{ $doc['doc_sign_title'] }}</div>
-                    @else
-                        {{ $doc['doc_sign_title'] }}
-                    @endif
-                </div>
+                @if(!empty($doc['doc_sign_name']))
+                    <div style="font-weight: 800; margin-bottom: 3px;">{{ $doc['doc_sign_name'] }}</div>
+                    <div class="signature-line" style="font-size: 11px; font-weight: 600;">{{ $doc['doc_sign_title'] }}</div>
+                @else
+                    <div class="signature-line">{{ $doc['doc_sign_title'] }}</div>
+                @endif
             </div>
         </section>
 

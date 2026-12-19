@@ -160,6 +160,15 @@
                    href="{{ route('profile.password.edit') }}">
                     <span class="nav-icon"><x-icon name="password" :size="18" /></span><span>Ubah Kata Sandi</span>
                 </a>
+                <button type="button" class="nav-link" id="erp-assistant-sidebar-btn"
+                        style="width:100%;background:transparent;border:0;text-align:left;cursor:pointer;">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </span>
+                    <span>Asisten Sistem</span>
+                </button>
             </div>
         </div>
 
@@ -383,6 +392,136 @@
             } else {
                 form.submit();
             }
+        });
+    })();
+</script>
+
+<div id="erp-assistant-wrap" style="position:fixed;right:20px;bottom:20px;z-index:950;font-family:inherit;">
+    <div id="erp-assistant-panel" hidden
+         style="width:360px;max-width:calc(100vw - 32px);max-height:72vh;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:16px;box-shadow:0 20px 44px rgba(15,23,42,0.2);display:none;flex-direction:column;overflow:hidden;margin-bottom:10px;">
+        <div style="padding:12px 16px;background:linear-gradient(125deg,#084794 0%,#063570 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+                <div style="font-size:14px;font-weight:700;">Asisten Sistem ERP</div>
+                <div style="font-size:11.5px;opacity:0.85;">Tanya alur kerja, lokasi menu, atau cek data langsung</div>
+            </div>
+            <button type="button" id="erp-assistant-close" aria-label="Tutup asisten"
+                    style="background:rgba(255,255,255,0.16);border:0;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;">×</button>
+        </div>
+        <div id="erp-assistant-messages" style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:46vh;background:var(--surface-subtle,#f8fafc);font-size:13px;">
+            <div style="background:#fff;border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:10px 12px;color:var(--ink,#0f172a);">
+                <strong>Halo!</strong> Silakan tanya alur sistem, cari lokasi menu, atau cek data langsung (misal: nomor <code>INV-...</code> atau <code>Invoice belum lunas</code>).
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button type="button" class="erp-asst-chip" data-q="Alur penggajian bagaimana?" style="font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#084794;cursor:pointer;font-weight:600;">Alur penggajian?</button>
+                <button type="button" class="erp-asst-chip" data-q="Berapa invoice belum lunas?" style="font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#084794;cursor:pointer;font-weight:600;">Invoice belum lunas?</button>
+                <button type="button" class="erp-asst-chip" data-q="Di mana pembayaran masuk?" style="font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#084794;cursor:pointer;font-weight:600;">Lokasi pembayaran masuk?</button>
+                <button type="button" class="erp-asst-chip" data-q="Kenapa karyawan tidak bisa dihapus?" style="font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#084794;cursor:pointer;font-weight:600;">Hapus karyawan?</button>
+            </div>
+        </div>
+        <form id="erp-assistant-form" style="padding:10px 12px;border-top:1px solid var(--border,#e2e8f0);background:#fff;display:flex;gap:8px;">
+            <input id="erp-assistant-input" type="text" maxlength="500" placeholder="Tulis pertanyaan atau nomor dokumen..." required
+                   style="flex:1;min-width:0;padding:8px 11px;border:1px solid var(--border,#e2e8f0);border-radius:10px;font-size:13px;outline:none;">
+            <button type="submit" class="btn primary" style="padding:8px 14px;min-height:36px;">Kirim</button>
+        </form>
+    </div>
+    <button type="button" id="erp-assistant-toggle" title="Asisten Sistem ERP" aria-label="Buka Asisten Sistem ERP"
+            style="margin-left:auto;width:54px;height:54px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:0;background:linear-gradient(125deg,#084794 0%,#0284C7 100%);color:#fff;cursor:pointer;box-shadow:0 12px 28px rgba(8,71,148,0.34);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+    </button>
+</div>
+
+<script>
+    (function () {
+        const panel = document.getElementById('erp-assistant-panel');
+        const toggle = document.getElementById('erp-assistant-toggle');
+        const sidebarBtn = document.getElementById('erp-assistant-sidebar-btn');
+        const closeBtn = document.getElementById('erp-assistant-close');
+        const form = document.getElementById('erp-assistant-form');
+        const input = document.getElementById('erp-assistant-input');
+        const list = document.getElementById('erp-assistant-messages');
+        if (!panel || !toggle || !closeBtn || !form || !input || !list) return;
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            panel.style.display = open ? 'flex' : 'none';
+            if (open) input.focus();
+        }
+
+        toggle.addEventListener('click', () => setOpen(panel.hidden));
+        if (sidebarBtn) {
+            sidebarBtn.addEventListener('click', () => {
+                document.getElementById('sidebar')?.classList.remove('show');
+                setOpen(true);
+            });
+        }
+        closeBtn.addEventListener('click', () => setOpen(false));
+
+        function appendBubble(isUser, payload) {
+            const box = document.createElement('div');
+            box.style.cssText = isUser
+                ? 'align-self:flex-end;max-width:85%;background:#084794;color:#fff;padding:8px 12px;border-radius:12px 12px 2px 12px;'
+                : 'align-self:flex-start;max-width:95%;background:#fff;border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);padding:10px 12px;border-radius:12px 12px 12px 2px;';
+
+            const p = document.createElement('div');
+            p.style.fontWeight = isUser ? '500' : '600';
+            p.textContent = isUser ? payload : (payload.answer || '');
+            box.appendChild(p);
+
+            if (!isUser && Array.isArray(payload.items) && payload.items.length) {
+                const ul = document.createElement('ul');
+                ul.style.cssText = 'margin:6px 0 0;padding-left:16px;color:var(--text-secondary,#475569);display:flex;flex-direction:column;gap:4px;';
+                payload.items.forEach((txt) => {
+                    const li = document.createElement('li');
+                    li.textContent = txt;
+                    ul.appendChild(li);
+                });
+                box.appendChild(ul);
+            }
+
+            if (!isUser && Array.isArray(payload.links) && payload.links.length) {
+                const linksWrap = document.createElement('div');
+                linksWrap.style.cssText = 'margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;';
+                payload.links.forEach((lnk) => {
+                    const a = document.createElement('a');
+                    a.href = lnk.url;
+                    a.textContent = lnk.label + ' →';
+                    a.style.cssText = 'font-size:12px;font-weight:600;color:#084794;background:#EFF6FF;border:1px solid #BFDBFE;padding:4px 9px;border-radius:8px;text-decoration:none;';
+                    linksWrap.appendChild(a);
+                });
+                box.appendChild(linksWrap);
+            }
+
+            list.appendChild(box);
+            list.scrollTop = list.scrollHeight;
+        }
+
+        async function ask(q) {
+            const question = (q || '').trim();
+            if (!question) return;
+            appendBubble(true, question);
+            input.value = '';
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(@json(route('assistant.ask')), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ question }),
+                });
+                const data = await res.json();
+                appendBubble(false, res.ok ? data : { answer: data.message || 'Gagal memproses pertanyaan.' });
+            } catch (e) {
+                appendBubble(false, { answer: 'Terjadi gangguan koneksi saat menghubungi asisten.' });
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            ask(input.value);
+        });
+        document.querySelectorAll('.erp-asst-chip').forEach((btn) => {
+            btn.addEventListener('click', () => ask(btn.dataset.q || ''));
         });
     })();
 </script>

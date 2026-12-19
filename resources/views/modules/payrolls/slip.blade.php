@@ -220,8 +220,11 @@
                     @endif
                 @endif
             </div>
-            <p style="border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 140px;">
+            <div style="font-weight: 700; color: #0f172a; border-bottom: 1px solid #94a3b8; display: inline-block; padding-bottom: 3px; min-width: 140px;">
                 {{ $approverName ?: ($doc['doc_sign_name'] ?: ($doc['doc_sign_title'] . ' ' . $doc['doc_company_name'])) }}
+            </div>
+            <p style="margin-top: 4px; padding-top: 0;">
+                {{ $doc['doc_sign_title'] }}
                 @if(!empty($payroll->approved_at))
                     <br><small style="color: #64748b;">{{ \Illuminate\Support\Carbon::parse($payroll->approved_at)->format('d/m/Y H:i') }}</small>
                 @endif
