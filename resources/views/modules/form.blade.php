@@ -67,7 +67,8 @@
                         @php($value = old($f['name'], $row->{$f['name']} ?? ($defaults[$f['name']] ?? '')))
 
                         @if($f['type'] === 'file')
-                            <input id="{{ $f['name'] }}" type="file" name="{{ $f['name'] }}" accept="{{ in_array($module, ['employees', 'assets'], true) ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png' }}">
+                            <input id="{{ $f['name'] }}" type="file" name="{{ $f['name'] }}" data-preview-target="preview-{{ $f['name'] }}" accept="{{ in_array($module, ['employees', 'assets'], true) ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png' }}">
+                            <div id="preview-{{ $f['name'] }}" hidden style="margin-top:8px;"></div>
                             @if($row && $row->file_path)
                                 @php($isImageFile = in_array(strtolower(pathinfo((string) $row->file_path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true))
                                 @if($isImageFile)
@@ -283,4 +284,39 @@
 @if($row && in_array($module, ['contracts', 'partners', 'letters'], true))
         @include('components.attachments', ['attachableType' => $module, 'attachableId' => $row->id])
     @endif
+    <script>
+        (function () {
+            document.querySelectorAll('input[type="file"][data-preview-target]').forEach(function (input) {
+                var box = document.getElementById(input.dataset.previewTarget);
+                if (!box) return;
+                var activeUrl = null;
+                input.addEventListener('change', function () {
+                    if (activeUrl) {
+                        URL.revokeObjectURL(activeUrl);
+                        activeUrl = null;
+                    }
+                    box.innerHTML = '';
+                    var file = input.files && input.files[0];
+                    if (!file) {
+                        box.hidden = true;
+                        return;
+                    }
+                    if (file.type && file.type.indexOf('image/') === 0) {
+                        activeUrl = URL.createObjectURL(file);
+                        var img = document.createElement('img');
+                        img.src = activeUrl;
+                        img.alt = 'Pratinjau ' + file.name;
+                        img.style.cssText = 'max-width:160px;max-height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;';
+                        box.appendChild(img);
+                    }
+                    var info = document.createElement('small');
+                    info.textContent = 'File dipilih: ' + file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+                    info.style.display = 'block';
+                    info.style.marginTop = '4px';
+                    box.appendChild(info);
+                    box.hidden = false;
+                });
+            });
+        })();
+    </script>
 @endsection

@@ -1088,7 +1088,7 @@ a.tag-warn:hover { background: #FDE68A; text-decoration: underline; }
 .field label, .toolbar label { color: var(--text-primary); font-size: 13px; font-weight: 600; }
 .field label em { color: var(--danger); font-style: normal; }
 
-.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea, .toolbar input:not([type="checkbox"]):not([type="radio"]), .toolbar select {
+.field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .field select, .field textarea, .toolbar input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .toolbar select {
     width: 100%;
     min-height: 42px;
     padding: 9px 12px;
@@ -1115,17 +1115,24 @@ a.tag-warn:hover { background: #FDE68A; text-decoration: underline; }
 }
 
 .field input[type="file"] {
+    width: 100%;
     height: 42px;
     min-height: 42px;
-    padding: 0;
+    padding: 0 12px 0 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    outline: none;
+    background: var(--surface);
+    line-height: 40px;
     overflow: hidden;
     color: var(--text-secondary);
     font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.field input[type="file"]::file-selector-button,
-.field input[type="file"]::-webkit-file-upload-button {
+.field input[type="file"]::file-selector-button {
     height: 40px;
-    margin-right: 12px;
+    margin: 0 12px 0 0;
     padding: 0 14px;
     border: 0;
     border-right: 1px solid var(--border);
@@ -1135,10 +1142,27 @@ a.tag-warn:hover { background: #FDE68A; text-decoration: underline; }
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
+    line-height: 40px;
     cursor: pointer;
     transition: background 0.15s ease;
 }
-.field input[type="file"]::file-selector-button:hover,
+.field input[type="file"]::-webkit-file-upload-button {
+    height: 40px;
+    margin: 0 12px 0 0;
+    padding: 0 14px;
+    border: 0;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface-secondary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 40px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.field input[type="file"]::file-selector-button:hover { background: #E2E8F0; }
 .field input[type="file"]::-webkit-file-upload-button:hover { background: #E2E8F0; }
 
 .field small { color: var(--text-secondary); font-size: 12px; }
