@@ -84,7 +84,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 8px 130px 6px 18px;
+            padding: 8px 108px 6px 16px;
             border-bottom: 2px solid #0B4B91;
         }
         .brand-logo {
@@ -113,16 +113,22 @@
             color: #0284C7;
         }
         .contact-list {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, auto));
-            gap: 1.5px 12px;
-            font-size: 8.8px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 12px;
+            font-size: 8.6px;
             color: #1E293B;
         }
         .contact-item {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
+        }
+        .contact-item.contact-address {
+            flex: 1 0 100%;
+            white-space: normal;
         }
         .contact-icon {
             width: 12px;
@@ -444,7 +450,7 @@
                 <h1>{{ $doc['doc_company_name'] }}</h1>
                 <p class="tagline">{{ $doc['doc_company_tagline'] }}</p>
                 <div class="contact-list">
-                    <div class="contact-item">
+                    <div class="contact-item contact-address">
                         <span class="contact-icon" aria-hidden="true">
                             <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
                         </span>
