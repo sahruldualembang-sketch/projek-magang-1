@@ -399,10 +399,10 @@
         }
 
         @media print {
-            @page { size: 210mm 99mm; margin: 4mm; }
+            @page { size: A4 portrait; margin: 5mm; }
             body { background: #fff; }
             .toolbar, .no-print { display: none !important; }
-            .sheet { max-width: 100%; margin: 0; box-shadow: none; }
+            .sheet { max-width: 100%; margin: 0; box-shadow: none; page-break-inside: avoid; }
             table.items-table { page-break-inside: auto; }
             table.items-table tr { page-break-inside: avoid; }
             .bottom-grid { page-break-inside: avoid; }
