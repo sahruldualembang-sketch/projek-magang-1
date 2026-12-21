@@ -616,6 +616,7 @@ class ReportController extends Controller
     {
         $expenseRows = DB::table('expenses')
             ->whereBetween('expense_date', [$start, $end])
+            ->whereIn('status', ['Disetujui', 'Dibayar'])
             ->select([
                 'expense_number', 'expense_date', 'category', 'description', 'recipient',
                 'pic_name', 'amount', 'payment_method', 'obligation_status', 'status', 'payment_status',
@@ -640,29 +641,41 @@ class ReportController extends Controller
 
         $payrollRows = DB::table('payrolls')
             ->join('employees', 'employees.id', '=', 'payrolls.employee_id')
-            ->where('payrolls.status', 'Dibayar')
-            ->whereBetween('payrolls.paid_at', [$start, $end])
+            ->whereIn('payrolls.status', ['Disetujui', 'Disetujui Direktur', 'Dibayar'])
+            ->where(function ($q) use ($start, $end) {
+                $q->whereBetween('payrolls.paid_at', [$start, $end])
+                    ->orWhere(function ($q2) use ($start, $end) {
+                        $q2->whereNull('payrolls.paid_at')
+                            ->whereBetween('payrolls.payroll_period', [substr($start, 0, 7), substr($end, 0, 7)]);
+                    });
+            })
             ->select([
                 'payrolls.id', 'payrolls.payroll_period', 'payrolls.paid_at', 'payrolls.net_salary',
-                'payrolls.payment_method', 'employees.name as employee_name',
+                'payrolls.payment_method', 'payrolls.status', 'employees.name as employee_name',
             ])
-            ->orderByDesc('payrolls.paid_at')
+            ->orderByDesc('payrolls.payroll_period')
             ->orderByDesc('payrolls.id')
             ->limit(300)
             ->get()
-            ->map(fn ($row): array => [
-                'nomor' => 'GJI-' . $row->payroll_period . '-' . $row->id,
-                'tanggal' => (string) $row->paid_at,
-                'kategori' => 'Penggajian',
-                'uraian' => 'Pembayaran gaji periode ' . $row->payroll_period,
-                'penerima' => $row->employee_name,
-                'penanggung_jawab' => 'HR / Finance',
-                'nilai' => (float) $row->net_salary,
-                'metode' => $row->payment_method ?: '—',
-                'kewajiban' => 'Dibayar Langsung',
-                'persetujuan' => 'Disetujui Direktur',
-                'pembayaran' => 'Dibayar',
-            ]);
+            ->map(function ($row): array {
+                $effectiveDate = (string) ($row->paid_at ?: ($row->payroll_period . '-01'));
+
+                return [
+                    'nomor' => 'GJI-' . $row->payroll_period . '-' . $row->id,
+                    'tanggal' => $effectiveDate,
+                    'kategori' => 'Penggajian',
+                    'uraian' => 'Pembayaran gaji periode ' . $row->payroll_period,
+                    'penerima' => $row->employee_name,
+                    'penanggung_jawab' => 'HR / Finance',
+                    'nilai' => (float) $row->net_salary,
+                    'metode' => $row->payment_method ?: '—',
+                    'kewajiban' => $row->status === 'Dibayar' ? 'Dibayar Langsung' : 'Menunggu Pembayaran',
+                    'persetujuan' => 'Disetujui Direktur',
+                    'pembayaran' => $row->status === 'Dibayar' ? 'Dibayar' : 'Belum Dibayar',
+                ];
+            })
+            ->filter(fn (array $row): bool => $row['tanggal'] >= $start && $row['tanggal'] <= $end)
+            ->values();
 
         $rows = $expenseRows
             ->concat($payrollRows)
@@ -671,10 +684,7 @@ class ReportController extends Controller
             ->take(300)
             ->all();
 
-        $payrollPaidTotal = (float) DB::table('payrolls')
-            ->where('status', 'Dibayar')
-            ->whereBetween('paid_at', [$start, $end])
-            ->sum('net_salary');
+        $payrollRecognizedTotal = (float) $payrollRows->sum('nilai');
 
         $totals = DB::table('expenses')
             ->whereBetween('expense_date', [$start, $end])
@@ -683,7 +693,7 @@ class ReportController extends Controller
 
         return [
             'title' => 'Laporan Pengeluaran Perusahaan',
-            'note' => 'Menampilkan pengeluaran operasional (listrik, air, barang/jasa) sekaligus penggajian karyawan yang sudah Dibayar pada periode terpilih. Pengeluaran Diutang tidak dihitung sebagai kas keluar; lihat Laporan Utang.',
+            'note' => 'Menampilkan seluruh pengeluaran operasional (listrik, air, barang/jasa) sekaligus penggajian karyawan (Disetujui & Dibayar) pada periode terpilih. Pengeluaran Diutang tidak dihitung sebagai kas keluar; lihat Laporan Utang.',
             'columns' => [
                 ['key' => 'nomor', 'label' => 'No. Pengeluaran'],
                 ['key' => 'tanggal', 'label' => 'Tanggal'],
@@ -702,8 +712,8 @@ class ReportController extends Controller
                 // Kartu pertama sengaja memakai angka yang sama dengan kartu
                 // global "Pengeluaran Diakui" agar tidak ada dua definisi.
                 $this->totalCard('Pengeluaran Diakui', $this->rupiah((float) $totals->diakui), 'Disetujui/dibayar — sama dengan kartu ringkasan.'),
-                $this->totalCard('Penggajian Dibayar', $this->rupiah($payrollPaidTotal), 'Total gaji bersih karyawan yang dibayar pada periode.'),
-                $this->totalCard('Total Pengeluaran + Gaji', $this->rupiah((float) $totals->diakui + $payrollPaidTotal), 'Gabungan pengeluaran operasional diakui dan gaji dibayar.'),
+                $this->totalCard('Penggajian (Disetujui/Dibayar)', $this->rupiah($payrollRecognizedTotal), 'Total gaji bersih karyawan Disetujui/Dibayar pada periode — sama dengan kartu ringkasan.'),
+                $this->totalCard('Total Pengeluaran + Gaji', $this->rupiah((float) $totals->diakui + $payrollRecognizedTotal), 'Gabungan pengeluaran operasional diakui dan seluruh penggajian diakui.'),
                 $this->totalCard('Diutang', $this->rupiah((float) $totals->diutang), 'Belum kas keluar; lihat Laporan Utang.'),
             ],
         ];

@@ -31,7 +31,7 @@
         <form class="toolbar module-filter-form" method="GET" action="{{ route('reports.index') }}">
             <label class="search-field">
                 <span>Jenis Laporan</span>
-                <select name="type">
+                <select name="type" onchange="this.form.submit()">
                     @foreach($types as $key => $label)
                         <option value="{{ $key }}" @selected($type === $key)>{{ $label }}</option>
                     @endforeach
@@ -47,7 +47,7 @@
             </label>
             <div class="filter-actions">
                 <button class="btn secondary" type="submit">Tampilkan</button>
-                <a class="btn ghost" href="{{ route('reports.index') }}">Bulan Ini</a>
+                <a class="btn ghost" href="{{ route('reports.index', ['type' => $type]) }}">Bulan Ini</a>
             </div>
         </form>
     </section>
