@@ -28,6 +28,12 @@
             @csrf
             @method('PUT')
 
+            @php
+                $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
+                $romanNow = $romanMonths[(int) now()->format('n')] ?? 'XII';
+                $monthNum = now()->format('m');
+            @endphp
+
             @foreach($grouped as $groupName => $items)
                 <div style="{{ !$loop->first ? 'margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line);' : '' }}">
                     <h2 style="margin: 0 0 12px; font-size: 15px; color: var(--navy);">{{ $groupName }}</h2>
@@ -37,6 +43,7 @@
                                 $key = $meta['key'];
                                 $val = old($key, $prefixes[$key] ?? $meta['default']);
                                 $sampleSuffix = str_replace(['YYYYMMDD', 'YYYY'], [$todayCompact, $year], $meta['suffix']);
+                                $isCustomFormat = in_array($slug, ['invoices', 'receipts'], true);
                             @endphp
                             <label class="field" x-data="{ val: @js((string) $val) }">
                                 <span>{{ $meta['label'] }}</span>
@@ -44,15 +51,26 @@
                                        name="{{ $key }}"
                                        value="{{ $val }}"
                                        x-model="val"
-                                       @input="val = ($event.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')"
-                                       maxlength="12"
-                                       pattern="[A-Za-z0-9]{1,12}"
+                                       @if($isCustomFormat)
+                                           @input="val = ($event.target.value || '').toUpperCase().replace(/[^A-Z0-9\/\-.\{\}_]/g, '')"
+                                           maxlength="60"
+                                           pattern="[A-Za-z0-9\/\-.\{\}_]{1,60}"
+                                       @else
+                                           @input="val = ($event.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                                           maxlength="12"
+                                           pattern="[A-Za-z0-9]{1,12}"
+                                       @endif
                                        required
                                        data-default="{{ $meta['default'] }}"
                                        class="code-prefix-input">
                                 <small>
-                                    Pratinjau: <strong x-text="(val || '{{ $meta['default'] }}') + '{{ $sampleSuffix }}'"></strong>
-                                    (bawaan: <code>{{ $meta['default'] }}</code>)
+                                    @if($isCustomFormat)
+                                        Pratinjau: <strong x-text="(val || '{{ $meta['default'] }}').includes('/') || (val || '').includes('{NO}') ? (val || '{{ $meta['default'] }}').replaceAll('{NO}','001').replaceAll('{ROMAWI}','{{ $romanNow }}').replaceAll('{BULAN}','{{ $monthNum }}').replaceAll('{TAHUN}','{{ $year }}') : ((val || '{{ $meta['default'] }}') + '{{ $sampleSuffix }}')"></strong>
+                                        (bawaan: <code>{{ $meta['default'] }}</code>)
+                                    @else
+                                        Pratinjau: <strong x-text="(val || '{{ $meta['default'] }}') + '{{ $sampleSuffix }}'"></strong>
+                                        (bawaan: <code>{{ $meta['default'] }}</code>)
+                                    @endif
                                 </small>
                                 @error($key)<small class="field-error">{{ $message }}</small>@enderror
                             </label>

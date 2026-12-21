@@ -51,17 +51,18 @@ class IndonesianFormat
 
     public static function receiptNumber(object $payment): string
     {
-        $prefix = CodePrefixes::prefix('receipts') ?: 'KWI';
+        $prefix = CodePrefixes::prefix('receipts') ?: '{NO}/KWI/PT-LJI/{ROMAWI}/{TAHUN}';
         $carbon = ! empty($payment->payment_date)
             ? Carbon::parse($payment->payment_date)
             : now();
         $seqPart = str_pad((string) ((int) ($payment->id ?? 1)), 3, '0', STR_PAD_LEFT);
 
-        if (strtoupper($prefix) === 'KWI') {
-            $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
-            $romanMonth = $romanMonths[(int) $carbon->format('n')] ?? 'I';
-
-            return "{$seqPart}/KWI/PT-LJI/{$romanMonth}/" . $carbon->format('Y');
+        if (str_contains($prefix, '/') || str_contains($prefix, '{NO}')) {
+            return CodePrefixes::renderFormat(
+                $prefix,
+                (int) ($payment->id ?? 1),
+                $carbon
+            );
         }
 
         return "{$prefix}-" . $carbon->format('Ymd') . "-{$seqPart}";

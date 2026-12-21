@@ -29,13 +29,19 @@ class CodeSettingsController extends Controller
         $rules = [];
         $messages = [];
 
-        foreach ($catalog as $meta) {
+        foreach ($catalog as $module => $meta) {
             $key = $meta['key'];
             if ($request->has($key)) {
                 $normalizedInput[$key] = strtoupper(trim((string) $request->input($key)));
             }
-            $rules[$key] = ['required', 'string', 'max:12', 'regex:' . CodePrefixes::PATTERN];
-            $messages["{$key}.regex"] = "{$meta['label']}: awalan hanya boleh huruf & angka (1–12 karakter), tanpa spasi atau tanda hubung.";
+
+            if (in_array($module, ['invoices', 'receipts'], true)) {
+                $rules[$key] = ['required', 'string', 'max:60', 'regex:' . CodePrefixes::CUSTOM_FORMAT_PATTERN];
+                $messages["{$key}.regex"] = "{$meta['label']}: hanya boleh huruf, angka, /, -, atau placeholder {NO} {ROMAWI} {BULAN} {TAHUN}.";
+            } else {
+                $rules[$key] = ['required', 'string', 'max:12', 'regex:' . CodePrefixes::PATTERN];
+                $messages["{$key}.regex"] = "{$meta['label']}: awalan hanya boleh huruf & angka (1–12 karakter), tanpa spasi atau tanda hubung.";
+            }
             $messages["{$key}.required"] = "{$meta['label']}: awalan kode wajib diisi.";
         }
 

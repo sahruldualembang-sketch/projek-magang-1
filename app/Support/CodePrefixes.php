@@ -18,6 +18,8 @@ class CodePrefixes
 
     public const PATTERN = '/^[A-Z0-9]{1,12}$/';
 
+    public const CUSTOM_FORMAT_PATTERN = '/^[A-Z0-9\/\-.\{\}_]{1,60}$/';
+
     /**
      * @return array<string, array{key: string, label: string, default: string, suffix: string, group: string}>
      */
@@ -90,7 +92,7 @@ class CodePrefixes
             'invoices' => [
                 'key' => 'code_prefix_invoices',
                 'label' => 'Nomor Invoice',
-                'default' => 'INV',
+                'default' => '{NO}/INV/PT-LJI/{ROMAWI}/{TAHUN}',
                 'suffix' => '-YYYY-001',
                 'group' => 'Keuangan & Dokumen Pembayaran',
             ],
@@ -104,7 +106,7 @@ class CodePrefixes
             'receipts' => [
                 'key' => 'code_prefix_receipts',
                 'label' => 'Nomor Kwitansi Pembayaran',
-                'default' => 'KWI',
+                'default' => '{NO}/KWI/PT-LJI/{ROMAWI}/{TAHUN}',
                 'suffix' => '-YYYYMMDD-001',
                 'group' => 'Keuangan & Dokumen Pembayaran',
             ],
@@ -166,10 +168,24 @@ class CodePrefixes
             return $defaults;
         }
 
+        $catalog = self::catalog();
         $resolved = [];
-        foreach ($defaults as $key => $default) {
+        foreach ($catalog as $module => $meta) {
+            $key = $meta['key'];
+            $default = $meta['default'];
             $val = isset($stored[$key]) ? strtoupper(trim((string) $stored[$key])) : $default;
-            $resolved[$key] = preg_match(self::PATTERN, $val) ? $val : $default;
+
+            if ($module === 'invoices' && ($val === '' || $val === 'INV')) {
+                $resolved[$key] = $default;
+                continue;
+            }
+            if ($module === 'receipts' && ($val === '' || $val === 'KWI')) {
+                $resolved[$key] = $default;
+                continue;
+            }
+
+            $pattern = in_array($module, ['invoices', 'receipts'], true) ? self::CUSTOM_FORMAT_PATTERN : self::PATTERN;
+            $resolved[$key] = preg_match($pattern, $val) ? $val : $default;
         }
 
         return $resolved;
@@ -187,20 +203,34 @@ class CodePrefixes
         return self::all()[$key] ?? $catalog[$module]['default'];
     }
 
+    public static function renderFormat(string $template, int $seq, \Illuminate\Support\Carbon $date): string
+    {
+        $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
+
+        return strtr($template, [
+            '{NO}' => str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
+            '{ROMAWI}' => $romanMonths[(int) $date->format('n')] ?? 'I',
+            '{BULAN}' => $date->format('m'),
+            '{TAHUN}' => $date->format('Y'),
+        ]);
+    }
+
     /** @param array<string, string> $values */
     public static function save(array $values): void
     {
         $now = now();
-        $defaults = self::defaults();
+        $catalog = self::catalog();
 
-        DB::transaction(function () use ($values, $defaults, $now): void {
-            foreach ($defaults as $key => $default) {
+        DB::transaction(function () use ($values, $catalog, $now): void {
+            foreach ($catalog as $module => $meta) {
+                $key = $meta['key'];
                 if (! array_key_exists($key, $values)) {
                     continue;
                 }
                 $normalized = strtoupper(trim((string) $values[$key]));
-                if (! preg_match(self::PATTERN, $normalized)) {
-                    $normalized = $default;
+                $pattern = in_array($module, ['invoices', 'receipts'], true) ? self::CUSTOM_FORMAT_PATTERN : self::PATTERN;
+                if (! preg_match($pattern, $normalized)) {
+                    $normalized = $meta['default'];
                 }
 
                 DB::table('system_settings')->updateOrInsert(

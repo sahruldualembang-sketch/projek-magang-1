@@ -2470,7 +2470,7 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          $kwiMatchId = null;
          if (preg_match('/^[A-Z0-9]+-(\d{8})-(\d+)$/i', $filters['q'], $m)) {
              $kwiMatchId = (int) $m[2];
-         } elseif (preg_match('/^(\d+)\/KWI\/[A-Z0-9-]+\/[IVX]+\/\d{4}$/i', $filters['q'], $m)) {
+         } elseif (preg_match('/^(\d+)\/[A-Z0-9\-_.]+(?:\/[A-Z0-9\-_.]+)*$/i', $filters['q'], $m)) {
              $kwiMatchId = (int) $m[1];
          }
          $baseQuery->where(function ($query) use ($q, $kwiMatchId): void {
@@ -2692,22 +2692,26 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      $configured = \App\Support\CodePrefixes::prefix($module);
      $activePrefix = $configured !== '' ? $configured : $cfg['prefix'];
 
-     if ($module === 'invoices' && strtoupper($activePrefix) === 'INV') {
-         $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
-         $romanMonth = $romanMonths[(int) now()->format('n')] ?? 'I';
-         $suffix = '/INV/PT-LJI/' . $romanMonth . '/' . $year;
-         $existing = DB::table($cfg['table'])
-             ->where($cfg['column'], 'like', '%/INV/PT-LJI/%/' . $year)
-             ->pluck($cfg['column']);
+     if ($module === 'invoices' && (str_contains($activePrefix, '/') || str_contains($activePrefix, '{NO}'))) {
+         $seqQuery = DB::table($cfg['table']);
+         if (str_contains($activePrefix, '{TAHUN}')) {
+             $seqQuery->where($cfg['column'], 'like', '%' . $year . '%');
+         }
+         $existing = $seqQuery->pluck($cfg['column']);
          $maxSeq = 0;
          foreach ($existing as $val) {
-             $head = explode('/', (string) $val)[0] ?? '';
-             if (is_numeric($head)) {
-                 $maxSeq = max($maxSeq, (int) $head);
+             if (preg_match('/^(\d+)\//', (string) $val, $mSeq)) {
+                 $maxSeq = max($maxSeq, (int) $mSeq[1]);
+             } elseif (preg_match('/-(\d+)$/', (string) $val, $mSeq)) {
+                 $maxSeq = max($maxSeq, (int) $mSeq[1]);
              }
          }
 
-         return str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT) . $suffix;
+         return \App\Support\CodePrefixes::renderFormat(
+             $activePrefix,
+             $maxSeq + 1,
+             now()
+         );
      }
 
      $prefix     = $activePrefix . '-' . $year . '-';
