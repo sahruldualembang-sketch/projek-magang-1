@@ -46,9 +46,24 @@
     <section class="panel" style="margin-bottom:16px">
         <div class="panel-head"><div><h2>Ringkasan</h2></div></div>
         <div class="panel-body">
+        @php
+            $orderDiscount = round((float) ($order->order_discount ?? 0), 2);
+            $additionalFee = round((float) ($order->additional_fee ?? 0), 2);
+            $displaySubtotal = ($orderDiscount > 0 || $additionalFee > 0)
+                ? round((float) $invoice->subtotal + $orderDiscount - $additionalFee, 2)
+                : (float) $invoice->subtotal;
+        @endphp
         <div class="form-grid">
-            <div class="field"><label>Subtotal</label><div>Rp {{ number_format($invoice->subtotal,0,',','.') }}</div></div>
-            <div class="field"><label>Pajak</label><div>Rp {{ number_format($invoice->tax_amount,0,',','.') }}</div></div>
+            <div class="field"><label>Subtotal</label><div>Rp {{ number_format($displaySubtotal,0,',','.') }}</div></div>
+            @if($orderDiscount > 0)
+                <div class="field"><label>Diskon Pesanan</label><div style="color:#0284C7">- Rp {{ number_format($orderDiscount,0,',','.') }}</div></div>
+            @endif
+            @if((float) ($invoice->tax_amount ?? 0) > 0)
+                <div class="field"><label>Pajak</label><div>Rp {{ number_format($invoice->tax_amount,0,',','.') }}</div></div>
+            @endif
+            @if($additionalFee > 0)
+                <div class="field"><label>Biaya Tambahan</label><div>Rp {{ number_format($additionalFee,0,',','.') }}</div></div>
+            @endif
             <div class="field"><label>Total Tagihan</label><div class="strong">Rp {{ number_format($total,0,',','.') }}</div></div>
             <div class="field">
                 <label>DP (Uang Muka) Dibayar</label>

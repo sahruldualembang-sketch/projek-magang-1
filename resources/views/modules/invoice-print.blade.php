@@ -64,8 +64,8 @@
 
         .sheet {
             position: relative;
-            max-width: 820px;
-            margin: 22px auto;
+            max-width: 790px;
+            margin: 18px auto;
             background: #FFFFFF;
             box-shadow: 0 12px 32px rgba(11, 53, 107, .16);
             overflow: hidden;
@@ -74,8 +74,8 @@
             position: absolute;
             top: 0;
             right: 0;
-            width: 240px;
-            height: 155px;
+            width: 170px;
+            height: 105px;
             pointer-events: none;
         }
         .doc-header {
@@ -83,45 +83,50 @@
             z-index: 1;
             display: flex;
             align-items: center;
-            gap: 16px;
-            padding: 24px 36px 14px;
-            border-bottom: 3px solid #0B4B91;
+            gap: 14px;
+            padding: 14px 160px 10px 26px;
+            border-bottom: 2.5px solid #0B4B91;
         }
         .brand-logo {
-            width: 92px;
-            height: 76px;
+            width: 68px;
+            height: 58px;
             object-fit: contain;
             flex-shrink: 0;
         }
+        .brand-info {
+            flex: 1;
+            min-width: 0;
+        }
         .brand-info h1 {
             margin: 0;
-            font-size: 20px;
+            font-size: 16.5px;
             font-weight: 800;
             color: #0A3576;
             letter-spacing: .3px;
+            line-height: 1.2;
         }
         .brand-info .tagline {
-            margin: 1px 0 6px;
-            font-size: 13.5px;
+            margin: 1px 0 5px;
+            font-size: 11.5px;
             font-style: italic;
             font-weight: 500;
             color: #0284C7;
         }
         .contact-list {
-            display: flex;
-            flex-direction: column;
-            gap: 2.5px;
-            font-size: 11.5px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, auto));
+            gap: 3px 16px;
+            font-size: 10.5px;
             color: #1E293B;
         }
         .contact-item {
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
         }
         .contact-icon {
-            width: 15px;
-            height: 15px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             background: #0B4B91;
             color: #fff;
@@ -136,48 +141,31 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 16px 36px 8px;
+            padding: 9px 26px 4px;
         }
         .banner-pill {
             background: linear-gradient(180deg, #0D5CB8 0%, #073B7A 100%);
             color: #fff;
-            border-radius: 14px;
-            padding: 8px 64px 9px;
+            border-radius: 10px;
+            padding: 5px 46px;
             text-align: center;
-            box-shadow: 0 3px 10px rgba(7, 59, 122, .22);
+            box-shadow: 0 3px 10px rgba(7, 59, 122, .20);
         }
         .banner-pill .main-title {
-            font-size: 28px;
+            font-size: 20px;
             font-weight: 800;
             letter-spacing: 2px;
-            line-height: 1.05;
-        }
-        .banner-pill .sub-title {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 2px;
-            font-size: 12.5px;
-            font-weight: 600;
-        }
-        .banner-pill .sub-title::before,
-        .banner-pill .sub-title::after {
-            content: '';
-            display: inline-block;
-            width: 34px;
-            height: 1.5px;
-            background: rgba(255, 255, 255, .85);
+            line-height: 1.1;
         }
         .status-badge {
             position: absolute;
-            right: 36px;
-            top: 20px;
-            padding: 4px 12px;
+            right: 26px;
+            top: 12px;
+            padding: 3px 10px;
             border-radius: 999px;
-            font-size: 10.5px;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: .8px;
+            letter-spacing: .7px;
             background: {{ $statusStyle['bg'] }};
             color: {{ $statusStyle['fg'] }};
             border: 1px solid {{ $statusStyle['bd'] }};
@@ -186,54 +174,54 @@
         .meta-section {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
-            gap: 24px;
+            gap: 18px;
             align-items: start;
-            padding: 10px 36px 14px;
+            padding: 6px 26px 8px;
         }
         table.meta-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12.5px;
+            font-size: 11px;
         }
         table.meta-table td {
-            padding: 2.5px 0;
+            padding: 1.5px 0;
             vertical-align: top;
         }
         table.meta-table td.lbl {
-            width: 122px;
+            width: 105px;
             font-weight: 700;
             color: #0F172A;
         }
         table.meta-table td.sep {
-            width: 14px;
+            width: 12px;
             text-align: center;
             font-weight: 700;
         }
         .client-box {
             background: #D6E9FB;
-            border-radius: 12px;
-            padding: 12px 18px;
+            border-radius: 10px;
+            padding: 8px 14px;
             color: #0F2942;
         }
         .client-box .kepada {
-            font-size: 12.5px;
+            font-size: 11px;
             font-weight: 600;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
         }
         .client-box .client-name {
-            font-size: 14.5px;
+            font-size: 13px;
             font-weight: 800;
             color: #0A2540;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
         }
         .client-box .client-meta {
-            font-size: 12px;
+            font-size: 10.5px;
             color: #1E3A5F;
-            line-height: 1.38;
+            line-height: 1.3;
         }
 
         .items-box {
-            margin: 4px 36px 16px;
+            margin: 2px 26px 10px;
             border: 1.5px solid #0B4B91;
             border-radius: 8px;
             overflow: hidden;
@@ -241,12 +229,12 @@
         table.items-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 11px;
         }
         table.items-table thead th {
             background: #0B4B91;
             color: #fff;
-            padding: 9px 10px;
+            padding: 5px 8px;
             font-weight: 700;
             border-right: 1px solid rgba(255, 255, 255, .28);
             text-align: left;
@@ -255,7 +243,7 @@
         table.items-table thead th.center { text-align: center; }
         table.items-table thead th.num { text-align: right; }
         table.items-table tbody td {
-            padding: 8px 10px;
+            padding: 5px 8px;
             border-bottom: 1px solid #CBD5E1;
             border-right: 1px solid #CBD5E1;
             vertical-align: top;
@@ -265,7 +253,7 @@
         table.items-table tbody td.num { text-align: right; white-space: nowrap; }
         table.items-table tbody tr.sum-row td {
             background: #fff;
-            padding: 6px 10px;
+            padding: 4px 8px;
             font-weight: 700;
         }
         table.items-table tbody tr.sum-row td.sum-empty {
@@ -298,30 +286,30 @@
 
         .bottom-grid {
             display: grid;
-            grid-template-columns: 1fr 1.08fr;
-            gap: 26px;
+            grid-template-columns: 1fr 1.12fr;
+            gap: 18px;
             align-items: start;
-            padding: 4px 36px 18px;
+            padding: 2px 26px 10px;
         }
         .section-pill {
             display: inline-block;
             background: #0B4B91;
             color: #fff;
-            font-size: 12.5px;
+            font-size: 11px;
             font-weight: 700;
-            padding: 4px 16px;
+            padding: 3px 12px;
             border-radius: 6px;
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
-        .notes-pill { display: block; margin-bottom: 8px; }
+        .notes-pill { display: block; margin-bottom: 5px; }
         .bca-row {
             display: flex;
             align-items: center;
-            gap: 8px;
-            margin-bottom: 4px;
+            gap: 7px;
+            margin-bottom: 3px;
         }
         .bca-text {
-            font-size: 22px;
+            font-size: 18px;
             font-weight: 900;
             font-style: italic;
             color: #0B4B91;
@@ -329,47 +317,47 @@
             line-height: 1;
         }
         .bank-meta {
-            font-size: 12.5px;
+            font-size: 11px;
             font-weight: 700;
             color: #0F172A;
-            line-height: 1.45;
+            line-height: 1.38;
         }
         .qris-row {
             display: flex;
             align-items: center;
-            gap: 12px;
-            margin-top: 12px;
+            gap: 10px;
+            margin-top: 8px;
         }
         .qris-caption {
-            font-size: 12px;
+            font-size: 10.5px;
             color: #1E293B;
-            line-height: 1.4;
+            line-height: 1.35;
         }
         .notes-list {
             margin: 0;
-            padding-left: 18px;
-            font-size: 11.5px;
+            padding-left: 16px;
+            font-size: 10.5px;
             color: #1E293B;
-            line-height: 1.5;
+            line-height: 1.38;
         }
-        .notes-list li { margin-bottom: 3px; }
+        .notes-list li { margin-bottom: 2px; }
         .lunas-note {
-            margin-top: 6px;
-            padding: 5px 10px;
+            margin-top: 4px;
+            padding: 3px 8px;
             background: #DCFCE7;
             color: #166534;
             border: 1px solid #86EFAC;
             border-radius: 6px;
-            font-size: 11.5px;
+            font-size: 10.5px;
             font-weight: 700;
             display: inline-block;
         }
         .signature-block {
-            margin-top: 14px;
+            margin-top: 8px;
             margin-left: auto;
-            width: 240px;
+            width: 220px;
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
             color: #0F172A;
         }
         .signature-visual {
@@ -377,7 +365,7 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            height: 70px;
+            height: 54px;
             margin: 2px 0;
         }
         .signature-line {
@@ -391,34 +379,27 @@
             position: relative;
             background: #084794;
             color: #fff;
-            padding: 12px 36px;
+            padding: 8px 26px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 16px;
+            gap: 12px;
             flex-wrap: wrap;
         }
-        .footer-contacts {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            font-size: 11.5px;
-            flex-wrap: wrap;
-        }
-        .footer-contacts span {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
+        .footer-ref {
+            font-size: 10.5px;
+            color: #E2E8F0;
+            font-weight: 600;
         }
         .footer-slogan {
-            font-size: 13px;
+            font-size: 11.5px;
             font-style: italic;
             font-weight: 700;
             text-align: right;
         }
 
         @media print {
-            @page { size: A4 portrait; margin: 8mm; }
+            @page { size: 210mm 148mm; margin: 5mm; }
             body { background: #fff; }
             .toolbar, .no-print { display: none !important; }
             .sheet { max-width: 100%; margin: 0; box-shadow: none; }
@@ -494,7 +475,6 @@
         <div class="banner-wrap">
             <div class="banner-pill">
                 <div class="main-title">{{ $doc['doc_invoice_title'] }}</div>
-                <div class="sub-title">{{ $doc['doc_invoice_subtitle'] }}</div>
             </div>
             <span class="status-badge">{{ strtoupper($invoice->status) }}</span>
         </div>
@@ -583,16 +563,39 @@
                         </tr>
                     @endforelse
 
+                    @php
+                        $orderDiscount = round((float) ($order->order_discount ?? 0), 2);
+                        $additionalFee = round((float) ($order->additional_fee ?? 0), 2);
+                        $displaySubtotal = ($orderDiscount > 0 || $additionalFee > 0)
+                            ? round($subtotal + $orderDiscount - $additionalFee, 2)
+                            : $subtotal;
+                    @endphp
                     <tr class="sum-row">
                         <td colspan="3" class="sum-empty"></td>
                         <td class="sum-label">Sub Total</td>
-                        <td class="num">{{ $angka($subtotal) }}</td>
+                        <td class="num">{{ $angka($displaySubtotal) }}</td>
                     </tr>
-                    <tr class="sum-row">
-                        <td colspan="3" class="sum-empty"></td>
-                        <td class="sum-label">Pajak</td>
-                        <td class="num">{{ $angka($tax) }}</td>
-                    </tr>
+                    @if($orderDiscount > 0)
+                        <tr class="sum-row">
+                            <td colspan="3" class="sum-empty"></td>
+                            <td class="sum-label">Diskon Pesanan</td>
+                            <td class="num" style="color: #0284C7;">- {{ $angka($orderDiscount) }}</td>
+                        </tr>
+                    @endif
+                    @if($tax > 0)
+                        <tr class="sum-row">
+                            <td colspan="3" class="sum-empty"></td>
+                            <td class="sum-label">Pajak</td>
+                            <td class="num">{{ $angka($tax) }}</td>
+                        </tr>
+                    @endif
+                    @if($additionalFee > 0)
+                        <tr class="sum-row">
+                            <td colspan="3" class="sum-empty"></td>
+                            <td class="sum-label">Biaya Tambahan</td>
+                            <td class="num">{{ $angka($additionalFee) }}</td>
+                        </tr>
+                    @endif
                     <tr class="sum-row total-row">
                         <td colspan="3" style="border-right: 1px solid #93C5FD;"></td>
                         <td class="sum-label">Total Tagihan</td>
@@ -713,22 +716,7 @@
         </section>
 
         <footer class="doc-ribbon-footer">
-            <div class="footer-contacts">
-                <span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
-                    {{ $doc['doc_company_phone'] }}
-                </span>
-                <span>|</span>
-                <span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                    {{ $doc['doc_company_email'] }}
-                </span>
-                <span>|</span>
-                <span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-                    {{ $doc['doc_company_website'] }}
-                </span>
-            </div>
+            <div class="footer-ref">Ref. Invoice: {{ $invoice->invoice_number }}</div>
             <div class="footer-slogan">{{ $doc['doc_footer_slogan'] }}</div>
         </footer>
     </main>

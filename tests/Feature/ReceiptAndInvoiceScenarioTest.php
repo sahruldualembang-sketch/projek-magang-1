@@ -103,7 +103,7 @@ class ReceiptAndInvoiceScenarioTest extends TestCase
             ->assertSee('assets/logo.webp', false)
             ->assertSee('PT LINY JAYA INFORMATIKA')
             ->assertSee('Software Solution for a Better Future')
-            ->assertSee('Faktur Penjualan')
+            ->assertDontSee('Faktur Penjualan')
             ->assertSee('Ibu Mita M')
             ->assertSee('Sistem Esbest')
             ->assertSee('Rp 3.000.000')
