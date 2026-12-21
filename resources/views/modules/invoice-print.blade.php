@@ -65,7 +65,7 @@
         .sheet {
             position: relative;
             max-width: 790px;
-            margin: 18px auto;
+            margin: 14px auto;
             background: #FFFFFF;
             box-shadow: 0 12px 32px rgba(11, 53, 107, .16);
             overflow: hidden;
@@ -74,8 +74,8 @@
             position: absolute;
             top: 0;
             right: 0;
-            width: 170px;
-            height: 105px;
+            width: 130px;
+            height: 75px;
             pointer-events: none;
         }
         .doc-header {
@@ -83,13 +83,13 @@
             z-index: 1;
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 14px 160px 10px 26px;
-            border-bottom: 2.5px solid #0B4B91;
+            gap: 10px;
+            padding: 8px 130px 6px 18px;
+            border-bottom: 2px solid #0B4B91;
         }
         .brand-logo {
-            width: 68px;
-            height: 58px;
+            width: 48px;
+            height: 42px;
             object-fit: contain;
             flex-shrink: 0;
         }
@@ -99,15 +99,15 @@
         }
         .brand-info h1 {
             margin: 0;
-            font-size: 16.5px;
+            font-size: 13.5px;
             font-weight: 800;
             color: #0A3576;
-            letter-spacing: .3px;
-            line-height: 1.2;
+            letter-spacing: .2px;
+            line-height: 1.15;
         }
         .brand-info .tagline {
-            margin: 1px 0 5px;
-            font-size: 11.5px;
+            margin: 0 0 3px;
+            font-size: 9.5px;
             font-style: italic;
             font-weight: 500;
             color: #0284C7;
@@ -115,18 +115,18 @@
         .contact-list {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, auto));
-            gap: 3px 16px;
-            font-size: 10.5px;
+            gap: 1.5px 12px;
+            font-size: 8.8px;
             color: #1E293B;
         }
         .contact-item {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
         .contact-icon {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
             background: #0B4B91;
             color: #fff;
@@ -141,31 +141,31 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 9px 26px 4px;
+            padding: 4px 18px 2px;
         }
         .banner-pill {
             background: linear-gradient(180deg, #0D5CB8 0%, #073B7A 100%);
             color: #fff;
-            border-radius: 10px;
-            padding: 5px 46px;
+            border-radius: 7px;
+            padding: 3px 32px;
             text-align: center;
-            box-shadow: 0 3px 10px rgba(7, 59, 122, .20);
+            box-shadow: 0 2px 8px rgba(7, 59, 122, .18);
         }
         .banner-pill .main-title {
-            font-size: 20px;
+            font-size: 15px;
             font-weight: 800;
-            letter-spacing: 2px;
+            letter-spacing: 1.5px;
             line-height: 1.1;
         }
         .status-badge {
             position: absolute;
-            right: 26px;
-            top: 12px;
-            padding: 3px 10px;
+            right: 18px;
+            top: 5px;
+            padding: 2px 8px;
             border-radius: 999px;
-            font-size: 10px;
+            font-size: 8.5px;
             font-weight: 800;
-            letter-spacing: .7px;
+            letter-spacing: .6px;
             background: {{ $statusStyle['bg'] }};
             color: {{ $statusStyle['fg'] }};
             border: 1px solid {{ $statusStyle['bd'] }};
@@ -174,67 +174,67 @@
         .meta-section {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
-            gap: 18px;
+            gap: 12px;
             align-items: start;
-            padding: 6px 26px 8px;
+            padding: 3px 18px 4px;
         }
         table.meta-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 11px;
+            font-size: 9.2px;
         }
         table.meta-table td {
-            padding: 1.5px 0;
+            padding: 1px 0;
             vertical-align: top;
         }
         table.meta-table td.lbl {
-            width: 105px;
+            width: 92px;
             font-weight: 700;
             color: #0F172A;
         }
         table.meta-table td.sep {
-            width: 12px;
+            width: 10px;
             text-align: center;
             font-weight: 700;
         }
         .client-box {
             background: #D6E9FB;
-            border-radius: 10px;
-            padding: 8px 14px;
+            border-radius: 7px;
+            padding: 5px 10px;
             color: #0F2942;
         }
         .client-box .kepada {
-            font-size: 11px;
+            font-size: 9px;
             font-weight: 600;
             margin-bottom: 1px;
         }
         .client-box .client-name {
-            font-size: 13px;
+            font-size: 10.5px;
             font-weight: 800;
             color: #0A2540;
             margin-bottom: 1px;
         }
         .client-box .client-meta {
-            font-size: 10.5px;
+            font-size: 9px;
             color: #1E3A5F;
-            line-height: 1.3;
+            line-height: 1.25;
         }
 
         .items-box {
-            margin: 2px 26px 10px;
-            border: 1.5px solid #0B4B91;
-            border-radius: 8px;
+            margin: 2px 18px 5px;
+            border: 1.2px solid #0B4B91;
+            border-radius: 6px;
             overflow: hidden;
         }
         table.items-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 11px;
+            font-size: 9.2px;
         }
         table.items-table thead th {
             background: #0B4B91;
             color: #fff;
-            padding: 5px 8px;
+            padding: 3.5px 6px;
             font-weight: 700;
             border-right: 1px solid rgba(255, 255, 255, .28);
             text-align: left;
@@ -243,7 +243,7 @@
         table.items-table thead th.center { text-align: center; }
         table.items-table thead th.num { text-align: right; }
         table.items-table tbody td {
-            padding: 5px 8px;
+            padding: 3px 6px;
             border-bottom: 1px solid #CBD5E1;
             border-right: 1px solid #CBD5E1;
             vertical-align: top;
@@ -253,7 +253,7 @@
         table.items-table tbody td.num { text-align: right; white-space: nowrap; }
         table.items-table tbody tr.sum-row td {
             background: #fff;
-            padding: 4px 8px;
+            padding: 2.5px 6px;
             font-weight: 700;
         }
         table.items-table tbody tr.sum-row td.sum-empty {
@@ -266,10 +266,10 @@
         }
         table.items-table tbody tr.total-row td {
             background: #D6E9FB;
-            font-size: 13.5px;
+            font-size: 10.5px;
             font-weight: 800;
             color: #0A2540;
-            border-top: 1.5px solid #0B4B91;
+            border-top: 1.2px solid #0B4B91;
             border-bottom: 1px solid #93C5FD;
         }
         table.items-table tbody tr.paid-row td {
@@ -280,126 +280,126 @@
         table.items-table tbody tr.outstanding-row td {
             background: #F8FAFC;
             font-weight: 800;
-            font-size: 13px;
+            font-size: 10px;
             border-bottom: 0;
         }
 
         .bottom-grid {
             display: grid;
             grid-template-columns: 1fr 1.12fr;
-            gap: 18px;
+            gap: 12px;
             align-items: start;
-            padding: 2px 26px 10px;
+            padding: 2px 18px 6px;
         }
         .section-pill {
             display: inline-block;
             background: #0B4B91;
             color: #fff;
-            font-size: 11px;
+            font-size: 9.2px;
             font-weight: 700;
-            padding: 3px 12px;
-            border-radius: 6px;
-            margin-bottom: 6px;
+            padding: 2px 9px;
+            border-radius: 5px;
+            margin-bottom: 3px;
         }
-        .notes-pill { display: block; margin-bottom: 5px; }
+        .notes-pill { display: block; margin-bottom: 3px; }
         .bca-row {
             display: flex;
             align-items: center;
-            gap: 7px;
-            margin-bottom: 3px;
+            gap: 6px;
+            margin-bottom: 2px;
         }
         .bca-text {
-            font-size: 18px;
+            font-size: 14px;
             font-weight: 900;
             font-style: italic;
             color: #0B4B91;
-            letter-spacing: .5px;
+            letter-spacing: .4px;
             line-height: 1;
         }
         .bank-meta {
-            font-size: 11px;
+            font-size: 9px;
             font-weight: 700;
             color: #0F172A;
-            line-height: 1.38;
+            line-height: 1.28;
         }
         .qris-row {
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-top: 8px;
+            gap: 8px;
+            margin-top: 5px;
         }
         .qris-caption {
-            font-size: 10.5px;
+            font-size: 8.8px;
             color: #1E293B;
-            line-height: 1.35;
+            line-height: 1.25;
         }
         .notes-list {
             margin: 0;
-            padding-left: 16px;
-            font-size: 10.5px;
+            padding-left: 14px;
+            font-size: 8.8px;
             color: #1E293B;
-            line-height: 1.38;
+            line-height: 1.25;
         }
-        .notes-list li { margin-bottom: 2px; }
+        .notes-list li { margin-bottom: 1.5px; }
         .lunas-note {
-            margin-top: 4px;
-            padding: 3px 8px;
+            margin-top: 3px;
+            padding: 2px 7px;
             background: #DCFCE7;
             color: #166534;
             border: 1px solid #86EFAC;
-            border-radius: 6px;
-            font-size: 10.5px;
+            border-radius: 5px;
+            font-size: 8.8px;
             font-weight: 700;
             display: inline-block;
         }
         .signature-block {
-            margin-top: 8px;
+            margin-top: 4px;
             margin-left: auto;
-            width: 220px;
+            width: 180px;
             text-align: center;
-            font-size: 11px;
+            font-size: 9.2px;
             color: #0F172A;
         }
         .signature-visual {
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: center;
-            gap: 6px;
-            height: 54px;
-            margin: 2px 0;
+            gap: 5px;
+            min-height: 34px;
+            margin: 2px 0 -2px;
         }
         .signature-line {
-            border-top: 1.5px solid #0F172A;
-            padding-top: 4px;
+            border-top: 1.2px solid #0F172A;
+            padding-top: 2px;
             font-weight: 800;
-            font-size: 12.5px;
+            font-size: 9.5px;
         }
 
         .doc-ribbon-footer {
             position: relative;
             background: #084794;
             color: #fff;
-            padding: 8px 26px;
+            padding: 5px 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
         }
         .footer-ref {
-            font-size: 10.5px;
+            font-size: 9px;
             color: #E2E8F0;
             font-weight: 600;
         }
         .footer-slogan {
-            font-size: 11.5px;
+            font-size: 9.5px;
             font-style: italic;
             font-weight: 700;
             text-align: right;
         }
 
         @media print {
-            @page { size: 210mm 148mm; margin: 5mm; }
+            @page { size: 210mm 99mm; margin: 4mm; }
             body { background: #fff; }
             .toolbar, .no-print { display: none !important; }
             .sheet { max-width: 100%; margin: 0; box-shadow: none; }
@@ -670,7 +670,7 @@
                     <div>Hormat Kami,</div>
                     <div class="signature-visual">
                         @if($signatureUrl && !$stampUrl && $sigMode !== 'none')
-                            <img src="{{ $signatureUrl }}" alt="Tanda Tangan &amp; Stempel {{ $doc['doc_sign_title'] }}" style="max-width: 165px; max-height: 68px; object-fit: contain; margin: 0 auto; display: block;">
+                            <img src="{{ $signatureUrl }}" alt="Tanda Tangan &amp; Stempel {{ $doc['doc_sign_title'] }}" style="max-width: 145px; max-height: 46px; object-fit: contain; margin: 0 auto; display: block;">
                         @else
                             @if($showStamp)
                                 @if($stampUrl)
