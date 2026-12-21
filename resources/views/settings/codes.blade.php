@@ -18,7 +18,7 @@
     ]" />
 
     @php
-        $grouped = collect($catalog)->groupBy('group');
+        $grouped = collect($catalog)->groupBy('group', true);
         $year = now()->format('Y');
         $todayCompact = now()->format('Ymd');
     @endphp
@@ -43,7 +43,7 @@
                                 $key = $meta['key'];
                                 $val = old($key, $prefixes[$key] ?? $meta['default']);
                                 $sampleSuffix = str_replace(['YYYYMMDD', 'YYYY'], [$todayCompact, $year], $meta['suffix']);
-                                $isCustomFormat = in_array($slug, ['invoices', 'receipts'], true);
+                                $isCustomFormat = in_array($meta['key'], ['code_prefix_invoices', 'code_prefix_receipts'], true);
                             @endphp
                             <label class="field" x-data="{ val: @js((string) $val) }">
                                 <span>{{ $meta['label'] }}</span>
