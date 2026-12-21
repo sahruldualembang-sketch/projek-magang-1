@@ -2467,7 +2467,12 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
 
      if ($filters['q'] !== '') {
          $q = '%' . $filters['q'] . '%';
-         $kwiMatchId = preg_match('/^[A-Z0-9]+-(\d{8})-(\d+)$/i', $filters['q'], $m) ? (int) $m[2] : null;
+         $kwiMatchId = null;
+         if (preg_match('/^[A-Z0-9]+-(\d{8})-(\d+)$/i', $filters['q'], $m)) {
+             $kwiMatchId = (int) $m[2];
+         } elseif (preg_match('/^(\d+)\/KWI\/[A-Z0-9-]+\/[IVX]+\/\d{4}$/i', $filters['q'], $m)) {
+             $kwiMatchId = (int) $m[1];
+         }
          $baseQuery->where(function ($query) use ($q, $kwiMatchId): void {
              $query->where('p.payment_number', 'like', $q)
                  ->orWhere('i.invoice_number', 'like', $q)
@@ -2685,7 +2690,27 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
      }
      $cfg        = $map[$module];
      $configured = \App\Support\CodePrefixes::prefix($module);
-     $prefix     = ($configured !== '' ? $configured : $cfg['prefix']) . '-' . $year . '-';
+     $activePrefix = $configured !== '' ? $configured : $cfg['prefix'];
+
+     if ($module === 'invoices' && strtoupper($activePrefix) === 'INV') {
+         $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
+         $romanMonth = $romanMonths[(int) now()->format('n')] ?? 'I';
+         $suffix = '/INV/PT-LJI/' . $romanMonth . '/' . $year;
+         $existing = DB::table($cfg['table'])
+             ->where($cfg['column'], 'like', '%/INV/PT-LJI/%/' . $year)
+             ->pluck($cfg['column']);
+         $maxSeq = 0;
+         foreach ($existing as $val) {
+             $head = explode('/', (string) $val)[0] ?? '';
+             if (is_numeric($head)) {
+                 $maxSeq = max($maxSeq, (int) $head);
+             }
+         }
+
+         return str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT) . $suffix;
+     }
+
+     $prefix     = $activePrefix . '-' . $year . '-';
      $existing = DB::table($cfg['table'])
          ->where($cfg['column'], 'like', $prefix . '%')
          ->pluck($cfg['column']);

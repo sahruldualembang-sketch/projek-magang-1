@@ -20,7 +20,13 @@ class SystemAssistant
         $q = trim($question);
         $lower = mb_strtolower($q);
 
-        // 1. Cari nomor kode/dokumen spesifik (mis. INV-2026-005, ORD-2026-002, PAY-2026-004, KRY-..., PRP-..., ADM-...)
+        // 1. Cari nomor kode/dokumen spesifik (mis. INV-2026-005, 001/INV/PT-LJI/XII/2026, ORD-2026-002, PAY-2026-004, KRY-..., PRP-..., ADM-...)
+        if (preg_match('/\b(\d{3}\/INV\/[A-Z0-9-]+\/[IVX]+\/\d{4})\b/i', $q, $mInv)) {
+            $found = self::lookupByCode($user, strtoupper($mInv[1]));
+            if ($found !== null) {
+                return $found;
+            }
+        }
         if (preg_match('/\b((?:DEMO-)?(?:INV|ORD|PAY|EXP|PRP|ADM|KON|KRY|MTR|PRD|UTG|UTU|UTB)-\d{4}-\d{1,5}(?:\/\d{4})?)\b/i', $q, $m)) {
             $found = self::lookupByCode($user, strtoupper($m[1]));
             if ($found !== null) {
@@ -83,7 +89,9 @@ class SystemAssistant
 
     private static function lookupByCode(User $user, string $code): ?array
     {
-        $prefix = strtoupper(explode('-', str_replace('DEMO-', '', $code))[0] ?? '');
+        $prefix = str_contains($code, '/INV/')
+            ? 'INV'
+            : strtoupper(explode('-', str_replace('DEMO-', '', $code))[0] ?? '');
 
         if ($prefix === 'INV') {
             if (! MenuAccess::allowsMenu($user, 'invoices')) {

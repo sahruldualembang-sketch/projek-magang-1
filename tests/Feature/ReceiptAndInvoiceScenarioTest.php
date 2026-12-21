@@ -32,7 +32,7 @@ class ReceiptAndInvoiceScenarioTest extends TestCase
             'Dua Puluh Lima Juta Lima Ratus Tiga Puluh Ribu Rupiah',
             IndonesianFormat::terbilangRupiah(25_530_000)
         );
-        $this->assertSame('KWI-20261211-005', IndonesianFormat::receiptNumber((object) [
+        $this->assertSame('005/KWI/PT-LJI/XII/2026', IndonesianFormat::receiptNumber((object) [
             'id' => 5,
             'payment_date' => '2026-12-11',
         ]));
