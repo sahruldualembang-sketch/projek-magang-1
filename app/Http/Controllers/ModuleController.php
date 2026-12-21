@@ -1722,6 +1722,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
              return ! empty($res['invoice_id']) ? $res : null;
          }
 
+         $this->syncLinkedInvoiceFromOrder($id);
+
          return null;
      });
      $this->audit('orders', 'updated', $id, (array) $before, $data);
@@ -2195,6 +2197,61 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          'order_number' => $orderRow->order_number,
          'total' => $total,
      ];
+ }
+
+ private function syncLinkedInvoiceFromOrder(int $orderId): void
+ {
+     $orderRow = DB::table('orders')->where('id', $orderId)->first();
+     if (! $orderRow || $orderRow->status === 'Dibatalkan') {
+         return;
+     }
+
+     $invoice = DB::table('invoices')
+         ->where('order_id', $orderId)
+         ->where('status', '!=', 'Dibatalkan')
+         ->first();
+     if (! $invoice) {
+         return;
+     }
+
+     $now = now();
+     $items = DB::table('order_items')->where('order_id', $orderId)->orderBy('id')->get();
+     DB::table('invoice_items')->where('invoice_id', $invoice->id)->delete();
+     foreach ($items as $item) {
+         DB::table('invoice_items')->insert([
+             'invoice_id' => $invoice->id,
+             'order_item_id' => $item->id,
+             'product_id' => $item->product_id,
+             'item_type' => $item->item_type ?? 'Produk',
+             'product_name' => $item->product_name,
+             'description' => $item->description ?? null,
+             'unit' => $item->unit,
+             'quantity' => $item->quantity,
+             'unit_price' => $item->unit_price,
+             'discount' => $item->discount ?? 0,
+             'total' => $item->total,
+             'created_at' => $now,
+             'updated_at' => $now,
+         ]);
+     }
+
+     $tax = round((float) ($orderRow->tax_amount ?? 0), 2);
+     $total = round((float) $orderRow->total_amount, 2);
+     $subtotal = round($total - $tax, 2);
+     $update = [
+         'client_id' => $orderRow->client_id,
+         'payment_scheme' => $orderRow->payment_scheme ?? $invoice->payment_scheme,
+         'payment_terms' => $orderRow->payment_terms ?? $invoice->payment_terms,
+         'updated_at' => $now,
+     ];
+     if ($total + 0.005 >= (float) ($invoice->amount_paid ?? 0)) {
+         $update['subtotal'] = $subtotal;
+         $update['tax_amount'] = $tax;
+         $update['total_amount'] = $total;
+     }
+
+     DB::table('invoices')->where('id', $invoice->id)->update($update);
+     $this->recalcInvoice((int) $invoice->id);
  }
 
  private function assertInvoiceOrderIntegrity(array $data, ?int $ignoreInvoiceId = null): void

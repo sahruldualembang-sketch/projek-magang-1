@@ -365,8 +365,8 @@
             align-items: flex-end;
             justify-content: center;
             gap: 5px;
-            min-height: 34px;
-            margin: 2px 0 -2px;
+            min-height: 0;
+            margin: 2px 0 -10px;
         }
         .signature-line {
             border-top: 1.2px solid #0F172A;
@@ -475,6 +475,9 @@
         <div class="banner-wrap">
             <div class="banner-pill">
                 <div class="main-title">{{ $doc['doc_invoice_title'] }}</div>
+                @if(!empty($doc['doc_invoice_subtitle']) && strcasecmp(trim((string) $doc['doc_invoice_subtitle']), 'Faktur Penjualan') !== 0)
+                    <div class="sub-title" style="font-size: 9.5px; opacity: .9;">{{ $doc['doc_invoice_subtitle'] }}</div>
+                @endif
             </div>
             <span class="status-badge">{{ strtoupper($invoice->status) }}</span>
         </div>
@@ -706,8 +709,8 @@
                         @endif
                     </div>
                     @if(!empty($doc['doc_sign_name']))
-                        <div style="font-weight: 800; margin-bottom: 3px;">{{ $doc['doc_sign_name'] }}</div>
-                        <div class="signature-line" style="font-size: 11px; font-weight: 600;">{{ $doc['doc_sign_title'] }}</div>
+                        <div style="position: relative; z-index: 1; font-weight: 800; margin-bottom: 2px; line-height: 1.15;">{{ $doc['doc_sign_name'] }}</div>
+                        <div class="signature-line" style="font-size: 9.5px; font-weight: 600;">{{ $doc['doc_sign_title'] }}</div>
                     @else
                         <div class="signature-line">{{ $doc['doc_sign_title'] }}</div>
                     @endif
