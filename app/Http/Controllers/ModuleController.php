@@ -2714,7 +2714,8 @@ public function destroy(string $module,int $id){$d=$this->definition($module,'de
          );
      }
 
-     $prefix     = $activePrefix . '-' . $year . '-';
+     $datePart   = $module === 'orders' ? now()->format('Ymd') : $year;
+     $prefix     = $activePrefix . '-' . $datePart . '-';
      $existing = DB::table($cfg['table'])
          ->where($cfg['column'], 'like', $prefix . '%')
          ->pluck($cfg['column']);

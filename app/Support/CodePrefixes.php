@@ -65,7 +65,7 @@ class CodePrefixes
                 'key' => 'code_prefix_orders',
                 'label' => 'Nomor Pesanan',
                 'default' => 'ORD',
-                'suffix' => '-YYYY-001',
+                'suffix' => '-YYYYMMDD-001',
                 'group' => 'Bisnis & Penjualan',
             ],
             'contracts' => [
